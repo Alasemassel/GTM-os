@@ -1,0 +1,13 @@
+OpenGTM Mobile 0.1.24 connects to your OpenGTM server over HTTPS.
+
+[Read the shared OpenGTM 4.2.0 changelog](https://github.com/debpalash/OpenGTM/blob/mobile-v0.1.24/CHANGELOG.md#420---2026-12-13) for all server, desktop and mobile changes.
+
+Upgrade the server to 4.2.0 first. Sync local drafts before removing a previous preview. These builds include no Firebase or APNs credentials.
+
+## Install
+
+- **Android 7.0 or later** — download the preview APK and open it on your phone. This is a release-mode APK signed with a development certificate for sideload testing. Each preview has its own certificate, so uninstall an earlier preview before installing this one. A future production certificate will also require a fresh install. The unsigned Android App Bundle is for maintainers who need to apply their own upload signature.
+- **iOS Simulator** — on a Mac with Xcode, extract the ZIP, boot a simulator and run `xcrun simctl install booted /path/to/App.app`. The simulator build runs in Xcode.
+- **iPhone and iPad** — the unsigned Xcode archive is for maintainers who sign and export it with their own team. It cannot be installed as downloaded.
+
+Open **Connect to a server** and enter your OpenGTM HTTPS origin. See the [native guide](https://github.com/debpalash/OpenGTM/blob/mobile-v0.1.24/apps/native/README.md) for server configuration. Compare downloads with the attached SHA256SUMS.txt.
