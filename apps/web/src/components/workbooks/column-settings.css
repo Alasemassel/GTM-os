@@ -1,0 +1,134 @@
+.gtm-column-add {
+  width: min(420px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+}
+
+.gtm-column-settings {
+  position: fixed;
+  inset: 0 0 0 auto;
+  transform: none;
+  margin: 0;
+  width: min(360px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .gtm-column-settings {
+    width: 100vw;
+  }
+  .gtm-column-settings button,
+  .gtm-column-settings input:not([type="checkbox"]),
+  .gtm-column-settings select {
+    min-height: 44px;
+  }
+  .gtm-column-settings button {
+    min-width: 44px;
+  }
+  .gtm-column-settings input:not([type="checkbox"]),
+  .gtm-column-settings select,
+  .gtm-column-settings textarea {
+    font-size: 16px;
+  }
+  .gtm-column-settings label:has(input[type="checkbox"]) {
+    min-height: 44px;
+  }
+}
+
+/* On phones pin only the checkboxes. Three pinned columns would leave 74px
+   for browsing the rest of a workbook on a 320px screen. */
+.workbook-grid[data-compact="true"] :is([data-col-id="_identity"], [data-col-id="_index"]) {
+  position: static;
+}
+.workbook-grid td[data-col-id="_identity"] {
+  padding-inline: 0;
+}
+.workbook-preview-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  gap: 4px;
+  padding-inline: 12px 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.workbook-preview-trigger:hover,
+.workbook-grid td:focus-visible .workbook-preview-trigger {
+  background: var(--gtm-selection);
+  color: var(--gtm-link);
+}
+.workbook-grid tbody tr:hover > td:not(:focus-visible) {
+  background-image: linear-gradient(var(--gtm-selection), var(--gtm-selection));
+}
+.workbook-input-cell, .workbook-inline-editor {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+}
+.workbook-input-cell > [data-editable-cell] { flex: 1; cursor: text; }
+.workbook-edit-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+.workbook-edit-button:hover { background: var(--gtm-selection); color: var(--foreground); }
+.workbook-grid td:focus-within .workbook-edit-button,
+.workbook-inline-editor .workbook-edit-button { display: inline-flex; }
+.workbook-inline-editor input {
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  padding-inline: 8px;
+  background: var(--gtm-surface);
+  box-shadow: inset 0 0 0 2px var(--gtm-link);
+  outline: none;
+}
+.workbook-inline-editor input[aria-busy="true"] { padding-right: 30px; }
+.workbook-inline-editor input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--gtm-danger); }
+@media (pointer: coarse) {
+  .workbook-inline-editor input { font-size: 16px; }
+}
+.workbook-column-head {
+  container: column-head / inline-size;
+  padding-inline: 4px;
+  gap: 2px;
+}
+.workbook-column-head .workbook-column-sort:hover {
+  color: var(--gtm-link);
+}
+/* In compact columns the field name takes precedence over its type icon. */
+@container column-head (max-width: 162px) {
+  .workbook-column-head[data-narrow="false"] .workbook-column-sort > svg:first-child {
+    display: none;
+  }
+}
+
+/* All three header actions retain separate targets at the supported 80px minimum. */
+.workbook-column-head[data-narrow="true"] {
+  padding-inline: 0;
+  gap: 0;
+}
+.workbook-column-head[data-narrow="true"] .workbook-column-sort {
+  min-width: 24px;
+  justify-content: center;
+  gap: 0;
+}
+.workbook-column-head[data-narrow="true"] .workbook-column-sort > span {
+  display: none;
+}

@@ -1,0 +1,13 @@
+{
+  "appId": "dev.opengtm.mobile",
+  "appName": "OpenGTM",
+  "webDir": "web",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SystemBars": {
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
