@@ -4,10 +4,11 @@
       "command": "docker",
       "args": [
         "compose", "--profile", "mcp", "run", "--rm", "-T",
-        "-e", "OPENGTM_MCP_TOKEN", "mcp", "--stdio"
+        "-e", "OPENGTM_MCP_TOKEN", "-e", "MCP_WRITE_ENABLED", "mcp", "--stdio"
       ],
       "env": {
-        "OPENGTM_MCP_TOKEN": "${OPENGTM_MCP_TOKEN}"
+        "OPENGTM_MCP_TOKEN": "${OPENGTM_MCP_TOKEN}",
+        "MCP_WRITE_ENABLED": "${MCP_WRITE_ENABLED:-0}"
       }
     }
   }

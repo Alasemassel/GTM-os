@@ -2213,10 +2213,10 @@ Capabilities:
 | Capability | Unlocks | Role required at call time |
 |---|---|---|
 | `leads:read` | the original read tools (`find_leads`, `get_lead_detail`, `get_pipeline_stats`, `enrich_company`, `verify_email`, `get_hiring_signals`, `score_lead`) | any member |
-| `records:read` | `get_company`, `search_companies`, `list_workbooks`, `get_run_status`, `estimate_run_cost`, `list_audiences`, `get_audience_members`, `list_signals`, `list_destinations` | any member |
+| `records:read` | `get_company`, `search_companies`, `list_workbooks`, `get_run_status`, `estimate_run_cost`, `list_audiences`, `get_audience_members`, `list_signals`, `list_destinations`, `get_workbook_rows` | any member |
 | `leads:write` | `create_lead`, `update_lead` | editor |
 | `sequences:enroll` | `enroll_leads` | editor |
-| `workbooks:write` | `create_workbook` | editor |
+| `workbooks:write` | `create_workbook`; `set_cells` (also needs `records:read`) | editor |
 | `automations:write` | `create_automation` | admin |
 | `outreach:send` | `send_email` | admin |
 | `leads:delete` | `delete_lead` | admin |
@@ -2451,6 +2451,7 @@ Read tools (`leads:read` for the first group, `records:read` where marked):
 | `get_audience_members` (`records:read`) | `audience_id`, `limit` (max 200), `offset`: current members with their record ids and field snapshot |
 | `list_signals` (`records:read`) | optional `signal_type`, `limit` (max 100), `offset`: intent signals, newest first |
 | `list_destinations` (`records:read`) | optional `audience_id`: name, type, enabled, health and latest run counts; connection settings are never returned |
+| `get_workbook_rows` (`records:read`) | `workbook_id`, `limit` (max 200), `offset`: the workbook's columns and, per row, `row_id`, input data and current cells |
 
 `get_run_status` reports the workbook's stored run counters; GTM OS has no separate run
 record to look up by id.
@@ -2458,7 +2459,14 @@ record to look up by id.
 Write tools appear in `tools/list` only when `MCP_WRITE_ENABLED=1` **and** the
 token holds the capability: `create_lead`, `update_lead`, `enroll_leads`,
 `create_workbook`, `create_automation`, `send_email`, `delete_lead`,
-`delete_workbook`. All accept an `idempotency_key`.
+`delete_workbook`, `set_cells`. All accept an `idempotency_key`.
+
+`set_cells` writes `workbook_id`, `column_id` and up to 100 `cells`
+(`row_id`, `value`, optional https `sources`) as complete cells with provider
+`mcp`, through the same path as a run, so the grid shows them. Use it when an
+agent such as Claude Code does the research an AI column would do. It is all
+or nothing, refuses input (`lead_field`) columns, and refuses a workbook while
+a run is in progress. Automations on row changes are not triggered by it.
 
 ## The write gate
 

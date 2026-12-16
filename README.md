@@ -46,11 +46,14 @@ Building from source without Docker: see `AGENTS.md` (`make build`, `make test`)
 1. In the web UI, mint an MCP token (read: `leads:read records:read`; add
    `workbooks:write` to let Claude Code fill workbook cells).
 2. `export OPENGTM_MCP_TOKEN=ycp_...` and start Claude Code in this folder.
+   To let it write (e.g. `gtm-fill-column`), also `export MCP_WRITE_ENABLED=1`.
+   Writes are capped per workspace per day: 200 writes and 50 enrichments by
+   default (`MCP_MAX_WRITES_PER_DAY`, `MCP_MAX_ENRICH_PER_DAY` in `.env`).
 3. Claude Code starts the MCP server through Docker (`.mcp.json`). Sending,
    enrolling, automations and deletes always ask before running.
 
 Skills in `.claude/skills/`: `gtm-list-build`, `gtm-account-brief`,
-`gtm-enrich`, `gtm-draft-outreach`, `gtm-weekly-report`. They are generic:
+`gtm-enrich`, `gtm-draft-outreach`, `gtm-weekly-report`, `gtm-fill-column`. They are generic:
 targeting comes from your request, with optional defaults in `gtm/ICP.md`.
 
 ## Testing
