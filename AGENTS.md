@@ -18,7 +18,7 @@ actionable version.
 | `apps/native/` | Desktop and mobile shells. |
 | `apps/browser-service/` | The only Python: an internal browser automation service (Python 3.13, uv). |
 | `gtm/` | Our GTM rules (`RULES.md`) and optional targeting defaults (`ICP.md`) for agents doing GTM work. |
-| `.claude/skills/` | Claude Code GTM skills: list build, account brief, enrich, draft outreach, weekly report. |
+| `.claude/skills/` | Claude Code GTM skills: list build, account brief, enrich, draft outreach, weekly report, fill a workbook column. |
 | `docs/` | Design docs, runbooks, ADRs, examples. |
 | `infra/`, `docker-compose*.yml` | nginx and Compose stacks. |
 
