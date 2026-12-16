@@ -1,33 +1,32 @@
-# Ideal customer profile (ICP)
+# Ideal customer profile (ICP), optional
 
-The GTM skills read this before building lists or drafting. Replace every
-`TODO`. Skills stop and ask while a `TODO` is left.
+Generic by default: the skills work for any company or product. Criteria come
+from the request ("SaaS companies in France, 50-500 people"). Fill a field
+below only to make it the default when a request leaves it out. Empty means
+"not set", never a reason to stop.
 
-## What we sell
+## Offer (used only by drafts)
 
-- Product or service: TODO
-- Problem it solves, in the customer's words: TODO
-- Proof we can point to (customers, numbers, case studies): TODO
+- Product or service:
+- Problem it solves, in the customer's words:
+- Proof we can point to:
 
-## Target companies
+Left empty, drafts use `[OFFER]`, `[PROBLEM]` and `[PROOF]` placeholders for a
+human to fill in.
 
-| Field | Value |
-|---|---|
-| Countries | TODO (within US, UK, France, EU, Middle East) |
-| Industries | TODO |
-| Company size (employees) | TODO (e.g. 20-200) |
-| Signals that mean "now" | TODO (e.g. hiring sales, new funding, new tool) |
-| Exclude | TODO (competitors, current customers) |
-
-## Target people
+## Default targeting
 
 | Field | Value |
 |---|---|
-| Job titles | TODO |
-| Seniority | TODO |
-| Language for outreach | TODO |
+| Countries | US, UK, France, EU, Middle East |
+| Industries | |
+| Company size (employees) | |
+| Signals that mean "now" | hiring, funding, new tool |
+| Exclude | |
+| Job titles | |
+| Language for outreach | the recipient's business language |
 
 ## Where the data goes
 
-- CRM: Odoo (`res.partner` / `crm.lead`: TODO which)
-- Sequencer: TODO or none
+- CRM: Odoo (decided later)
+- Sequencer: none

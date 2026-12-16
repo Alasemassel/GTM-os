@@ -5,7 +5,8 @@ description: Draft a personalised first-touch or follow-up email for one or a fe
 
 # Draft outreach (never send)
 
-1. Read `gtm/RULES.md` and `gtm/ICP.md` (offer, proof, language).
+1. Read `gtm/RULES.md` and `gtm/ICP.md`. If the offer is empty, write
+   `[OFFER]`, `[PROBLEM]` and `[PROOF]` placeholders; never invent them.
 2. For each contact, get the facts: `get_lead_detail` or `get_company`, plus
    the account brief in `out/briefs/` if there is one (else run
    `gtm-account-brief` first).
@@ -19,7 +20,7 @@ description: Draft a personalised first-touch or follow-up email for one or a fe
      state where we got their address (GDPR Art. 14).
 4. Write the draft:
    - Subject under 8 words, no clickbait.
-   - 60 to 120 words, in the ICP language. One reason to talk now, from a real
+   - 60 to 120 words, in the recipient's business language. One reason to talk now, from a real
      signal. One clear ask.
    - Use only facts with a source. No invented numbers, quotes or customers.
    - Sender identity, postal address placeholder and an opt-out line, plus
