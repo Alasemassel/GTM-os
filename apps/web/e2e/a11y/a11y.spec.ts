@@ -166,7 +166,7 @@ test("/login | 390x844", async ({ page }) => {
   await installMocks(page, "light")
   await page.addInitScript(() => localStorage.removeItem("yupcha_token"))
   await page.goto("/login")
-  await expect(page.getByRole("heading", { name: "Sign in to OpenGTM" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Sign in to GTM OS" })).toBeVisible()
   await page.waitForLoadState("networkidle")
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)

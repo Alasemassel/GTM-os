@@ -287,7 +287,7 @@ export default function TemplatesPage() {
           <div className="min-h-0 overflow-y-auto overscroll-contain px-1">
             {loading ? <Loading label="Loading templates…" /> : galleryError || (!selected ? (
               <p role="alert">{requested
-                ? "This template isn’t included in your version of OpenGTM. Check for updates or choose another template."
+                ? "This template isn’t included in your version of GTM OS. Check for updates or choose another template."
                 : "This template link is invalid. Choose a template from the gallery instead."}</p>
             ) : <>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">

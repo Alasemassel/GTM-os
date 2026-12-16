@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-Outreach sends from **your** SMTP account. OpenGTM adds sequencing, per-lead
+Outreach sends from **your** SMTP account. GTM OS adds sequencing, per-lead
 state, send windows, suppression, unsubscribe links, and a circuit breaker
 that pauses a sequence before your domain reputation suffers.
 

@@ -66,7 +66,7 @@ export const isNavigationActive = (pathname: string, destination: string) =>
 export const getNavigationArea = (pathname: string) =>
   NAVIGATION_AREAS.find(area => area.pages.some(page => isNavigationActive(pathname, page.to)))
 export const getPageTitle = (pathname: string) =>
-  ALL_NAVIGATION.find(item => isNavigationActive(pathname, item.to))?.label ?? "OpenGTM"
+  ALL_NAVIGATION.find(item => isNavigationActive(pathname, item.to))?.label ?? "GTM OS"
 /** First breadcrumb: the area name. Home and Assistant are not areas, so a page
  * under them (or under no area) falls back to "Workspace". */
 export const getBreadcrumbRoot = (pathname: string) => {

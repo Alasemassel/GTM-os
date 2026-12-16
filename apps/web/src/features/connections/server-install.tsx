@@ -6,7 +6,7 @@ import { GlassSurface } from "./glass-surface"
 import { useDarkCaption } from "./use-dark-caption"
 
 const stages: Record<string,string> = {
-  connect: "Connecting over SSH…", preflight: "Checking the server…", transfer: "Uploading OpenGTM…",
+  connect: "Connecting over SSH…", preflight: "Checking the server…", transfer: "Uploading GTM OS…",
   build: "Building and starting services…", health: "Checking backend health…",
 }
 

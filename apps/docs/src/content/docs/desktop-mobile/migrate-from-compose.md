@@ -1,12 +1,12 @@
 ---
 title: Move a Compose installation into Desktop
-description: Import the PostgreSQL backup and encryption keys of a Docker Compose deployment into the OpenGTM Desktop local engine on Windows, then validate it with jobs paused.
+description: Import the PostgreSQL backup and encryption keys of a Docker Compose deployment into the GTM OS Desktop local engine on Windows, then validate it with jobs paused.
 sidebar:
   order: 4
 ---
 
 `opengtm engine import-server` turns the backup of a Docker Compose deployment
-into a local workspace in OpenGTM Desktop on Windows x64. Your records,
+into a local workspace in GTM OS Desktop on Windows x64. Your records,
 workbooks, run history, accounts and saved secrets come across. The server is
 not changed: Desktop gets a copy.
 
@@ -18,7 +18,7 @@ not changed: Desktop gets a copy.
   `SECRETS_MASTER_KEY` from it. Saved provider keys and workspace secrets are
   encrypted with these, and login sessions are signed with `SECRET_KEY`. A
   file with only those lines is enough.
-- **OpenGTM Desktop on Windows x64 with an empty local engine**, at least as
+- **GTM OS Desktop on Windows x64 with an empty local engine**, at least as
   new as the server. See [Install the desktop app](/desktop-mobile/install-desktop/).
   The import refuses an engine that already holds a workspace. It does not
   merge.
@@ -65,7 +65,7 @@ If the local engine has never been started, the command installs it first. It
 then:
 
 1. Restores the archive into a new private PostgreSQL 16 database.
-2. Checks the schema version. An archive from a newer OpenGTM than this Desktop
+2. Checks the schema version. An archive from a newer GTM OS than this Desktop
    is refused, and nothing is kept: update Desktop and run the import again. An
    older schema is upgraded with the engine's own migrations.
 3. Stores the server's `SECRET_KEY` (and `SECRETS_MASTER_KEY`) as the engine's
@@ -87,7 +87,7 @@ Then start the engine and look for yourself:
 opengtm engine start
 ```
 
-Open **OpenGTM → This computer** and sign in with your account from the server.
+Open **GTM OS → This computer** and sign in with your account from the server.
 Imported jobs are paused: the API runs, the worker and scheduler do not, so
 nothing is enriched, scheduled or sent while you review. Check that:
 

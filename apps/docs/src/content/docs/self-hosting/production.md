@@ -1,6 +1,6 @@
 ---
 title: Production checklist
-description: What to change before exposing an OpenGTM install to a network you do not fully control.
+description: What to change before exposing an GTM OS install to a network you do not fully control.
 sidebar:
   order: 3
 ---
@@ -82,11 +82,11 @@ operations log.
 
 ## Before hosting mutually untrusted tenants
 
-OpenGTM's tenant isolation is PostgreSQL RLS plus application-level checks,
+GTM OS's tenant isolation is PostgreSQL RLS plus application-level checks,
 which is a strong boundary for one organisation's workspaces. Before offering
 it to strangers as a service, the [architecture notes](/reference/architecture/)
 list what still has to move: a controlled egress proxy for outbound fetches,
 controlled-live Vault Transit and SSO validation, scheduled restore drills, and
-an external security review. Offering OpenGTM as a
+an external security review. Offering GTM OS as a
 network service also triggers the AGPL source-availability clause; see
 [License](/community/license/).

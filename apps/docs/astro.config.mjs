@@ -4,8 +4,9 @@ import starlight from '@astrojs/starlight';
 import sitemap from '@astrojs/sitemap';
 import starlightOpenAPI, { openAPISidebarGroups } from 'starlight-openapi';
 
-const SITE = 'https://opengtm.palash.dev';
-const REPO = 'https://github.com/debpalash/OpenGTM';
+// Not deployed yet; set to the real docs URL when GTM OS docs are published.
+const SITE = 'http://localhost:4321';
+const REPO = 'https://github.com/Alasemassel/GTM-os';
 
 // https://astro.build/config
 export default defineConfig({
@@ -13,14 +14,9 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [
     starlight({
-      title: 'OpenGTM',
+      title: 'GTM OS',
       description:
-        'OpenGTM is an open-source, self-hosted workspace for lead sourcing, provider waterfalls, cited research, and budgeted workbook runs.',
-      logo: {
-        light: './src/assets/opengtm-lockup.svg',
-        dark: './src/assets/opengtm-lockup-dark.svg',
-        replacesTitle: true,
-      },
+        'GTM OS is a self-hosted GTM workspace for lead sourcing, provider waterfalls, cited research, and budgeted workbook runs.',
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: REPO }],
       editLink: { baseUrl: `${REPO}/edit/main/apps/docs/` },
@@ -37,11 +33,11 @@ export default defineConfig({
       ],
       head: [
         { tag: 'meta', attrs: { property: 'og:type', content: 'website' } },
-        { tag: 'meta', attrs: { property: 'og:site_name', content: 'OpenGTM' } },
+        { tag: 'meta', attrs: { property: 'og:site_name', content: 'GTM OS' } },
         { tag: 'meta', attrs: { property: 'og:image', content: `${SITE}/opengtm-social-preview.png` } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1280' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '640' } },
-        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'OpenGTM — open-source GTM agents on your infrastructure' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'GTM OS — GTM agents on your infrastructure' } },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
         { tag: 'meta', attrs: { name: 'twitter:image', content: `${SITE}/opengtm-social-preview.png` } },
         { tag: 'meta', attrs: { name: 'theme-color', content: '#12141d' } },
@@ -54,7 +50,7 @@ export default defineConfig({
           content: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'SoftwareApplication',
-            name: 'OpenGTM',
+            name: 'GTM OS',
             applicationCategory: 'BusinessApplication',
             operatingSystem: 'Docker, Linux, macOS, Windows',
             description: 'Self-hosted lead sourcing and enrichment with provider waterfalls, cited research, and workbook spend limits.',
@@ -108,7 +104,7 @@ export default defineConfig({
         {
           label: 'Compare',
           items: [
-            { label: 'OpenGTM vs. Clay', slug: 'compare/clay-alternative' },
+            { label: 'GTM OS vs. Clay', slug: 'compare/clay-alternative' },
           ],
         },
         {

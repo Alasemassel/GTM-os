@@ -117,7 +117,7 @@ function PairingDialog({ request }: { request: PairingRequest }) {
           {connection && connection !== request.server &&
             <p className="text-muted-foreground">This phone will leave <span className="break-all">{connection}</span> and open the server above.</p>}
         </> : <>
-          <DialogDescription>On a computer or browser signed in to OpenGTM, open Settings, then Devices, and choose Pair a phone. Enter what it shows.</DialogDescription>
+          <DialogDescription>On a computer or browser signed in to GTM OS, open Settings, then Devices, and choose Pair a phone. Enter what it shows.</DialogDescription>
           <label className="grid gap-1 font-medium">Server address
             <Input ref={addressInput} required type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="https://gtm.example.com"
               className="h-11" disabled={step.name === "contacting"} value={address} onChange={e => setAddress(e.target.value)} />

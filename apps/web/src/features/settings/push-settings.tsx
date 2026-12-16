@@ -60,7 +60,7 @@ export function PushSettings() {
         <Switch aria-labelledby={`${id}-on`} checked={on} disabled={busy} onCheckedChange={checked => void (checked ? controller.enable() : controller.disable())} />
       </label>
       {busy && <p role="status" className="text-muted-foreground">Setting up notifications…</p>}
-      {state.status === "denied" && <p role="alert">Notifications are turned off for OpenGTM in this phone's settings. Allow them there, then turn this on again.</p>}
+      {state.status === "denied" && <p role="alert">Notifications are turned off for GTM OS in this phone's settings. Allow them there, then turn this on again.</p>}
       {state.status === "failed" && <p role="alert">{state.error ?? "Could not set up notifications."}</p>}
       <fieldset className="space-y-1" disabled={busy}>
         <legend className="mb-1 font-medium">Notify me when</legend>

@@ -21,7 +21,7 @@ the cell to re-push.
 | `crm` | `crm_type`: `hubspot` or `salesforce`; `field_map`: `{lead_field: crm_property}` | `HUBSPOT_TOKEN`, or `SALESFORCE_INSTANCE_URL` + `SALESFORCE_ACCESS_TOKEN` |
 | `sheets` | `spreadsheet_id`, `range` (default `Sheet1`), `columns` (default company, email, phone, website, city) | `GOOGLE_SHEETS_TOKEN` |
 | `airtable` | `base_id`, `table`, `field_map` (default Company, Email, Phone, Website, City) | `AIRTABLE_TOKEN` |
-| `sequencer` | `sequence_id` of an OpenGTM outreach sequence | none |
+| `sequencer` | `sequence_id` of an GTM OS outreach sequence | none |
 | `instantly` | `campaign_id`, `field_map` | `INSTANTLY_API_KEY` |
 | `smartlead` | `campaign_id`, `field_map` | `SMARTLEAD_API_KEY` |
 

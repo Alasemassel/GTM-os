@@ -55,7 +55,7 @@ export type RecipeColumn = z.infer<typeof columnSchema>
 export async function fetchRecipeDetail(slug: string, signal?: AbortSignal) {
   if (!recipeSlug.test(slug)) throw new Error("Invalid template link.")
   const response = await fetch(`/api/templates/gallery/${slug}`, { signal })
-  if (response.status === 404) throw new Error("This template is not available in this version of OpenGTM.")
+  if (response.status === 404) throw new Error("This template is not available in this version of GTM OS.")
   if (response.status === 403) throw new Error("You don’t have permission to view this template.")
   if (!response.ok) throw new Error("Could not load the template workflow.")
   const result = detailSchema.safeParse(await response.json().catch(() => null))

@@ -1,18 +1,18 @@
 ---
 title: Install the desktop app
-description: Download the OpenGTM Desktop preview for Windows, macOS or Linux, verify it, and choose where the backend runs.
+description: Download the GTM OS Desktop preview for Windows, macOS or Linux, verify it, and choose where the backend runs.
 sidebar:
   order: 1
 ---
 
-OpenGTM Desktop is the same workbench as the web app in its own window. On
+GTM OS Desktop is the same workbench as the web app in its own window. On
 Windows x64 it can also run the whole backend on your computer. The desktop
 builds are previews: read the [support matrices](/desktop-mobile/support/)
 before you rely on one.
 
 ## Download
 
-Open the [OpenGTM Desktop releases](https://github.com/debpalash/OpenGTM/releases?q=OpenGTM+Desktop&expanded=true)
+Open the [GTM OS Desktop releases](https://github.com/debpalash/OpenGTM/releases?q=OpenGTM+Desktop&expanded=true)
 and take the newest one. Each release lists its files, their signing status and
 a `SHA256SUMS.txt`.
 
@@ -47,7 +47,7 @@ a warning for an unknown publisher. If you have a workspace URL, choose
 
 1. Check `wsl --status` in PowerShell. If WSL is missing, run `wsl --install`
    in an administrator terminal and restart Windows.
-2. Open OpenGTM and choose **This computer**. On first use the app verifies its
+2. Open GTM OS and choose **This computer**. On first use the app verifies its
    bundled archive and imports a private WSL distribution named
    `OpenGTM-Desktop`. Allow disk space for the installer and the expanded
    distribution.
@@ -60,16 +60,16 @@ It holds your local workspace.
 The local engine contains the API, worker, scheduler, MCP server,
 PostgreSQL 16, Redis, the browser service and a small local model. Closing the
 window leaves jobs running. **Workspace → Stop local engine** stops them.
-Startup logs are in `%LOCALAPPDATA%\OpenGTM`.
+Startup logs are in `%LOCALAPPDATA%\GTM OS`.
 
-Already running OpenGTM with Docker Compose? You can
+Already running GTM OS with Docker Compose? You can
 [move that installation into Desktop](/desktop-mobile/migrate-from-compose/).
 
 ## macOS
 
 Check **Apple menu → About This Mac**. Choose the arm64 ZIP for an Apple
 chip or the x64 ZIP for an Intel processor. Extract the ZIP and move
-**OpenGTM** to Applications. The preview is ad-hoc signed and has no Apple
+**GTM OS** to Applications. The preview is ad-hoc signed and has no Apple
 notarization, so macOS does not treat it as software from an identified developer.
 
 The Mac build needs a server. Under **Connect to a server**, enter the HTTPS
@@ -98,7 +98,7 @@ Global 100 snapshot. No sign-in, uploads or WSL required.
 | Choice | What it does |
 | --- | --- |
 | **This computer** | Windows x64 only. Starts the local engine. The API listens on `127.0.0.1:43123`. |
-| **Connect to a server** | Enter the HTTPS origin of an OpenGTM server, for example `https://gtm.example.org`, and sign in with an account on that server. |
+| **Connect to a server** | Enter the HTTPS origin of an GTM OS server, for example `https://gtm.example.org`, and sign in with an account on that server. |
 | **Install on a server via SSH** | Installs the Compose stack on a Linux host that already runs Docker with Compose v2, then opens it. |
 
 Each window keeps one backend and its own login. **Workspace → New connection
