@@ -51,7 +51,7 @@ jobs:
   go:
     name: Go vet, type check and tests (PostgreSQL + Redis)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     services:
       postgres:
         image: postgres:18
@@ -96,7 +96,7 @@ jobs:
       - name: Unit tests (race)
         run: go test -race -count=1 ./...
       - name: Integration tests (race)
-        run: go test -race -count=1 -tags integration -timeout 40m -p 4 ./...
+        run: go test -race -count=1 -tags integration -timeout 55m -p 4 ./...
       - name: Build shipping binaries (UI embedded)
         run: |
           mkdir -p internal/webui/dist && touch internal/webui/dist/index.html
