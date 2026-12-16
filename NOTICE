@@ -1,16 +1,35 @@
-GTM-os
-Copyright 2026 Alasemassel
+GTM OS
+Copyright (C) 2026 Alasemassel and the GTM OS contributors.
 
-This repository has two parts under two licences:
+GTM OS is a fork of OpenGTM (https://github.com/debpalash/OpenGTM), taken at
+OpenGTM 4.2.0. The whole repository is licensed under the GNU Affero General
+Public License v3.0 (see LICENSE). If you run a modified GTM OS as a network
+service, you must offer its source to the people using it.
 
-- opengtm/  OpenGTM by debpalash, https://github.com/debpalash/OpenGTM,
-            imported as a git subtree. Licensed under the GNU Affero General
-            Public License v3.0, see opengtm/LICENSE and opengtm/NOTICE.
-            Changes we make inside opengtm/ are AGPL-3.0 too.
+The original OpenGTM notice follows, unchanged. Its CLA applies to
+contributions to OpenGTM itself, not to GTM OS.
 
-- everything else (the GTM-os layer: compose wrapper, Claude Code
-            configuration, QA scripts, CI)  Licensed under the Apache
-            License 2.0, see LICENSE.
+------------------------------------------------------------------------------
 
-Running or distributing GTM-os as a whole means meeting the AGPL-3.0 terms
-for opengtm/, including offering its source to users of a network service.
+OpenGTM
+Copyright (C) 2026 Yupcha Softwares Private Limited and the OpenGTM contributors.
+
+OpenGTM is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the
+Free Software Foundation, version 3 of the License. See the LICENSE file
+for the full text.
+
+OpenGTM is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for
+more details.
+
+Commercial licences, for use outside the terms of the AGPL, are available
+from Yupcha Softwares Private Limited. Contact legal@yupcha.com.
+
+Contributions are accepted under the OpenGTM Contributor License Agreement
+(CLA.md, CLA-CORPORATE.md) and must be signed off under the Developer
+Certificate of Origin (DCO).
+
+Third-party components keep their own licences. See
+apps/docs/src/content/docs/community/license.md.

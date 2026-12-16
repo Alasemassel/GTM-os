@@ -1,39 +1,37 @@
-# GTM-os
+# GTM OS
 
-Our GTM and marketing environment: [OpenGTM](https://github.com/debpalash/OpenGTM)
-(an open-source, self-hosted Clay alternative) with our own layer on top, run
-locally with Docker and driven from Claude Code.
+Our self-hosted GTM and marketing environment: build lists, enrich companies
+and people, track signals, and push results to a CRM, all driven from Claude
+Code. GTM OS is a fork of [OpenGTM](https://github.com/debpalash/OpenGTM) 4.2.0
+(AGPL-3.0, see `NOTICE`).
 
 | Path | What |
 |---|---|
-| `opengtm/` | OpenGTM, imported as a git subtree (AGPL-3.0, see `NOTICE`) |
-| `docker-compose.yml` | Runs OpenGTM from `opengtm/`; the entry point for Docker |
-| `.mcp.json` | Connects Claude Code to OpenGTM's MCP server |
-| `.claude/settings.json` | Sending, enrolling, automations and deletes always ask for approval |
-| `qa/smoke.sh` | chrome-agent smoke test: page loads, no JS errors, no failed requests |
-| `.github/workflows/ci.yml` | Layer checks, Go vet/type check/tests, web lint/type check/build, browser service, secret scan |
+| `apps/backend-go/` | Go backend: API, worker, scheduler, MCP server, migrations |
+| `apps/web/` | Web UI (React, Vite, Bun) |
+| `apps/docs/` | Documentation site |
+| `apps/browser-service/` | Internal browser automation (Python) |
+| `gtm/` | Our GTM rules (`RULES.md`) and optional targeting defaults (`ICP.md`) |
+| `.claude/` | Claude Code skills and approval settings |
+| `.mcp.json` | Connects Claude Code to the GTM OS MCP server |
+| `qa/smoke.sh` | chrome-agent smoke test |
+| `docs/` | Architecture, runbooks, ADRs |
 
 ## Run it locally
 
 Needs Docker with Compose v2.20 or later.
 
 ```bash
-# 1. OpenGTM secrets: creates opengtm/.env (gitignored) with random keys
-opengtm/scripts/install.sh --no-start
-
-# 2. Start everything from the repo root
+scripts/install.sh --no-start   # creates .env (gitignored) with random keys
 docker compose up -d --build
 docker compose ps
 ```
 
-Open `http://localhost:3000` (or the `PORT` set in `opengtm/.env`), go to
-`/setup`, and enter the one-time setup token from
-`docker compose logs api-go | grep -i 'setup token'`.
-
-Optional:
+Open `http://localhost:3000` (or the `PORT` in `.env`), go to `/setup`, and
+enter the one-time token from `docker compose logs api-go | grep -i 'setup token'`.
 
 ```bash
-docker compose --profile demo up seed-go   # zero-key demo workbook (after /setup)
+docker compose --profile demo up seed-go   # demo workbook (after /setup)
 docker compose --profile mcp up -d         # MCP server for agents
 docker compose down                        # stop; data stays in Docker volumes
 ```
@@ -41,35 +39,43 @@ docker compose down                        # stop; data stays in Docker volumes
 The Compose project is named `opengtm`, so an existing OpenGTM install's
 database volumes are reused.
 
+Building from source without Docker: see `AGENTS.md` (`make build`, `make test`).
+
 ## Claude Code
 
-1. In OpenGTM, mint a read-only MCP token (caps `leads:read records:read`).
+1. In the web UI, mint an MCP token (read: `leads:read records:read`; add
+   `workbooks:write` to let Claude Code fill workbook cells).
 2. `export OPENGTM_MCP_TOKEN=ycp_...` and start Claude Code in this folder.
-3. Claude Code starts the MCP server through Docker (`.mcp.json`) and gets the
-   OpenGTM tools. Risky tools (`send_email`, `enroll_leads`,
-   `create_automation`, `delete_*`) always ask before running.
+3. Claude Code starts the MCP server through Docker (`.mcp.json`). Sending,
+   enrolling, automations and deletes always ask before running.
+
+Skills in `.claude/skills/`: `gtm-list-build`, `gtm-account-brief`,
+`gtm-enrich`, `gtm-draft-outreach`, `gtm-weekly-report`. They are generic:
+targeting comes from your request, with optional defaults in `gtm/ICP.md`.
 
 ## Testing
-
-Every roadmap step ends with a chrome-agent check. Install
-[chrome-agent](https://github.com/captivus/chrome-agent) (`uv tool install chrome-agent`)
-and run:
 
 ```bash
 qa/smoke.sh http://localhost:3000/login F1
 ```
 
-It fails on uncaught exceptions, `console.error`, failed requests and HTTP
-4xx/5xx, and saves a screenshot and the event log under `qa/out/` (gitignored).
+Fails on uncaught exceptions, `console.error`, failed requests and HTTP
+4xx/5xx; saves a screenshot and the event log under `qa/out/` (gitignored).
+Needs [chrome-agent](https://github.com/captivus/chrome-agent).
 
-## Updating OpenGTM
+## Upstream fixes
+
+OpenGTM is kept as a remote for picking fixes by hand; nothing syncs
+automatically.
 
 ```bash
-git subtree pull --prefix=opengtm https://github.com/debpalash/OpenGTM.git main --squash
+git remote add upstream https://github.com/debpalash/OpenGTM.git
+git fetch upstream
+git cherry-pick <commit>   # same paths as upstream since the flatten
 ```
 
 ## Rules
 
 Anything that contacts people (email, LinkedIn, sequencers) is a GTM action
-governed by `opengtm/gtm/RULES-OF-ENGAGEMENT.md`: draft, then a human approves.
-Never commit `.env` files or tokens.
+governed by `gtm/RULES.md`: agents draft, a human approves and sends. Never
+commit `.env` files or tokens.
