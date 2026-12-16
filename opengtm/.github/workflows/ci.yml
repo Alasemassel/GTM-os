@@ -1,0 +1,153 @@
+name: PR checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go vet and tests (PostgreSQL + Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: opengtm_go_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d opengtm_go_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TZ: UTC
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/opengtm_go_test
+      TEST_REDIS_URL: redis://localhost:6379/0
+    defaults:
+      run:
+        working-directory: apps/backend-go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/backend-go/go.mod
+          cache-dependency-path: apps/backend-go/go.sum
+      - name: Migrate schema with the Go runner
+        # Same path as production (baseline + migrations, grants, alembic_version stamp).
+        # schema.sql parity with the migrations is TestSchemaSQLMatchesMigrations (integration).
+        run: DATABASE_URL="$TEST_DATABASE_URL" go run ./cmd/migrate up
+      - run: go vet ./...
+      - name: Unit tests (race)
+        run: go test -race -count=1 ./...
+      - name: Integration tests (race)
+        run: go test -race -count=1 -tags integration -timeout 40m -p 4 ./...
+      - name: Build shipping binaries (UI embedded)
+        run: |
+          mkdir -p internal/webui/dist && touch internal/webui/dist/index.html
+          go build -tags webui -o /dev/null ./cmd/api
+          go build -o /dev/null ./cmd/worker ./cmd/mcp ./cmd/migrate ./cmd/scheduler ./cmd/seed ./cmd/suppressnorm
+
+  browser-service:
+    name: Browser service lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/browser-service
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.13'
+          enable-cache: true
+          cache-dependency-glob: apps/browser-service/uv.lock
+      - run: uv lock --check
+      - run: uv sync --frozen
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+      # Chromium makes the real-browser egress tests run instead of skipping.
+      - run: uv run --frozen playwright install --with-deps --only-shell chromium
+      # Ubuntu 24.04 runners block unprivileged user namespaces through AppArmor, and Chromium's sandbox needs them.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: uv run --frozen pytest -q
+
+  cla-bot:
+    name: CLA bot tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.13'
+      - run: uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.3 python -m pytest tests -q
+
+  frontend:
+    name: Frontend lint, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.2'
+      - name: Web (apps/web)
+        working-directory: apps/web
+        run: |
+          bun install --frozen-lockfile
+          bun run lint
+          bun test tests
+          bun run build
+      - name: Web accessibility gate (Playwright + axe, mocked API)
+        working-directory: apps/web
+        run: |
+          bunx playwright install --with-deps chromium
+          bun run test:a11y
+      - name: Web clutter gate (desktop and two phone widths)
+        working-directory: apps/web
+        run: bun run audit:clutter
+      - name: Mobile session journey (Playwright, native UI build against a second origin)
+        working-directory: apps/web
+        run: bun run test:native
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-web-report
+          path: apps/web/playwright-report/
+          retention-days: 7
+      - name: Chrome extension (packages/chrome-extension)
+        working-directory: packages/chrome-extension
+        run: |
+          bun install --frozen-lockfile
+          bun test
