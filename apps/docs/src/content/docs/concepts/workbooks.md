@@ -1,6 +1,6 @@
 ---
 title: Workbooks
-description: The spreadsheet-shaped engine at the centre of OpenGTM. Rows are leads, columns do work.
+description: The spreadsheet-shaped engine at the centre of GTM OS. Rows are leads, columns do work.
 sidebar:
   order: 1
 ---

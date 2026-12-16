@@ -60,7 +60,7 @@ readable, so existing values keep working after the switch. The Go release has
 no bulk re-encryption command yet (the Python `secrets-rotate` was retired);
 values are written under the new provider as they are saved again. Retain the
 previous local master key while any `enc:v1` value remains. Vault policy should allow only `encrypt` and `decrypt` on the
-configured Transit key; OpenGTM never requests key export.
+configured Transit key; GTM OS never requests key export.
 
 ## Prompt injection
 

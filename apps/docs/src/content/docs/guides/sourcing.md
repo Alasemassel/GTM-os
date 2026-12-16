@@ -79,7 +79,7 @@ after 50 arrived.
 
 ### Migrating a Clay export
 
-Drop a Clay CSV into the workbook importer. OpenGTM detects Clay filenames and
+Drop a Clay CSV into the workbook importer. GTM OS detects Clay filenames and
 common metadata headers, maps standard company/person fields, and preserves
 every computed or research result as an editable custom column. The mapping UI
 warns when multiple source columns collapse into one target.

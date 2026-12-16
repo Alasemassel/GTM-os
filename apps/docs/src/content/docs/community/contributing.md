@@ -1,13 +1,13 @@
 ---
 title: Contributing
-description: How to contribute code, providers and docs to OpenGTM.
+description: How to contribute code, providers and docs to GTM OS.
 sidebar:
   order: 1
 ---
 
 Contributions of every size are welcome: a typo fix, a new enrichment
 provider, a bug report, or a whole feature. The canonical text is
-[`CONTRIBUTING.md`](https://github.com/debpalash/OpenGTM/blob/main/CONTRIBUTING.md)
+[`CONTRIBUTING.md`](https://github.com/Alasemassel/GTM-os/blob/main/CONTRIBUTING.md)
 in the repository; this page summarises it.
 
 ## Ground rules
@@ -15,19 +15,11 @@ in the repository; this page summarises it.
 1. **Sign off your commits (DCO).** Add `-s` to `git commit`. The
    `Signed-off-by` line certifies you have the right to submit the work under
    the project licence, per the
-   [Developer Certificate of Origin](https://github.com/debpalash/OpenGTM/blob/main/DCO).
-2. **Sign the Contributor License Agreement.** Sign the
-   [Individual CLA](https://github.com/debpalash/OpenGTM/blob/main/CLA.md)
-   once, before your first pull request is merged; the CLA check on the pull
-   request links to the signing page. If you contribute as part of your job,
-   your employer also signs the
-   [Corporate CLA](https://github.com/debpalash/OpenGTM/blob/main/CLA-CORPORATE.md).
-   You keep your copyright; the CLA lets Yupcha distribute your contribution
-   under the AGPL and under commercial licences.
-3. **Be excellent to each other.** The project follows the
+   [Developer Certificate of Origin](https://github.com/Alasemassel/GTM-os/blob/main/DCO).
+2. **Be excellent to each other.** The project follows the
    [Contributor Covenant](/community/code-of-conduct/).
-4. **Licence.** OpenGTM is AGPLv3. Your contribution is distributed under the
-   AGPL, and under the additional rights you grant in the CLA.
+3. **Licence.** GTM OS is AGPLv3. Your contribution is distributed under the
+   AGPL.
 
 ## Before you open a pull request
 

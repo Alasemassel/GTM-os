@@ -7,7 +7,7 @@ sidebar:
 
 `packages/chrome-extension` is a Manifest V3 extension that captures structured
 data from the page you are currently viewing (HTML tables, repeated list items,
-and LinkedIn people-search results) and pushes it into an OpenGTM workbook
+and LinkedIn people-search results) and pushes it into an GTM OS workbook
 through the inbound rows ingest API,
 `POST /api/v2/workbooks/{id}/rows/ingest`.
 
@@ -26,9 +26,9 @@ bun run zip     # optional: opengtm-chrome-extension.zip
 
 1. Open `chrome://extensions`, enable **Developer mode**, click **Load
    unpacked**, and pick the package's `dist/` folder.
-2. In OpenGTM, open the workbook you want to feed and create an **ingest
+2. In GTM OS, open the workbook you want to feed and create an **ingest
    token** (they start with `wbi_`). See [Ingest API](/guides/ingest-api/).
-3. In the extension's **Options** page enter your OpenGTM base URL (for
+3. In the extension's **Options** page enter your GTM OS base URL (for
    example `https://opengtm.example.com`), add the workbook ID and the `wbi_`
    token, and **Save**. Chrome asks to grant access to that origin only.
 
@@ -55,4 +55,4 @@ so retries never duplicate rows.
 - LinkedIn selectors live in `src/linkedin.ts` and are best-effort; LinkedIn's
   markup changes often, and the generic table/list heuristics are the fallback.
 - Ingest tokens are stored on your machine in `chrome.storage.local`. Treat
-  your Chrome profile accordingly and revoke tokens in OpenGTM if in doubt.
+  your Chrome profile accordingly and revoke tokens in GTM OS if in doubt.

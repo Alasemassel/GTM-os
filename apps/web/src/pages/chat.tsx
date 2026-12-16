@@ -848,7 +848,7 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
         <div className="mx-auto flex max-w-4xl flex-col items-center px-3 pb-4 pt-8 pointer-events-auto">
           {composer}
           {!compact && <div className="text-center mt-2.5 text-xs text-muted-foreground/60 select-none">
-            OpenGTM agents can make mistakes. Consider verifying important information.
+            GTM OS agents can make mistakes. Consider verifying important information.
           </div>}
         </div>
       </div>

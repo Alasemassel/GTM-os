@@ -20,7 +20,7 @@ type AuthMode = "login" | "setup" | "reset"
 const COPY: Record<AuthMode, { icon: typeof LogIn; title: string; submit: string }> = {
   login: {
     icon: LogIn,
-    title: "Sign in to OpenGTM",
+    title: "Sign in to GTM OS",
     submit: "Sign in",
   },
   setup: {
