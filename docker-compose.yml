@@ -1,0 +1,9 @@
+# GTM-os: OpenGTM (opengtm/) plus our layer, run with Docker.
+#   docker compose up -d --build          the app at http://localhost:${PORT:-3000}
+#   docker compose --profile mcp up -d    also the MCP server
+# The project name stays "opengtm" so the Postgres and Redis volumes of an
+# existing OpenGTM install are reused, not recreated empty.
+name: opengtm
+
+include:
+  - path: opengtm/docker-compose.yml
