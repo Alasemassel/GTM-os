@@ -1,0 +1,16 @@
+GTM-os
+Copyright 2026 Alasemassel
+
+This repository has two parts under two licences:
+
+- opengtm/  OpenGTM by debpalash, https://github.com/debpalash/OpenGTM,
+            imported as a git subtree. Licensed under the GNU Affero General
+            Public License v3.0, see opengtm/LICENSE and opengtm/NOTICE.
+            Changes we make inside opengtm/ are AGPL-3.0 too.
+
+- everything else (the GTM-os layer: compose wrapper, Claude Code
+            configuration, QA scripts, CI)  Licensed under the Apache
+            License 2.0, see LICENSE.
+
+Running or distributing GTM-os as a whole means meeting the AGPL-3.0 terms
+for opengtm/, including offering its source to users of a network service.

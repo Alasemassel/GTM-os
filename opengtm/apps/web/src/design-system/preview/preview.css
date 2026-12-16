@@ -1,0 +1,118 @@
+.ui-gallery {
+  min-height: 100dvh;
+  background: var(--gtm-canvas);
+  color: var(--foreground);
+}
+.gallery-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 32px;
+  border-bottom: 1px solid var(--border);
+  background: var(--gtm-surface);
+}
+.gallery-brand {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.gallery-header > span {
+  flex: 1;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+.ui-gallery main {
+  max-width: 1280px;
+  padding: 48px 32px;
+  margin: auto;
+}
+.gallery-heading {
+  max-width: 680px;
+  margin-bottom: 32px;
+}
+.gallery-heading h1 {
+  font-size: 2rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.gallery-heading > p:last-child {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin-top: 12px;
+}
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+.gallery-specimen {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  background: var(--gtm-surface);
+  min-width: 0;
+}
+.gallery-specimen-heading h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.gallery-specimen-heading p {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  margin-top: 6px;
+}
+.gallery-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.gallery-choice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.8125rem;
+}
+.gallery-choice label {
+  cursor: pointer;
+}
+.gallery-specimen [data-slot="tabs-content"] {
+  padding-block: 16px;
+  font-size: 0.875rem;
+}
+.gallery-specimen .workbench-state {
+  padding: 20px 12px;
+  min-height: unset;
+}
+@media (max-width: 800px) {
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+  .ui-gallery main {
+    padding: 32px 16px;
+  }
+  .gallery-header {
+    padding: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .gallery-header > span {
+    font-size: 0.75rem;
+  }
+  .gallery-specimen {
+    padding: 20px;
+  }
+}
+@media (pointer: coarse) {
+  .gallery-choice {
+    min-height: 44px;
+  }
+}

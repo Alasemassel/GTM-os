@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "opengtm": {
+      "command": "docker",
+      "args": [
+        "compose", "--profile", "mcp", "run", "--rm", "-T",
+        "-e", "OPENGTM_MCP_TOKEN", "mcp", "--stdio"
+      ],
+      "env": {
+        "OPENGTM_MCP_TOKEN": "${OPENGTM_MCP_TOKEN}"
+      }
+    }
+  }
+}
