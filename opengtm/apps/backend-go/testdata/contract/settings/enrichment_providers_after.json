@@ -1,0 +1,250 @@
+{
+  "request": {
+    "body": null,
+    "headers": {
+      "Authorization": "<redacted>"
+    },
+    "method": "GET",
+    "path": "/api/settings/enrichment-providers"
+  },
+  "response": {
+    "body": {
+      "providers": [
+        {
+          "api_key_masked": "hunter-c\u2022\u2022\u2022\u20227890",
+          "capability": "Email Finder + Verifier",
+          "configured": true,
+          "docs_url": "https://hunter.io/api-documentation/v2",
+          "free_tier": "25 lookups/mo",
+          "icon": "\ud83c\udfaf",
+          "id": "hunter_io",
+          "name": "Hunter.io"
+        },
+        {
+          "api_key_masked": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022",
+          "capability": "People + Company Enrichment",
+          "configured": true,
+          "docs_url": "https://apolloio.github.io/apollo-api-docs/",
+          "free_tier": "50 credits/mo",
+          "icon": "\ud83d\ude80",
+          "id": "apollo_io",
+          "name": "Apollo.io"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email Validation + Deliverability",
+          "configured": false,
+          "docs_url": "https://www.abstractapi.com/api/email-verification-validation-api",
+          "free_tier": "100/mo",
+          "icon": "\ud83d\udce7",
+          "id": "abstract_api",
+          "name": "AbstractAPI"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Phone Number Validation",
+          "configured": false,
+          "docs_url": "https://numverify.com/documentation",
+          "free_tier": "100/mo",
+          "icon": "\ud83d\udcf1",
+          "id": "numverify",
+          "name": "NumVerify"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Local Business Data",
+          "configured": false,
+          "docs_url": "https://scavio.dev/google-maps-api",
+          "free_tier": "API key required",
+          "icon": "\ud83c\udf0d",
+          "id": "scavio_maps",
+          "name": "Scavio Maps"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Company Data from Domain",
+          "configured": false,
+          "docs_url": "https://ipinfo.io/developers",
+          "free_tier": "50K/mo",
+          "icon": "\ud83c\udf0d",
+          "id": "ipinfo",
+          "name": "IPInfo"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Company / people research, profile lookup and workforce",
+          "configured": false,
+          "docs_url": "https://docs.companyenrich.com/reference",
+          "free_tier": "Paid credits; each action is opt-in",
+          "icon": "\ud83c\udfe2",
+          "id": "companyenrich",
+          "name": "CompanyEnrich"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email Finder + Verifier",
+          "configured": false,
+          "docs_url": "https://anymailfinder.com/email-finder-api/docs",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83d\udcec",
+          "id": "anymail_finder",
+          "name": "Anymail Finder"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email Verification",
+          "configured": false,
+          "docs_url": "https://docs.usebouncer.com/",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83d\udee1",
+          "id": "bouncer",
+          "name": "Bouncer"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email Verification",
+          "configured": false,
+          "docs_url": "https://developer.millionverifier.com/",
+          "free_tier": "Paid, API key required",
+          "icon": "\u2705",
+          "id": "millionverifier",
+          "name": "MillionVerifier"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email, Phone + LinkedIn Finder",
+          "configured": false,
+          "docs_url": "https://app.findymail.com/docs/",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83d\udd0e",
+          "id": "findymail",
+          "name": "Findymail"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email + Phone from LinkedIn",
+          "configured": false,
+          "docs_url": "https://api.contactout.com/",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83d\udc64",
+          "id": "contactout",
+          "name": "ContactOut"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email, Mobile + Company Finder",
+          "configured": false,
+          "docs_url": "https://leadmagic.io",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83e\uddf2",
+          "id": "leadmagic",
+          "name": "LeadMagic"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email + Mobile Finder",
+          "configured": false,
+          "docs_url": "https://prospeo.io",
+          "free_tier": "75 credits/month",
+          "icon": "\ud83d\udd2d",
+          "id": "prospeo",
+          "name": "Prospeo"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email Finder + Verifier (API key)",
+          "configured": false,
+          "docs_url": "https://docs.tomba.io/authentication",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83d\udce7",
+          "id": "tomba",
+          "name": "Tomba"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Secret for the Tomba API key",
+          "configured": false,
+          "docs_url": "https://docs.tomba.io/authentication",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83d\udd10",
+          "id": "tomba_secret",
+          "name": "Tomba Secret"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email Verification",
+          "configured": false,
+          "docs_url": "https://developers.neverbounce.com/",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83d\udee1",
+          "id": "neverbounce",
+          "name": "NeverBounce"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email Verification",
+          "configured": false,
+          "docs_url": "https://emailable.com/docs/api",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83d\udcee",
+          "id": "emailable",
+          "name": "Emailable"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email Verification",
+          "configured": false,
+          "docs_url": "https://docs.kickbox.com/",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83e\udd4a",
+          "id": "kickbox",
+          "name": "Kickbox"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email Finder (asynchronous)",
+          "configured": false,
+          "docs_url": "https://api-doc.icypeas.com/",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83e\uddca",
+          "id": "icypeas",
+          "name": "Icypeas"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email Finder (asynchronous)",
+          "configured": false,
+          "docs_url": "https://developer.dropcontact.com/en/reference/",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83d\udca7",
+          "id": "dropcontact",
+          "name": "Dropcontact"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Email + Phone Waterfall (asynchronous)",
+          "configured": false,
+          "docs_url": "https://doc.bettercontact.rocks/",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83e\udd1d",
+          "id": "bettercontact",
+          "name": "BetterContact"
+        },
+        {
+          "api_key_masked": "",
+          "capability": "Company Size + Description",
+          "configured": false,
+          "docs_url": "https://www.thecompaniesapi.com/api/authentication",
+          "free_tier": "Paid, API key required",
+          "icon": "\ud83c\udfe2",
+          "id": "thecompaniesapi",
+          "name": "The Companies API"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}
