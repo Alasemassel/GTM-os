@@ -15,7 +15,7 @@ const shortcut = window.openGTMDesktop?.mac ? "⌘" : "Ctrl+"
 
 async function loadSnapshot(): Promise<CompanySnapshot[]> {
   const response = await fetch("/global100.json")
-  if (!response.ok) throw new Error("Missing bundled company data. Reinstall OpenGTM.")
+  if (!response.ok) throw new Error("Missing bundled company data. Reinstall GTM OS.")
   return response.json()
 }
 
@@ -66,7 +66,7 @@ export function ListCleaner() {
     if (text) { event.preventDefault(); void open(text, "Clipboard") }
   })
   useEffect(() => {
-    document.title = "CSV cleaner · OpenGTM"
+    document.title = "CSV cleaner · GTM OS"
     const keyboard = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "o") {
         event.preventDefault()

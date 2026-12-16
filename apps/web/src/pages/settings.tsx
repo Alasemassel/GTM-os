@@ -670,7 +670,7 @@ function SMTPConfigTab() {
   const [port, setPort] = useState("587")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [fromName, setFromName] = useState("OpenGTM")
+  const [fromName, setFromName] = useState("GTM OS")
   const [footer, setFooter] = useState("")
   const [maxPerHour, setMaxPerHour] = useState("50")
   const [testEmail, setTestEmail] = useState("")
@@ -758,7 +758,7 @@ function SMTPConfigTab() {
         <div className="space-y-1.5">
           <Label htmlFor="smtp-name" className="text-xs">Sender name</Label>
           <Input id="smtp-name"
-            placeholder="OpenGTM"
+            placeholder="GTM OS"
             value={fromName}
             onChange={(e) => setFromName(e.target.value)}
             className="text-xs"

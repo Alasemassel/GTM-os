@@ -140,7 +140,7 @@ export function ColumnMapping({
                   </div>
                   <div className="import-target-column">
                     <label htmlFor={`${id}-${index}`}>
-                      OpenGTM field · {owner}
+                      GTM OS field · {owner}
                       <span className="sr-only"> for {column.name}</span>
                     </label>
                     <Input

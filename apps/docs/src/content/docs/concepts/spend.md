@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-OpenGTM shows you the bill before a run and keeps a ledger of what every
+GTM OS shows you the bill before a run and keeps a ledger of what every
 provider actually cost. None of this is a premium tier.
 
 ## The estimate

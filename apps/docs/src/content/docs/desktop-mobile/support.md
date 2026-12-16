@@ -1,6 +1,6 @@
 ---
 title: Support matrices
-description: What the OpenGTM desktop and mobile previews run on, what works offline, which providers work where, and which backend versions each client is checked against.
+description: What the GTM OS desktop and mobile previews run on, what works offline, which providers work where, and which backend versions each client is checked against.
 sidebar:
   order: 3
 ---
@@ -79,7 +79,7 @@ and [LLM providers](/guides/llm-providers/).
 
 The clients do not check the backend's version. When you enter a server
 address, the app requests `/auth/setup/status` and accepts the server if the
-reply is an OpenGTM setup status. A backend that is older or newer than the app
+reply is an GTM OS setup status. A backend that is older or newer than the app
 is not detected: a missing or changed API surfaces as an error in the screen
 that uses it. No compatibility window has been published yet.
 

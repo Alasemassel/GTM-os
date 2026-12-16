@@ -52,7 +52,7 @@ This table comes from `internal/manifest/types.go`, `registry.go` and
 | `manifest_version` | no | `"1"` | Must be the string `"1"`. |
 | `name` | yes | | Provider id. Lowercase letters, digits and `_`, 3 to 64 characters, starts with a letter. Must be unique. This is the name users put in a waterfall. |
 | `display_name` | no | title-cased `name` | Label for the catalog. |
-| `author` | no | `community` | Your GitHub handle or `OpenGTM`. |
+| `author` | no | `community` | Your GitHub handle or `GTM OS`. |
 | `homepage` | yes, by policy | | The vendor's official API documentation URL for this endpoint. A test fails if it is empty. |
 | `license` | no | `Apache-2.0` | Licence of the manifest file. |
 | `tags` | no | | Free labels, for example `[email, enrichment, byok]`. |
@@ -130,7 +130,7 @@ The response body is read up to 1 MiB and must be JSON.
 
 | Field | Meaning |
 |---|---|
-| `mappings` | Required, not empty. Map of OpenGTM field name to a path in the response. |
+| `mappings` | Required, not empty. Map of GTM OS field name to a path in the response. |
 | `error_path` | Optional path. If it holds a truthy value (non-empty string, `true`, non-zero), the call is a failure even though the HTTP status was 2xx. |
 | `error_message_path` | Optional path of the text to report. Cut to 120 characters. |
 | `value_maps` | Optional. Translates the value of a mapped field. See below. |
@@ -161,7 +161,7 @@ response:
 
 #### `value_maps`
 
-Use it when the vendor's words differ from the words OpenGTM uses for the
+Use it when the vendor's words differ from the words GTM OS uses for the
 field. The key is a field name from `mappings`.
 
 ```yaml
@@ -317,7 +317,7 @@ Findymail "Find from name"
 manifest_version: "1"
 name: findymail_email
 display_name: Findymail Email Finder
-author: OpenGTM
+author: GTM OS
 homepage: https://app.findymail.com/docs/
 tags: [email, enrichment, byok]
 capability: email

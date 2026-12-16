@@ -46,7 +46,7 @@ const outputs = columns.flatMap(column => column.destination ? [column.destinati
     </section>
     <div class="stack">
       <section class="panel stack">
-        <h2>Open in OpenGTM</h2>
+        <h2>Open in GTM OS</h2>
         {outputs.length > 0 && <p><strong>Check before running: {outputs.join(', ')}.</strong></p>}
         <form class="stack" id="open" data-slug={recipe.slug}>
           <label>Server<input type="url" required id="server" autocomplete="off" placeholder="https://gtm.example.com" /></label>

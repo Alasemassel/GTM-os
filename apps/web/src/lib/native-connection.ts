@@ -105,7 +105,7 @@ export async function connectTo(input: string, managed = false) {
     if (error instanceof SyntaxError) return null
     throw error
   })
-  if (typeof status?.setup_required !== "boolean") throw new Error("This server did not return an OpenGTM setup status. Check the workspace address.")
+  if (typeof status?.setup_required !== "boolean") throw new Error("This server did not return an GTM OS setup status. Check the workspace address.")
   localStorage.setItem(SAVED, JSON.stringify([origin, ...savedServers().filter(v => v !== origin)].slice(0, 20)))
   if (window.openGTMDesktop) localStorage.setItem(LAST_DESKTOP, JSON.stringify({ origin, managed }))
   // A phone reopens this server after the OS ends the app (see reopenConnection).

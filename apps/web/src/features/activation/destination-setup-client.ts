@@ -135,7 +135,7 @@ export const SETUP_TYPES: Record<
       {
         key: "idempotency_field",
         label: "Merge field",
-        initial: "OpenGTM ID",
+        initial: "GTM OS ID",
         help: "Create this field in Airtable first. Retries use an atomic upsert; typecasting is enabled."
       }
     ],

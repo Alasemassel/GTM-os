@@ -1,11 +1,11 @@
 ---
 title: Code of conduct
-description: The Contributor Covenant applies to every OpenGTM space.
+description: The Contributor Covenant applies to every GTM OS space.
 sidebar:
   order: 4
 ---
 
-OpenGTM adopts the
+GTM OS adopts the
 [Contributor Covenant v2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct.html).
 The full text lives in
 [`CODE_OF_CONDUCT.md`](https://github.com/debpalash/OpenGTM/blob/main/CODE_OF_CONDUCT.md).

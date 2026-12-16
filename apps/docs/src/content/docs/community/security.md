@@ -1,11 +1,11 @@
 ---
 title: Security policy
-description: How to report a vulnerability in OpenGTM privately.
+description: How to report a vulnerability in GTM OS privately.
 sidebar:
   order: 2
 ---
 
-OpenGTM handles prospect PII, integration credentials, and outbound network
+GTM OS handles prospect PII, integration credentials, and outbound network
 requests on infrastructure you control. Coordinated disclosure is appreciated.
 
 ## Reporting a vulnerability

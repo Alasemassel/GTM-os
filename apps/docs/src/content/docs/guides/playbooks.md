@@ -7,7 +7,7 @@ sidebar:
 
 Each playbook names the screens to use, which providers need no key and which are
 bring-your-own-key, how the cost estimate and spend ceiling behave, and the
-compliance limits to respect. They are starting points; OpenGTM does not promise
+compliance limits to respect. They are starting points; GTM OS does not promise
 replies, deliverability or revenue.
 
 | Playbook | For |

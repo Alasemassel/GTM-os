@@ -1,13 +1,13 @@
 ---
-title: How OpenGTM works
-description: OpenGTM combines self-hosted lead sourcing, provider waterfalls, cited research, and spend limits. See what self-hosting does and does not cover.
+title: How GTM OS works
+description: GTM OS combines self-hosted lead sourcing, provider waterfalls, cited research, and spend limits. See what self-hosting does and does not cover.
 sidebar:
   order: 1
 ---
 
-OpenGTM is an open-source workspace for building prospect lists on infrastructure
+GTM OS is an open-source workspace for building prospect lists on infrastructure
 you operate. A workbook holds sourced rows, enrichment columns, research
-citations, and output actions. See [OpenGTM vs. Clay](/compare/clay-alternative/)
+citations, and output actions. See [GTM OS vs. Clay](/compare/clay-alternative/)
 for the managed-service trade-offs.
 
 ## Who uses it
@@ -28,7 +28,7 @@ for the managed-service trade-offs.
 
 ## What you can do
 
-| Task | In OpenGTM |
+| Task | In GTM OS |
 |---|---|
 | Build a list | Source companies and people, import CSV, or ingest rows through the API |
 | Fill missing fields | Run cost-aware provider waterfalls across workbook columns |
