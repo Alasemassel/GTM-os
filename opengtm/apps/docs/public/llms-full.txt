@@ -2213,7 +2213,7 @@ Capabilities:
 | Capability | Unlocks | Role required at call time |
 |---|---|---|
 | `leads:read` | the original read tools (`find_leads`, `get_lead_detail`, `get_pipeline_stats`, `enrich_company`, `verify_email`, `get_hiring_signals`, `score_lead`) | any member |
-| `records:read` | `get_company`, `search_companies`, `list_workbooks`, `get_run_status`, `estimate_run_cost` | any member |
+| `records:read` | `get_company`, `search_companies`, `list_workbooks`, `get_run_status`, `estimate_run_cost`, `list_audiences`, `get_audience_members`, `list_signals`, `list_destinations` | any member |
 | `leads:write` | `create_lead`, `update_lead` | editor |
 | `sequences:enroll` | `enroll_leads` | editor |
 | `workbooks:write` | `create_workbook` | editor |
@@ -2447,6 +2447,10 @@ Read tools (`leads:read` for the first group, `records:read` where marked):
 | `list_workbooks` (`records:read`) | `limit` (max 200): id, name, status and row counts, newest first |
 | `get_run_status` (`records:read`) | `workbook_id`: status, total and completed rows, progress and last run time |
 | `estimate_run_cost` (`records:read`) | `workbook_id`, optional `view_id`, `search`: worst and best case provider spend from the price catalog (same figure as the run-estimate API; not an invoice or a spend ceiling) |
+| `list_audiences` (`records:read`) | `limit` (max 200): id, name, record type, member count and refresh health, newest first |
+| `get_audience_members` (`records:read`) | `audience_id`, `limit` (max 200), `offset`: current members with their record ids and field snapshot |
+| `list_signals` (`records:read`) | optional `signal_type`, `limit` (max 100), `offset`: intent signals, newest first |
+| `list_destinations` (`records:read`) | optional `audience_id`: name, type, enabled, health and latest run counts; connection settings are never returned |
 
 `get_run_status` reports the workbook's stored run counters; OpenGTM has no separate run
 record to look up by id.

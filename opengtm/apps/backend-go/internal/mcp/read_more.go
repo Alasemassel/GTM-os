@@ -65,7 +65,7 @@ var extraReadSpecs = []ToolSpec{
 }
 
 func extraReadTools(d Deps) []Tool {
-	return []Tool{
+	return append([]Tool{
 		{Name: "list_workbooks", Capability: CapRecordsRead, Handler: func(ctx context.Context, c Ctx, a Args) (string, error) {
 			return listWorkbooks(ctx, d, c, a)
 		}},
@@ -78,7 +78,7 @@ func extraReadTools(d Deps) []Tool {
 		{Name: "search_companies", Capability: CapRecordsRead, Handler: func(ctx context.Context, c Ctx, a Args) (string, error) {
 			return searchCompanies(ctx, d, c, a)
 		}},
-	}
+	}, gtmReadTools(d)...)
 }
 
 func isoOrNil(t *time.Time) any {
