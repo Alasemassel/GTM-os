@@ -1,191 +1,133 @@
 # OpenGTM architecture and orchestration
 
-This describes the deployed architecture, not an aspirational one. It also
-states the boundaries that must move before the single-node self-hosted topology
-becomes a multi-node hosted service.
+This describes the deployed 4.x architecture (Go services, one host), not an
+aspirational one. It replaces the 3.0.0 description, which covered the Python
+runtime. What 4.0.0 shipped and what was verified is in
+[the 4.0.0 release notes](releases/v4.0.0.md); the Compose services and
+settings are in the [Docker Compose runbook](go-port/runbooks/docker-compose.md).
 
 ## Runtime topology
 
 ```text
-browser / REST / MCP
-        |
-        v
-nginx :3000/:3010  ---- static React assets
-        |
-        v
-FastAPI (enqueue + query only; RUN_INLINE_WORKER=0)
-        |                         |
-        | PostgreSQL             | Redis tenant channels
-        v                         v
-jobs + tenant data <---- workers ----> live SSE progress
-        ^                  |
-        |                  +---- isolated provider processes / external APIs
-        |
-scheduler (reconciliation and recurring enqueue only)
-
-migrate (one-shot owner) ---> Alembic ---> runtime role is non-super/NOBYPASSRLS
+browser ──► nginx :3000 ──► api-go (REST + embedded web UI, enqueue and query)
+                                │                  ▲
+                                ▼                  │ SSE progress
+                         PostgreSQL ◄──────────── Redis (pub/sub, optional)
+                    (tenant data + jobs)           ▲
+                         ▲      ▲                  │
+          claim jobs ────┘      └──── recurring    │
+          (SKIP LOCKED)               jobs         │
+     worker-go ×N ─────────────────────────────────┘
+        │   └──► browser service (Python, internal network only)
+        └──► provider APIs, CRMs, SMTP, LLMs (through the egress / URL guard)
+     scheduler-go (one active, advisory lock) ──► PostgreSQL
+     mcp (stdio, SSE or Streamable HTTP) ──► PostgreSQL
+     migrate (one-shot, owner role) ──► schema; runtime role is NOBYPASSRLS
 ```
 
-Every first-party Python service and the frontend asset publisher use one
-immutable application image. PostgreSQL and Redis are private to the container
-network and bound to loopback for host administration; nginx is the only LAN
-listener.
+| Service | Binary | Job |
+|---|---|---|
+| `api-go` | `cmd/api` | REST API and the embedded React UI. Validates, writes, and enqueues; never runs long work in the request. |
+| `worker-go` | `cmd/worker` | Claims jobs from PostgreSQL and runs them: enrichment runs, imports, audience refreshes, automations, sends, scans. Scale it horizontally. |
+| `scheduler-go` | `cmd/scheduler` | Every `SCHEDULER_RECONCILE_SECONDS` (default 60, min 10) runs nine bootstraps that enqueue due recurring work: signal scan, automations, outreach, inbound mail, intent poller, source health, audiences, retention, playbooks. A PostgreSQL advisory lock keeps exactly one active. |
+| `mcp` | `cmd/mcp` | MCP server for agents (opt-in Compose profile `mcp`). Token per workspace with capabilities; write tools off unless `MCP_WRITE_ENABLED`. |
+| `migrate` | `cmd/migrate` | Applies goose migrations with owner credentials, then exits. Also runs `import-v3` for 3.0.0 upgrades. |
+| `browser` | `apps/browser-service` | The only Python: Playwright Chromium for page rendering, reachable only by the Go services with `BROWSER_SERVICE_TOKEN`; its outbound traffic goes through an in-process egress proxy. |
+| `seed-go` | `/opengtm-seed` | Opt-in (`--profile demo`): zero-key demo workbook after first-run setup. |
+
+All Go services are static binaries on `distroless/static-debian12`, non-root.
+They refuse to start without `SECRET_KEY`, `INTERNAL_SERVICE_TOKEN` and
+`BROWSER_SERVICE_TOKEN`. There is no default admin: the first admin is created
+at `/setup` with a one-time token printed in the `api-go` log.
 
 ## Data ownership
 
-| Data | Authority | Isolation / durability |
+| Data | Where | Isolation |
 |---|---|---|
-| Leads, signals, workbooks, rows, cell traces, connector runs | PostgreSQL | `workspace_id`, fail-closed RLS, runtime `NOBYPASSRLS` role |
-| Automations, outreach, watches, ingest, MCP audit | PostgreSQL | tenant RLS; non-tenant schedule mirrors contain no recipient data |
-| Durable execution queue (`jobs`) | PostgreSQL | global control table; tenant identity is required in payloads and checked by handlers |
-| Users | PostgreSQL | global authentication table |
-| Workspace/member/active-workspace metadata | `data/workspaces.db` SQLite | authenticated control plane; shared-volume, single-node boundary |
-| Workspace secrets | encrypted values in `data/workspaces.db` | role-gated and encrypted at rest; single-node boundary |
-| Collection job/stage/LLM detail | per-workspace SQLite ledger | tenant file path; queue job remains durable in PostgreSQL |
-| Live progress and reconnect history | Redis | exact tenant channel plus bounded 500-event list |
-| Frontend bundle | immutable image -> named volume -> nginx | asset publisher refreshes it on every deploy |
+| Companies, people, observations, workbooks, rows, cell traces, audiences, signals, destinations, outreach, automations, MCP tokens and audit | PostgreSQL | `workspace_id` with forced row-level security; runtime role is `NOBYPASSRLS` |
+| Users, workspaces, members | PostgreSQL | identity plane, documented exceptions to tenant RLS |
+| Workspace settings and secrets (provider keys, CRM tokens) | PostgreSQL `workspace_settings`, secrets encrypted with a key derived from `SECRET_KEY` | forced RLS, role-gated; a restore needs the original `SECRET_KEY` |
+| Durable job queue (`jobs`) | PostgreSQL | global control table; every job carries its workspace and handlers check it |
+| Live progress and reconnect history | Redis | per-workspace channel; without `REDIS_URL` the SSE stream sends heartbeats only |
 
-PostgreSQL is the production data plane. SQLite remains a control-plane
-compatibility layer, not the source of truth for production workbook or lead
-rows.
+PostgreSQL is the only system of record. SQLite appears only in `import-v3`,
+which reads a 3.0.0 installation's files once during an upgrade.
 
 ## Request and tenant boundary
 
-1. The access token resolves an active user. Refresh tokens are rejected on
-   HTTP, SSE, and WebSocket authentication paths.
-2. `X-Workspace-Id` (or the stored active workspace) is checked against
-   workspace membership.
-3. The request binds a context-local workspace and sets PostgreSQL
-   `app.workspace_id` transaction-locally.
-4. Owner/admin/editor roles gate mutations and spend; viewers are read-only.
-5. Application checks provide clear 404/403 behavior while PostgreSQL RLS is
-   the final isolation boundary. A missing workspace GUC fails closed.
+1. The access token resolves an active user; the workspace comes from the
+   request and is checked against membership.
+2. Every tenant read and write runs inside `tenancy.InWorkspace`, which opens a
+   transaction and sets `app.workspace_id` for it. PostgreSQL RLS is the final
+   boundary: a missing workspace setting returns no rows.
+3. Roles gate mutations and spend (owner, admin, editor); viewers read only.
+4. MCP tokens (`ycp_…`) resolve to one workspace and a capability set. Read tools
+   run through `Deps.RunInWorkspace`; write tools go through the write gate
+   (enabled flag, role, capability, daily cap, idempotency key, audit row).
 
-Workers do the equivalent with `workspace_scope(workspace_id)` for each claimed
-job. A handler lacking a workspace id or slug fails instead of falling back to
-a global tenant.
+Workers do the same per job: a handler without a workspace fails instead of
+falling back to a global tenant.
 
 ## Durable job lifecycle
 
 ```text
-API transaction
-  validate role + ownership
-  create domain run/ledger record
-  INSERT jobs(status=pending, tenant payload, optional fire_key)
-        |
-        v
-worker claim: SELECT ... FOR UPDATE SKIP LOCKED
-  status=processing, worker_id, locked_at, heartbeat
-        |
-        v
-handler under workspace_scope
-  emit Redis progress
-  write page/cell/batch transaction
-        |
-        +--> success: completed
-        +--> retryable error: retrying -> pending at next_run_at
-        +--> terminal error: failed + domain failure reconciliation
-        +--> cancellation: preserve cancelled; terminate child process
+API / MCP / scheduler transaction
+  validate role + ownership, write the domain record
+  INSERT jobs (pending, workspace payload, optional fire_key)
+        │
+        ▼
+worker claim: SELECT … FOR UPDATE SKIP LOCKED  → processing, heartbeat
+        │
+        ▼
+handler inside tenancy.InWorkspace
+  publish progress to Redis, write cells / pages / deliveries
+        ├─► success  → completed
+        ├─► retryable error → retrying → pending at next_run_at (backoff)
+        ├─► terminal error  → failed (+ domain failure hooks)
+        └─► cancelled stays cancelled
 ```
 
-The queue supports priorities, bounded retries, backoff, heartbeats, stale-claim
-recovery, per-job timeouts, killable subprocess work, and `fire_key`
-single-flight constraints. Cancellation is a committed terminal state: parent
-finalization cannot overwrite it with success or failure.
+`fire_key` plus a partial unique index (`uq_jobs_fire_key_active`) gives
+single-flight for recurring work. Heartbeats default to 30 s
+(`GO_WORKER_HEARTBEAT_SECONDS`); concurrency per worker is
+`GO_WORKER_CONCURRENCY`; `WORKER_MAX_ACTIVE_PER_WORKSPACE` (default 2) caps one
+workspace's parallel jobs across workers.
 
-API and agent entry points use the same queue. Copilot collection, bulk
-enrichment, CSV imports, workbook sources, connector imports,
-refreshes, automations, outreach, and recurring scans are not detached threads
-inside an API process.
+## Enrichment runs
 
-## Connector contract
-
-Typed connectors return pages with normalized records, provider record IDs,
-cursor/exhaustion state, source totals, and warnings. The worker commits a page,
-its row upserts, counters, and the next cursor together. Unique
-`(workbook_id, source_provider, source_record_id)` identity makes replay after a
-crash idempotent. A partial unique index permits only one active run per
-workbook/connector pair.
-
-`connector_runs` distinguishes requested, fetched, added, updated, skipped,
-target-met, exhausted, and failed states. “100 requested” therefore cannot be
-reported as complete after silently returning 50.
-
-## Progress delivery
-
-The worker publishes only workspace-scoped events. The API subscribes to one
-exact Redis channel after authenticating workspace membership; it never pattern
-subscribes to all tenants. A bounded Redis list lets reconnecting clients replay
-recent events. In-process queues are a development fallback, not the
-cross-process production transport.
+`POST /api/workbooks/{id}/run` plans and starts a run in one workspace
+transaction: `runplan` builds the column graph and provider waterfall, billing
+debits once per run id when `BILLING_ENABLED`, the workbook flips to running and
+the run job is enqueued. Any failure rolls all of it back. Workers call
+providers through `providerrun` with declarative YAML manifests
+(`internal/manifest`), per-workspace credentials, cooldowns, rate limits and the
+result cache, and record each cell's final state.
 
 ## Outbound execution safety
 
-- Tenant-facing URL fetches reject non-HTTP schemes, credentials, encoded IP
-  tricks, private/loopback/link-local/metadata addresses, and hosts resolving to
-  blocked addresses.
-- Redirects are handled manually or disabled; every followed hop is checked.
-- Browser routes check navigations and subresources before continuing.
-- Automation webhooks use DNS-pinned connections with redirects disabled.
-- Provider jobs have time/process limits; credentials resolve per workspace and
-  are not placed in queue payloads.
+- Tenant-facing fetches go through the egress / URL guard: non-HTTP schemes,
+  embedded credentials, private, loopback, link-local and metadata addresses
+  are refused, DNS is pinned, and redirects are checked hop by hop or disabled.
+- The browser service sits on an internal network with its own egress path and
+  proxy; only the Go services can call it.
+- Provider credentials resolve per workspace at call time and never enter job
+  payloads.
+- Sends commit an in-flight ledger row before the SMTP dial, because a send
+  cannot be safely repeated.
 
-A controlled egress proxy remains the appropriate final boundary for a public
-hosted service because application DNS checks cannot provide the same
-network-level guarantee for every third-party browser/TLS stack.
+## Limits of this topology
 
-## Scaling rules
+From the 4.0.0 release notes, stated so nobody infers them from silence:
 
-- Scale workers horizontally; PostgreSQL row locking prevents double claims.
-- Scale API processes on one host; API containers share the control-plane
-  `data/` volume.
-- Run exactly one scheduler unless scheduler leadership is added.
-- Run migrations once with the owner role before starting the runtime image.
-- Do not place API/worker replicas on independent hosts until workspace metadata,
-  secrets, and collection-stage ledgers move from SQLite to PostgreSQL or a
-  strongly consistent control-plane service.
+- **Single host.** Workers on other hosts, PostgreSQL or Redis high
+  availability, scheduler failover between hosts and zero-downtime upgrades are
+  not verified.
+- **Stop-the-world, forward-only upgrades.** Stop every writer before `migrate`;
+  rollback means restoring a backup.
+- **No live-provider validation.** Release gates use fixtures and a provider
+  simulator; integrations report `beta` until certified.
 
-### Worker capacity settings
-
-| Setting | Default | Effect |
-| --- | --- | --- |
-| `WORKER_CONCURRENCY` | 1 | Concurrent durable-job slots per API/standalone worker process. |
-| `WORKER_MAX_ACTIVE_PER_WORKSPACE` | 2 | Best-effort cross-replica cap on simultaneously processing jobs per workspace (0 disables). |
-| `WORKER_SHUTDOWN_GRACE_SECONDS` | 30 | Grace period for in-flight jobs on shutdown. |
-| `WORKBOOK_REFRESH_SCAN_BATCH_SIZE` | 1000 | Rows per keyset page when selecting stale refresh cells in SQL. |
-
-Outbound HTTP clients (leadgen Tier 1 and declarative providers) are pooled per
-event loop and proxy, never follow redirects, keep no cookies, and are closed on
-worker shutdown; the SSRF check still runs before every request.
-
-## Verification floor
-
-The release floor for this architecture is:
-
-- the complete default test suite;
-- gated PostgreSQL tests using non-super, `NOBYPASSRLS` roles against a
-  disposable database;
-- a fresh SQLite migration to Alembic head;
-- a containerized frontend production build;
-- all first-party services on the same image digest;
-- authenticated live lead/workbook/filter smoke tests;
-- worker-to-API Redis progress proof; and
-- LAN health and workbook-page checks through nginx.
-
-## Remaining path to Clay-class hosted operation
-
-1. Move workspace membership, secrets, active-workspace state, and collection
-   ledgers into PostgreSQL with explicit control-plane policies.
-2. Tenantize or remove the remaining global admin-only legacy utilities.
-3. Put outbound fetches behind an audited egress proxy, move encryption keys to
-   managed KMS, and complete an external security review and restore drill.
-4. Publish reproducible provider accuracy/coverage/cost evaluations and make the
-   declarative registry a documented contribution surface.
-5. Close visible product gaps: indexed JSON search/custom-sort cursors and
-   arbitrary cross-page selection at million-row scale (stable default-order
-   cursors, global saved-view querying, server paging,
-   virtualization, range copy/fill, and atomic multi-row paste are shipped), direct Clay API import (audited Clay
-   CSV import is shipped), more templates, and broader CRM and sequencer sync.
-
-That is the distinction between a strong self-hosted Clay alternative today and
-a credible multi-node public Clay replacement.
+Moving to a multi-host or hosted service needs, at least: an audited egress
+proxy as the network-level boundary, managed keys instead of a single
+`SECRET_KEY`, scheduler leadership across hosts, and load and migration timing
+measured on production-sized data.
