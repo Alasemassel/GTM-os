@@ -39,7 +39,7 @@ func BuildRegistry(d Deps) Registry {
 	reads = append(reads, companyTool(d))
 	reads = append(reads, extraReadTools(d)...)
 	var writes []WriteTool
-	for _, ws := range [][]WriteTool{leadWriteTools(d), workbookWriteTools(d), outreachWriteTools(d), automationWriteTools(d)} {
+	for _, ws := range [][]WriteTool{leadWriteTools(d), workbookWriteTools(d), outreachWriteTools(d), automationWriteTools(d), cellWriteTools(d)} {
 		writes = append(writes, ws...)
 	}
 	r := NewRegistry(reads, writes)
@@ -146,6 +146,9 @@ func (s *Server) List(c Ctx) []any {
 			continue
 		}
 		if WriteCaps[t.Capability] && !s.d.Cfg.WriteEnabled {
+			continue
+		}
+		if also := alsoRequires[t.Name]; also != "" && !c.Has(also) {
 			continue
 		}
 		out = append(out, pyjson.NewObj("name", t.Name, "description", t.Description, "inputSchema", t.InputSchema))

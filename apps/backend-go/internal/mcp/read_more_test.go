@@ -10,7 +10,7 @@ import (
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/mcp/pyjson"
 )
 
-var extraReadNames = []string{"estimate_run_cost", "get_audience_members", "get_run_status", "list_audiences", "list_destinations", "list_signals", "list_workbooks", "search_companies"}
+var extraReadNames = []string{"estimate_run_cost", "get_audience_members", "get_run_status", "get_workbook_rows", "list_audiences", "list_destinations", "list_signals", "list_workbooks", "search_companies"}
 
 func TestExtraReadToolsRegisteredAndCataloged(t *testing.T) {
 	r := BuildRegistry(Deps{})
@@ -31,6 +31,9 @@ func TestExtraReadToolsRegisteredAndCataloged(t *testing.T) {
 	// They are public specs, after the 15 generated ones and get_company.
 	var cat []string
 	for _, s := range publicSpecs[len(Specs)+1:] {
+		if WriteCaps[s.Capability] {
+			continue
+		}
 		cat = append(cat, s.Name)
 	}
 	sort.Strings(cat)
@@ -98,6 +101,9 @@ func TestExtraReadToolsArgumentValidation(t *testing.T) {
 		{"list_signals", Args{"signal_type": 1}, "signal_type must be a string"},
 		{"list_signals", Args{"limit": -5}, "limit must be a positive integer"},
 		{"list_destinations", Args{"audience_id": strings.Repeat("a", 65)}, "at most 64"},
+		{"get_workbook_rows", Args{}, "workbook_id is required"},
+		{"get_workbook_rows", Args{"workbook_id": "w", "limit": 0}, "limit must be a positive integer"},
+		{"get_workbook_rows", Args{"workbook_id": "w", "offset": -1}, "offset must be a non-negative integer"},
 	} {
 		got, err := run(tc.tool, tc.args)
 		if err != nil || !strings.Contains(got, tc.want) {

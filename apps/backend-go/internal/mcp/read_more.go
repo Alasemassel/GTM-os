@@ -78,7 +78,7 @@ func extraReadTools(d Deps) []Tool {
 		{Name: "search_companies", Capability: CapRecordsRead, Handler: func(ctx context.Context, c Ctx, a Args) (string, error) {
 			return searchCompanies(ctx, d, c, a)
 		}},
-	}, gtmReadTools(d)...)
+	}, append(gtmReadTools(d), cellReadTools(d)...)...)
 }
 
 func isoOrNil(t *time.Time) any {
