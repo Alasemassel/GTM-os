@@ -13,7 +13,7 @@ description: One-page brief on a single company before outreach or a meeting - w
    site for what they sell and recent news. Public pages only, logged out.
 5. Write the brief:
    - What they do (1 to 2 sentences), size, country.
-   - ICP fit: which criteria match, which do not.
+   - Fit: against the request's criteria, or ICP defaults if set; skip if neither.
    - Why now: the strongest signal, with its date.
    - People to talk to (title, not personal contact data, in the brief itself).
    - Open questions.

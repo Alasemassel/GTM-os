@@ -1,12 +1,12 @@
 ---
 name: gtm-list-build
-description: Build a target list of companies (and people) from OpenGTM that matches our ICP, with sources and a cost estimate, ready for human review. Use for "build a list", "find companies like", "who should we target", "prospects in <country/industry>".
+description: Build a target list of companies (and people) from OpenGTM that matches the request (or the optional ICP defaults), with sources and a cost estimate, ready for human review. Use for "build a list", "find companies like", "who should we target", "prospects in <country/industry>".
 ---
 
 # Build a target list
 
-1. Read `gtm/RULES.md` and `gtm/ICP.md`. Stop and ask if the ICP has `TODO`s
-   that matter for this list (countries, industries, size).
+1. Read `gtm/RULES.md` and `gtm/ICP.md`. Filters come from the request first,
+   then from ICP defaults. Ask only if neither gives an industry or country.
 2. Restate the request as filters: countries, industries, size, signals,
    exclusions. Confirm with the human if anything is ambiguous.
 3. Pull candidates with the `opengtm` tools:

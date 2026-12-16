@@ -9,8 +9,10 @@ source; treat them as "consent required" until a human checks them.
 
 ## Always
 
-- Read `gtm/ICP.md`. If it still has `TODO` in it, stop and ask the human for the
-  missing parts instead of guessing a target market.
+- Stay generic: take targeting from the request, then from `gtm/ICP.md`
+  defaults. Empty fields are fine. Ask only when the request leaves out
+  something the task cannot do without (e.g. no country or industry at all
+  for a list). Never invent an offer, customers or proof.
 - Work from OpenGTM data through the `opengtm` MCP tools. Say which tool every
   number came from.
 - Before anything that spends provider credits (`enrich_company`, `verify_email`,
