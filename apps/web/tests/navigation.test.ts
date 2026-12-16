@@ -72,6 +72,6 @@ describe("shared application navigation", () => {
   test("matches route boundaries rather than similarly prefixed paths", () => {
     expect(isNavigationActive("/leads/contact-123", "/leads")).toBe(true)
     expect(isNavigationActive("/leads-other", "/leads")).toBe(false)
-    expect(getPageTitle("/unknown")).toBe("OpenGTM")
+    expect(getPageTitle("/unknown")).toBe("GTM OS")
   })
 })

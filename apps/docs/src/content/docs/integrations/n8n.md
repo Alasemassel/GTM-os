@@ -6,8 +6,8 @@ sidebar:
 ---
 
 `packages/n8n-nodes-yupcha` ships an [n8n](https://n8n.io) community node
-(`n8n-nodes-opengtm`) that calls your self-hosted OpenGTM instance. It is MIT
-licensed so it can be published to the n8n registry; the rest of OpenGTM is
+(`n8n-nodes-opengtm`) that calls your self-hosted GTM OS instance. It is MIT
+licensed so it can be published to the n8n registry; the rest of GTM OS is
 AGPLv3.
 
 ## Install
@@ -26,12 +26,12 @@ nodes directory. Restart n8n.
 
 ## Credentials
 
-Create an **OpenGTM API** credential with:
+Create an **GTM OS API** credential with:
 
 | Field | Value |
 |---|---|
-| Instance URL | Your OpenGTM base URL, e.g. `https://opengtm.example.com` (default `http://localhost:8000`) |
-| API Key | A bearer token for your OpenGTM account, for example the `access_token` from `POST /auth/token` (see [REST API overview](/reference/api-overview/#authentication)). Access tokens expire; refresh them as described there |
+| Instance URL | Your GTM OS base URL, e.g. `https://opengtm.example.com` (default `http://localhost:8000`) |
+| API Key | A bearer token for your GTM OS account, for example the `access_token` from `POST /auth/token` (see [REST API overview](/reference/api-overview/#authentication)). Access tokens expire; refresh them as described there |
 
 The node sends `Authorization: Bearer <API Key>` on every request.
 

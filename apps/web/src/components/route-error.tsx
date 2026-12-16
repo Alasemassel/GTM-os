@@ -13,7 +13,7 @@ export function RouteError() {
   useEffect(() => { if (stale) reloadForNewBuild() }, [stale])
   return (
     <main className="mx-auto flex min-h-svh max-w-lg flex-col items-start justify-center gap-4 p-6">
-      <h1 className="text-xl font-semibold">{stale ? "OpenGTM was updated" : "This page could not be displayed"}</h1>
+      <h1 className="text-xl font-semibold">{stale ? "GTM OS was updated" : "This page could not be displayed"}</h1>
       <p className="text-sm text-muted-foreground">
         {stale
           ? "This tab is from before the update. Reload to get the new version. Your data is not affected."

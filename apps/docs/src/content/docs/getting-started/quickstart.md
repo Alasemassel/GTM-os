@@ -1,6 +1,6 @@
 ---
 title: Quickstart (Docker)
-description: Install OpenGTM locally or on a server with Docker Compose. The installer creates secrets; server steps pin a GHCR image and add TLS.
+description: Install GTM OS locally or on a server with Docker Compose. The installer creates secrets; server steps pin a GHCR image and add TLS.
 sidebar:
   order: 2
 ---
@@ -24,7 +24,7 @@ macOS or Linux:
 
 ```bash
 git clone https://github.com/debpalash/OpenGTM.git
-cd OpenGTM
+cd GTM OS
 ./scripts/install.sh
 ```
 
@@ -32,7 +32,7 @@ Windows PowerShell with Docker Desktop:
 
 ```powershell
 git clone https://github.com/debpalash/OpenGTM.git
-Set-Location OpenGTM
+Set-Location GTM OS
 .\scripts\install.ps1
 ```
 
@@ -49,7 +49,7 @@ your domain at the host first, then:
 
 ```bash
 git clone --depth 1 --branch v4.1.0 https://github.com/debpalash/OpenGTM.git
-cd OpenGTM
+cd GTM OS
 ./scripts/install.sh --no-start
 DOMAIN=gtm.example.com                 # replace with your domain
 cat >> .env <<EOF

@@ -91,7 +91,7 @@ function Gallery() {
       <div className="ui-gallery">
         <header className="gallery-header">
           <a href="/" className="gallery-brand">
-            OpenGTM
+            GTM OS
           </a>
           <span>Workbench design system</span>
           <ThemeSelect />

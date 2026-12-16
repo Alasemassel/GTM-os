@@ -1,19 +1,19 @@
 ---
 title: Install the mobile app
-description: Sideload the OpenGTM Android preview or run the iOS Simulator build, then connect it to your OpenGTM server over HTTPS.
+description: Sideload the GTM OS Android preview or run the iOS Simulator build, then connect it to your GTM OS server over HTTPS.
 sidebar:
   order: 2
 ---
 
-The mobile apps show the OpenGTM workbench on a phone. They always connect to
-an OpenGTM server: there is no backend on the phone. Offline, the app shows kept
+The mobile apps show the GTM OS workbench on a phone. They always connect to
+an GTM OS server: there is no backend on the phone. Offline, the app shows kept
 data and holds outreach drafts; other actions need a connection. The builds are
 previews and are not in an app store. Read the
 [support matrices](/desktop-mobile/support/) before you rely on one.
 
 ## Download
 
-Open the [OpenGTM Mobile releases](https://github.com/debpalash/OpenGTM/releases?q=OpenGTM+Mobile&expanded=true)
+Open the [GTM OS Mobile releases](https://github.com/debpalash/OpenGTM/releases?q=OpenGTM+Mobile&expanded=true)
 and take the newest one. Each release lists its files, their signing status and
 a `SHA256SUMS.txt`.
 
@@ -27,7 +27,7 @@ a `SHA256SUMS.txt`.
 1. Download the preview APK on the phone, or copy it there.
 2. Open it and allow your browser or file manager to install apps when Android
    asks.
-3. Open OpenGTM, choose **Connect to a server** and enter your server's HTTPS
+3. Open GTM OS, choose **Connect to a server** and enter your server's HTTPS
    origin.
 
 The APK is a release build signed with a development certificate, for sideload
@@ -54,7 +54,7 @@ your signing team and build the App scheme.
 
 If you are already signed in on a desktop or in a browser at your server's HTTPS
 address, open **Settings → Devices → Pair a phone** there. Scan the QR code with
-the phone's camera app and open it in OpenGTM, or choose **Pair with a
+the phone's camera app and open it in GTM OS, or choose **Pair with a
 computer** in the app and type the server address and code. Compare the six-digit
 number on both screens and approve on the computer. This needs a server and an
 app from v4.0.0 or later.

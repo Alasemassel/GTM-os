@@ -122,7 +122,7 @@ export function CsvImportDialog({ draft, columns, importing, onClose, onImport }
 
         <div className="overflow-y-auto px-5 py-3">
           <div className="mb-2 grid grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-2 px-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            <span>CSV column</span><span /><span>OpenGTM column</span>
+            <span>CSV column</span><span /><span>GTM OS column</span>
           </div>
           <div className="space-y-1.5">
             {draft.fields.map(header => (

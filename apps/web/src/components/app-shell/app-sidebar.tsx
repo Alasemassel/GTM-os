@@ -102,11 +102,11 @@ export function AppSidebar() {
       {/* Workspace switcher (shadcn "team switcher") */}
       <SidebarMenu><SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger title="Switch workspace" aria-label={iconOnly ? "Switch workspace, " + (activeWorkspace?.name ?? "OpenGTM") : undefined} disabled={switching} aria-busy={switching}
+          <DropdownMenuTrigger title="Switch workspace" aria-label={iconOnly ? "Switch workspace, " + (activeWorkspace?.name ?? "GTM OS") : undefined} disabled={switching} aria-busy={switching}
             render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" />}>
             <span className="gtm-shell-logo"><img src="/opengtm-mark-v8.svg" alt="" /></span>
             <span className="grid min-w-0 flex-1 text-left leading-tight">
-              <span className="truncate text-sm font-semibold">{serverLabel ? activeWorkspace?.name ?? "OpenGTM" : "OpenGTM"}</span>
+              <span className="truncate text-sm font-semibold">{serverLabel ? activeWorkspace?.name ?? "GTM OS" : "GTM OS"}</span>
               <span className="truncate text-xs text-muted-foreground" title={connection ?? undefined}>{serverLabel ?? activeWorkspace?.name ?? "No workspace"}</span>
             </span>
             <ChevronsUpDown className="ml-auto size-4 opacity-50" aria-hidden="true" />

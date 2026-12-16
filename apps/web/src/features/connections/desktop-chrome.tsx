@@ -13,7 +13,7 @@ export function DesktopChrome() {
   useEffect(() => {
     if (!desktop) return
     const previous = document.title
-    document.title = server ? `${server} — OpenGTM` : "OpenGTM"
+    document.title = server ? `${server} — GTM OS` : "GTM OS"
     return () => { document.title = previous }
   }, [desktop, server])
   useEffect(() => {

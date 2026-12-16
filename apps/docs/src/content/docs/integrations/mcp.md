@@ -1,6 +1,6 @@
 ---
 title: MCP server
-description: Expose OpenGTM to Claude Desktop, Claude Code or any MCP client with scoped, auditable tokens.
+description: Expose GTM OS to Claude Desktop, Claude Code or any MCP client with scoped, auditable tokens.
 sidebar:
   order: 1
 ---
@@ -186,7 +186,7 @@ expand it, paste the token literally and keep the file out of version control.
 ```json
 {
   "inputs": [
-    { "type": "promptString", "id": "opengtm-token", "description": "OpenGTM MCP token", "password": true }
+    { "type": "promptString", "id": "opengtm-token", "description": "GTM OS MCP token", "password": true }
   ],
   "servers": {
     "opengtm": {
@@ -269,7 +269,7 @@ Read tools (`leads:read` for the first group, `records:read` where marked):
 | `list_signals` (`records:read`) | optional `signal_type`, `limit` (max 100), `offset`: intent signals, newest first |
 | `list_destinations` (`records:read`) | optional `audience_id`: name, type, enabled, health and latest run counts; connection settings are never returned |
 
-`get_run_status` reports the workbook's stored run counters; OpenGTM has no separate run
+`get_run_status` reports the workbook's stored run counters; GTM OS has no separate run
 record to look up by id.
 
 Write tools appear in `tools/list` only when `MCP_WRITE_ENABLED=1` **and** the
