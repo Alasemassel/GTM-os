@@ -17,6 +17,16 @@ Code. GTM OS is a fork of [OpenGTM](https://github.com/debpalash/OpenGTM) 4.2.0
 | `qa/smoke.sh` | chrome-agent smoke test |
 | `docs/` | Architecture, runbooks, ADRs |
 
+## Roadmap
+
+Plan, step status and the map of how GTM OS works:
+[GTM OS roadmap](https://claude.ai/artifact/9khc8fB33ibYkkgKyMfA8g) (private
+Claude artifact; ask for access). Every step ends with a chrome-agent check
+(`qa/smoke.sh`).
+
+Workstreams: F foundation, A Claude Code layer, B Odoo CRM, C output
+channels, D ops and docs, E UI.
+
 ## Run it locally
 
 Needs Docker with Compose v2.20 or later.
