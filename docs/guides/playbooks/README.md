@@ -42,7 +42,7 @@ finds and organizes data, it does not promise replies, deliverability or revenue
 
 ## Compliance, for every playbook
 
-This is a short engineering summary of `gtm/RULES-OF-ENGAGEMENT.md`, not legal
+This is a short engineering summary of `gtm/RULES.md`, not legal
 advice. You are responsible for how you use the data and the messages.
 
 - **Public pages only.** Do not scrape behind a login or with fake or borrowed

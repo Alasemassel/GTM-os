@@ -23,10 +23,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: ShellCheck (our scripts)
-        run: git ls-files '*.sh' ':!opengtm/**' | xargs --no-run-if-empty shellcheck
-      - name: JSON is valid (our files)
-        run: git ls-files '*.json' ':!opengtm/**' | xargs --no-run-if-empty -n1 jq empty
+      - name: ShellCheck (QA scripts)
+        run: shellcheck qa/*.sh
+      - name: Claude Code config is valid JSON
+        run: for f in .mcp.json .claude/settings.json; do jq empty "$f"; done
       - name: Risky MCP tools still need approval
         run: |
           for t in send_email enroll_leads create_automation delete_lead delete_workbook; do
@@ -81,15 +81,15 @@ jobs:
       TEST_REDIS_URL: redis://localhost:6379/0
     defaults:
       run:
-        working-directory: opengtm/apps/backend-go
+        working-directory: apps/backend-go
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: opengtm/apps/backend-go/go.mod
-          cache-dependency-path: opengtm/apps/backend-go/go.sum
+          go-version-file: apps/backend-go/go.mod
+          cache-dependency-path: apps/backend-go/go.sum
       - name: Migrate schema
         run: DATABASE_URL="$TEST_DATABASE_URL" go run ./cmd/migrate up
       - run: go vet ./...
@@ -111,7 +111,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: opengtm/apps/web
+        working-directory: apps/web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -133,7 +133,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: opengtm/apps/browser-service
+        working-directory: apps/browser-service
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -142,7 +142,7 @@ jobs:
         with:
           python-version: '3.13'
           enable-cache: true
-          cache-dependency-glob: opengtm/apps/browser-service/uv.lock
+          cache-dependency-glob: apps/browser-service/uv.lock
       - run: uv lock --check
       - run: uv sync --frozen
       - run: uv run --frozen ruff check .
@@ -173,8 +173,5 @@ jobs:
           (cd "${dir}" && grep -F " ${tarball}" checksums.txt | sha256sum --check --strict -)
           tar -xzf "${dir}/${tarball}" -C "${dir}" gitleaks
           sudo install -m 0755 "${dir}/gitleaks" /usr/local/bin/gitleaks
-      - name: Scan our layer
-        run: gitleaks dir --redact --verbose --config .gitleaks.toml .
-      - name: Scan opengtm/ with its own allowlist
-        working-directory: opengtm
+      - name: Scan the repository
         run: gitleaks dir --redact --verbose --config .gitleaks.toml .
