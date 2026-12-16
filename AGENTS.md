@@ -17,7 +17,8 @@ actionable version.
 | `apps/docs/` | Documentation site (Astro Starlight). `public/llms.txt` and the generated `public/llms-full.txt` are for LLM readers. |
 | `apps/native/` | Desktop and mobile shells. |
 | `apps/browser-service/` | The only Python: an internal browser automation service (Python 3.13, uv). |
-| `gtm/` | Go-to-market planning, goals and rules for agents doing GTM work. |
+| `gtm/` | Our GTM rules (`RULES.md`) and optional targeting defaults (`ICP.md`) for agents doing GTM work. |
+| `.claude/skills/` | Claude Code GTM skills: list build, account brief, enrich, draft outreach, weekly report. |
 | `docs/` | Design docs, runbooks, ADRs, examples. |
 | `infra/`, `docker-compose*.yml` | nginx and Compose stacks. |
 
@@ -62,8 +63,7 @@ that file. Browser service: `cd apps/browser-service && uv sync && uv run pytest
 ## Conventions
 
 - **DCO sign-off is mandatory.** Every commit needs a `Signed-off-by:` line:
-  `git commit -s`. A first PR also needs the CLA line described in
-  `CONTRIBUTING.md`. Never commit secrets (`.env`, tokens, credentials).
+  `git commit -s`. Never commit secrets (`.env`, tokens, credentials).
 - **Commit messages and PR scope.** One focused change per PR. `CONTRIBUTING.md`
   asks for Conventional Commits (`feat(mcp): ...`); follow whatever the
   maintainer asked for in the task if it differs. Keep the diff free of
@@ -110,11 +110,10 @@ that file. Browser service: `cd apps/browser-service && uv sync && uv run pytest
 Anything that touches the outside world on the project's behalf (outreach, email or
 LinkedIn sends, scraping, posting, listings, launches, claims about the product) is
 a go-to-market action, not a coding task. Before you do one, or write code that
-does one, read [`gtm/RULES-OF-ENGAGEMENT.md`](./gtm/RULES-OF-ENGAGEMENT.md). Its
-section 1 sorts actions into ALLOWED, GATED and FORBIDDEN; **a FORBIDDEN item has no
-human override**, and GATED items need an explicit human approval. Goals and current
-status are in `gtm/GOAL.md` and `gtm/STATUS-2026-12.md`. When in doubt, draft and
-stop; do not send.
+does one, read [`gtm/RULES.md`](./gtm/RULES.md): regions in scope (US, UK, France,
+the EU, the Middle East), what needs consent, and what an agent may never do.
+Agents draft; a human approves and sends. When in doubt, draft and stop; do not
+send.
 
 ## Doing the work
 
