@@ -1,0 +1,393 @@
+@import "tailwindcss" source(".");
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/manrope/latin-600.css";
+@import "./design-system/patterns/workbench.css";
+@import "twenty-ui/theme-light.css";
+@import "twenty-ui/theme-dark.css";
+@import "./design-system/theme/tokens.css";
+@import "./design-system/theme/motion.css";
+
+/* Keep utility detection independent of the build command's working directory. */
+@source "../index.html";
+
+@custom-variant dark (&:is(.dark *));
+
+/* App typography scales with text zoom; line heights stay proportional. */
+@theme {
+    --text-xs: .75rem;
+    --text-xs--line-height: 1.333333;
+    --text-xs--letter-spacing: 0;
+    --text-sm: .875rem;
+    --text-sm--line-height: 1.285714;
+    --text-sm--letter-spacing: -0.006em;
+    --text-base: 1rem;
+    --text-base--line-height: 1.25;
+    --text-base--letter-spacing: -0.014em;
+    --text-lg: 1.125rem;
+    --text-lg--line-height: 1.222222;
+    --text-lg--letter-spacing: -0.022em;
+    --text-xl: 1.5rem;
+    --text-xl--line-height: 1.166667;
+    --text-xl--letter-spacing: -0.02em;
+    --text-2xl: 1.625rem;
+    --text-2xl--line-height: 1.230769;
+    --text-2xl--letter-spacing: -0.022em;
+    --font-mono: var(--gtm-font-mono);
+}
+
+@theme inline {
+    --font-heading: var(--gtm-font-display);
+    --font-sans: var(--gtm-font-sans);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: var(--t-font-size-md);
+    line-height: var(--gtm-line-height-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+  html {
+    @apply font-sans;
+    /* Per-user UI scale (public/scale.js sets --gtm-ui-scale): root font-size, never zoom. */
+    font-size: calc(100% * var(--gtm-ui-scale, 1));
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--gtm-font-display);
+    line-height: var(--gtm-line-height-tight);
+  }
+  /* Icons: SF Symbols-like weight and color for every Lucide icon. */
+  svg.lucide {
+    stroke-width: var(--gtm-icon-stroke);
+  }
+  /* Numbers in data line up, as in macOS tables. */
+  table, [role="grid"], [data-slot="table"], .tabular-data {
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: var(--gtm-selection);
+  }
+  /* Keyboard-navigable items (j/k, Space for Quick Look) show the focus ring. */
+  [data-nav-item]:focus-visible {
+    outline: 2px solid var(--gtm-focus-ring);
+    outline-offset: -2px;
+    border-radius: var(--t-border-radius-sm);
+  }
+  :focus-visible {
+    outline: 2px solid var(--gtm-focus-ring);
+    outline-offset: 1px;
+  }
+  /* Native selects (workspace and theme switchers) match token controls;
+   * utility classes on a select still override these base styles. */
+  select {
+    height: var(--gtm-control-md);
+    padding: 0 var(--gtm-space-2);
+    border: 0;
+    border-radius: var(--t-border-radius-sm);
+    background-color: var(--gtm-control-bezel);
+    box-shadow: var(--gtm-control-shadow);
+    color: var(--t-font-color-primary);
+    font-size: var(--t-font-size-md);
+  }
+  select:hover {
+    background-color: var(--t-background-transparent-lighter);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--t-font-color-tertiary);
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sidebar="menu-button"],
+  [data-sidebar="menu-button"]::after,
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"] {
+    transition-duration: 0.01ms !important;
+  }
+
+  [data-sidebar="menu-button"]:hover,
+  [data-sidebar="menu-button"]:active {
+    transform: none !important;
+  }
+}
+
+/* ── macOS materials: translucent, blurred chrome (vibrancy) ── */
+@layer utilities {
+  .gtm-material-sidebar {
+    background-color: var(--gtm-material-sidebar);
+    backdrop-filter: var(--gtm-material-blur);
+    -webkit-backdrop-filter: var(--gtm-material-blur);
+  }
+  .gtm-material-toolbar {
+    background-color: var(--gtm-material-toolbar);
+    backdrop-filter: var(--gtm-material-blur);
+    -webkit-backdrop-filter: var(--gtm-material-blur);
+  }
+  .gtm-material-menu {
+    background-color: var(--gtm-material-menu);
+    backdrop-filter: var(--gtm-material-blur);
+    -webkit-backdrop-filter: var(--gtm-material-blur);
+  }
+}
+
+/* ── Text emphasis steps (token-backed in both themes) ── */
+@layer utilities {
+  .text-dim-1 { color: var(--t-font-color-primary); }
+  .text-dim-2 { color: var(--t-font-color-secondary); }
+  .text-dim-3 { color: var(--t-font-color-tertiary); }
+  .text-dim-4 { color: var(--t-font-color-light); }
+}
+
+/* ── Scrollbars: thin, token-colored ── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--gtm-border-control);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--t-font-color-light);
+}
+
+/* Theme changes crossfade via View Transitions (public/theme.js, motion.css);
+ * controls declare their own short transitions. No global "*" transition. */
+
+/*
+ * ══════════════════════════════════════════════════════════════════════
+ *  SPRINT A — "FEEL PREMIUM" TABLE POLISH
+ *  Zebra striping, row hover, cell flash, row stagger, column progress
+ * ══════════════════════════════════════════════════════════════════════
+ */
+
+/* ── Cell flash — fires when enrichment data arrives ── */
+@keyframes cell-flash-dark {
+  0%   { background-color: oklch(0.25 0.12 160); }
+  100% { background-color: transparent; }
+}
+@keyframes cell-flash-light {
+  0%   { background-color: oklch(0.88 0.10 160); }
+  100% { background-color: transparent; }
+}
+.cell-updated {
+  animation: cell-flash-dark 1.4s ease-out;
+}
+:root:not(.dark) .cell-updated {
+  animation: cell-flash-light 1.4s ease-out;
+}
+
+/* ── Staggered row fade-in — rows appear sequentially ── */
+@keyframes row-fade-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.row-stagger {
+  animation: row-fade-in 0.25s ease-out both;
+}
+.row-stagger:nth-child(1)  { animation-delay: 0ms; }
+.row-stagger:nth-child(2)  { animation-delay: 15ms; }
+.row-stagger:nth-child(3)  { animation-delay: 30ms; }
+.row-stagger:nth-child(4)  { animation-delay: 45ms; }
+.row-stagger:nth-child(5)  { animation-delay: 60ms; }
+.row-stagger:nth-child(6)  { animation-delay: 75ms; }
+.row-stagger:nth-child(7)  { animation-delay: 90ms; }
+.row-stagger:nth-child(8)  { animation-delay: 105ms; }
+.row-stagger:nth-child(9)  { animation-delay: 120ms; }
+.row-stagger:nth-child(10) { animation-delay: 135ms; }
+.row-stagger:nth-child(n+11) { animation-delay: 150ms; }
+
+/* ── Column progress bar — thin bar under enrichment headers ── */
+.col-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: oklch(0.16 0 0);
+  overflow: hidden;
+}
+:root:not(.dark) .col-progress {
+  background: oklch(0.92 0.006 85);
+}
+.col-progress-fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 0.4s ease;
+  background: oklch(0.60 0.18 250);
+}
+:root:not(.dark) .col-progress-fill {
+  background: oklch(0.50 0.16 250);
+}
+
+/* ── Running column header glow ── */
+@keyframes col-pulse {
+  0%, 100% { opacity: 0.4; }
+  50%      { opacity: 1; }
+}
+.col-running {
+  animation: col-pulse 2s ease-in-out infinite;
+}
+
+/* ── Button shimmer — loading state gradient sweep ── */
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.btn-shimmer {
+  background: linear-gradient(90deg, transparent 30%, oklch(1 0 0 / 0.08) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 2s linear infinite;
+}
+
+/* ── Skeleton shimmer for table cells ── */
+@keyframes skeleton-wave {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.skeleton-cell {
+  background: linear-gradient(90deg, oklch(0.14 0 0) 25%, oklch(0.18 0 0) 50%, oklch(0.14 0 0) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-wave 1.8s ease-in-out infinite;
+  border-radius: 3px;
+}
+:root:not(.dark) .skeleton-cell {
+  background: linear-gradient(90deg, oklch(0.93 0.005 85) 25%, oklch(0.90 0.008 85) 50%, oklch(0.93 0.005 85) 75%);
+  background-size: 200% 100%;
+}
+
+.workbook-column-drag { display:inline-flex; align-items:center; justify-content:center; flex:none; width:24px; height:32px; color:var(--muted-foreground); cursor:grab; border-radius:4px; }
+.workbook-column-sort { display:flex; align-items:center; gap:6px; flex:1; min-width:0; height:32px; text-align:left; }
+.workbook-column-drag:hover,.workbook-column-drag:focus-visible { background:var(--gtm-selection); color:var(--foreground); }
+
+.workbook-grid [data-col-id="_select"] { position:sticky; left:0; z-index:2; background:var(--gtm-surface); }
+.workbook-grid [data-col-id="_index"] { position:sticky; left:36px; z-index:2; background:var(--gtm-surface); }
+.workbook-grid [data-col-id="_identity"] { position:sticky; left:86px; z-index:2; background:var(--gtm-surface); box-shadow:3px 0 6px -5px var(--gtm-border-control); }
+.workbook-grid thead [data-col-id] { background:var(--muted); }
+.workbook-grid [data-col-id="_identity"] { padding-inline:12px; }
+.workbook-record-identity { display:flex; justify-content:center; flex-direction:column; min-height:36px; gap:2px; overflow:hidden; }
+.workbook-record-identity strong { font-size:.8125rem; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.workbook-record-identity span { color:var(--muted-foreground); font-size:.75rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+:where(.workbook-grid) .gtm-checkbox-target input { width:24px; height:24px; }
+
+.analytics-data-tables { font-size:.8125rem; padding:12px 16px; background:var(--gtm-surface); border-radius:var(--gtm-radius-card); }
+.analytics-data-tables summary { cursor:pointer; min-height:24px; color:var(--gtm-link); }
+.analytics-data-tables>div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:24px; margin-top:20px; }
+.analytics-data-tables h2 { font-size:.875rem; font-weight:600; margin-bottom:12px; }
+.analytics-data-tables table { width:100%; border-collapse:collapse; text-align:left; }
+.analytics-data-tables th,.analytics-data-tables td { padding:8px; font-variant-numeric:tabular-nums; }
+.analytics-data-tables th,.analytics-data-tables p { color:var(--muted-foreground); font-weight:400; }
+
+/* Workstation density keeps controls readable and leaves room for the data. */
+.workbook-record-identity { min-height:36px; gap:0; }
+.workbook-record-identity strong { line-height:16px; }
+.workbook-record-identity span { line-height:14px; }
+/* Keep equal to the virtualizer estimateSize in workbook-editor.tsx (36). */
+.workbook-grid tbody>tr>td { height:36px; }
+/* A spreadsheet needs its lines: hairline grid on the cells, nowhere else. */
+.workbook-grid { background:var(--gtm-surface); }
+.workbook-grid th,.workbook-grid td { border-color:var(--gtm-grid-line); }
+.workbook-grid tbody>tr>td:not([aria-hidden="true"]) { box-shadow:inset -1px 0 0 var(--gtm-grid-line); }
+.workbook-grid tbody>tr>td[data-col-id="_identity"] { box-shadow:inset -1px 0 0 var(--gtm-grid-line),3px 0 6px -5px var(--gtm-border-control); }
+@media(pointer:coarse) {
+ [data-slot=button],[data-slot=input],select { min-height:44px; }
+ [role=menuitem],[role=menuitemradio],[role=menuitemcheckbox] { min-height:44px; }
+ [data-sidebar=menu-button] { min-height:44px; height:auto; }
+ .gtm-notification-trigger { width:44px; height:44px; }
+
+ /* Keep each selection inside its own column and the virtualized row height. */
+ .workbook-grid .gtm-checkbox-target { display:flex; width:32px; height:32px; margin:auto; }
+ .workbook-column-drag { width:36px; height:36px; }
+ [data-slot="table"] :is(th,td):has(> [data-slot="checkbox"]) { padding:0; }
+ [data-slot="table"] :is(th,td) > [data-slot="checkbox"] {
+   width:32px;
+   height:32px;
+   border:8px solid transparent;
+   border-radius:12px;
+   background-clip:padding-box;
+   translate:none;
+ }
+ [data-slot="table"] :is(th,td) > [data-slot="checkbox"]::after { content:none; }
+ .analytics-data-tables { padding-block:4px; }
+ .analytics-data-tables[open] { padding-bottom:12px; }
+ .analytics-data-tables summary { min-height:44px; padding-block:12px; border-radius:4px; }
+}
+.section-disclosure {
+  min-width: 0;
+  border-bottom: 1px solid var(--border);
+}
+.section-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: 44px;
+  padding: .625rem .75rem;
+  border-radius: .375rem;
+  font-size: .875rem;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.section-disclosure > summary::-webkit-details-marker { display: none; }
+.section-disclosure > summary:hover { background: var(--accent); }
+.section-disclosure > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.section-disclosure-chevron { width: 1rem; height: 1rem; margin-left: auto; flex-shrink: 0; color: var(--muted-foreground); }
+.section-disclosure[open] > summary .section-disclosure-chevron { transform: rotate(180deg); }
+.section-disclosure-content { padding: .5rem .75rem 1rem; }
+.section-disclosure:not([open]) > .section-disclosure-content { display: none; }

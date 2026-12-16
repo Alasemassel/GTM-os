@@ -1,0 +1,78 @@
+body:has(.desktop-caption) {
+  --caption-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 144px)));
+}
+body:has(.desktop-caption[data-mac="true"]) {
+  --caption-right: 0px;
+}
+.desktop-caption-drag {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 36px;
+  z-index: 25;
+  app-region: drag;
+}
+.desktop-caption button {
+  position: fixed;
+  top: 2px;
+  right: calc(var(--caption-right) + 4px);
+  z-index: 29;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  app-region: no-drag;
+}
+.desktop-caption button:hover, .desktop-caption button:focus-visible {
+  background: var(--accent);
+  color: var(--foreground);
+}
+body:has(.gtm-topbar) .desktop-caption-drag { display: none; }
+/* Reserve the same space in the signed-in toolbar that the fixed caption uses. */
+body:has(.desktop-caption-server) {
+  --caption-server-width: clamp(88px, 25vw - 100px, 220px);
+}
+.desktop-caption-server { display: none; }
+body:has(.gtm-topbar) .desktop-caption-server {
+  display: block;
+  position: fixed;
+  top: 0;
+  right: calc(var(--caption-right) + 42px);
+  z-index: 29;
+  max-width: calc(var(--caption-server-width) - 4px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: .75rem;
+  line-height: var(--gtm-toolbar-height);
+  color: var(--muted-foreground);
+  app-region: no-drag;
+}
+body:has(.gtm-topbar) .desktop-caption button {
+  top: calc((var(--gtm-toolbar-height) - 32px) / 2);
+}
+body:has(.desktop-caption) .gtm-topbar {
+  min-height: 36px;
+  padding-right: calc(var(--caption-right) + 46px + var(--caption-server-width, 0px));
+  app-region: drag;
+}
+body:has(.desktop-caption) .gtm-current-page {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 860px) {
+  body:has(.desktop-caption) .gtm-topbar { gap: 2px; }
+}
+@media (max-width: 767px) {
+  /* The sidebar no longer sits below the Mac window controls. */
+  body:has(.desktop-caption[data-mac="true"]) .gtm-topbar { padding-left: 86px; }
+}
+body:has(.desktop-caption) .gtm-topbar :is(button, a, input, [role="status"], [role="button"]) {
+  app-region: no-drag;
+}
+body:has(.desktop-caption[data-mac="true"]) [data-slot="sidebar-header"] {
+  padding-top: 32px;
+}
+html[data-dark-caption] .desktop-caption button { color: #dbe6f8; }
+html[data-dark-caption] .desktop-caption button:is(:hover, :focus-visible) { background: #35435b; }

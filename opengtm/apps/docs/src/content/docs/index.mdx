@@ -1,0 +1,67 @@
+---
+title: Open-source lead enrichment and company research
+description: Clean a company CSV in your browser, check sources and try OpenGTM playbooks. Self-host the full workspace with your own providers.
+template: splash
+tableOfContents: false
+---
+
+import { Icon } from '@astrojs/starlight/components';
+import tour from '../../../../../docs/assets/opengtm-outreach.mp4?url';
+
+<section class="lp-hero">
+  <div class="lp-hero__copy">
+    <p class="lp-eyebrow"><span>OPEN SOURCE</span><span>SELF-HOSTED</span></p>
+    <h2>Research accounts.<br />Keep the evidence.</h2>
+    <div class="lp-actions">
+      <a class="lp-btn lp-btn--primary" href="/try/">Try demo →</a>
+      <a class="lp-btn" href="/tools/clean-company-list/">Clean CSV</a>
+    </div>
+    <nav class="lp-actions" aria-label="Resources">
+      <a href="/playbooks/">Playbooks</a>
+      <a href="#install">Install</a>
+      <a class="lp-btn lp-btn--quiet" href="https://github.com/debpalash/OpenGTM"><Icon name="github" />GitHub</a>
+    </nav>
+  </div>
+
+  <figure class="lp-product">
+    <video controls playsinline preload="none" poster="/draft-preview.webp" width="1600" height="900"
+      aria-label="From a funding signal to an edited outreach draft, 28 seconds, silent">
+      <source src={tour} type="video/mp4" />
+      <a href={tour}>Download the 28-second demo</a>
+    </video>
+    <figcaption><span>28s · Sample data</span><a href="https://github.com/debpalash/OpenGTM/blob/main/apps/web/e2e/tour/README.md">Walkthrough ↗</a></figcaption>
+  </figure>
+</section>
+
+<section class="lp-section lp-setup" id="install">
+  <h2>Install</h2>
+  <div class="lp-setup__grid">
+    <div class="lp-setup__path">
+      <p class="lp-setup__label"><span>macOS / Linux</span><span>Docker Compose v2 · 4 GB</span></p>
+
+```bash wrap
+git clone https://github.com/debpalash/OpenGTM.git
+cd OpenGTM
+./scripts/install.sh
+```
+
+      <p><code>localhost:3000</code> · Setup token: <code>docker compose logs api-go</code></p>
+    </div>
+    <div class="lp-setup__path">
+      <nav class="lp-installs" aria-label="Install guides">
+        <a href="/desktop-mobile/install-desktop/">Windows · WSL 2</a>
+        <a href="/desktop-mobile/install-mobile/">Mobile</a>
+        <a href="/getting-started/quickstart/#server">Server</a>
+        <a href="/self-hosting/production/">Production checklist</a>
+      </nav>
+    </div>
+  </div>
+  <nav class="lp-setup__foot" id="workflow" aria-label="Guides">
+    <a href="/getting-started/quickstart/">Quickstart</a>
+    <a href="/guides/sourcing/">Sourcing</a>
+    <a href="/concepts/waterfalls/">Waterfalls</a>
+    <a href="/guides/research-and-agent-columns/">Research</a>
+    <a href="https://github.com/debpalash/OpenGTM#try-one-account-from-research-to-outreach">Outreach</a>
+    <a href="/compare/clay-alternative/">vs. Clay</a>
+  </nav>
+</section>

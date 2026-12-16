@@ -1,0 +1,27 @@
+{
+  "request": {
+    "body": null,
+    "headers": {
+      "Authorization": "<redacted>",
+      "X-Workspace-Id": "<redacted>"
+    },
+    "method": "GET",
+    "path": "/api/workbooks/wb-alpha-2/cost"
+  },
+  "response": {
+    "body": {
+      "accounting_basis": "catalog_estimates_and_recorded_charges",
+      "budget_max_usd": 10.0,
+      "budget_spent_usd": 0.0,
+      "ceiling_is_default": true,
+      "remaining_usd": 9.997999,
+      "reserved_usd": 0.002,
+      "uncertain_usd": 1e-06,
+      "unlimited": false
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}
