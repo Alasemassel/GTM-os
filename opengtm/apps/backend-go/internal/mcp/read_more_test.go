@@ -10,7 +10,7 @@ import (
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/mcp/pyjson"
 )
 
-var extraReadNames = []string{"estimate_run_cost", "get_run_status", "list_workbooks", "search_companies"}
+var extraReadNames = []string{"estimate_run_cost", "get_audience_members", "get_run_status", "list_audiences", "list_destinations", "list_signals", "list_workbooks", "search_companies"}
 
 func TestExtraReadToolsRegisteredAndCataloged(t *testing.T) {
 	r := BuildRegistry(Deps{})
@@ -90,6 +90,14 @@ func TestExtraReadToolsArgumentValidation(t *testing.T) {
 		{"list_workbooks", Args{"limit": 0}, "limit must be a positive integer"},
 		{"search_companies", Args{"limit": -1}, "limit must be a positive integer"},
 		{"search_companies", Args{"offset": -1}, "offset must be a non-negative integer"},
+		{"get_audience_members", Args{}, "audience_id is required"},
+		{"get_audience_members", Args{"audience_id": 3}, "audience_id must be a string"},
+		{"get_audience_members", Args{"audience_id": strings.Repeat("a", 65)}, "at most 64"},
+		{"get_audience_members", Args{"audience_id": "a", "offset": -1}, "offset must be a non-negative integer"},
+		{"list_audiences", Args{"limit": 0}, "limit must be a positive integer"},
+		{"list_signals", Args{"signal_type": 1}, "signal_type must be a string"},
+		{"list_signals", Args{"limit": -5}, "limit must be a positive integer"},
+		{"list_destinations", Args{"audience_id": strings.Repeat("a", 65)}, "at most 64"},
 	} {
 		got, err := run(tc.tool, tc.args)
 		if err != nil || !strings.Contains(got, tc.want) {
@@ -111,7 +119,7 @@ func TestExtraReadToolsArgumentValidation(t *testing.T) {
 func TestExtraReadToolsUnavailableWithoutDatabase(t *testing.T) {
 	c := Ctx{WorkspaceID: "ws-x", Capabilities: AllCaps}
 	for _, tl := range extraReadTools(Deps{}) {
-		_, err := tl.Handler(context.Background(), c, Args{"workbook_id": "w"})
+		_, err := tl.Handler(context.Background(), c, Args{"workbook_id": "w", "audience_id": "a"})
 		if !IsUnavailable(err) {
 			t.Errorf("%s without a database: %v", tl.Name, err)
 		}
