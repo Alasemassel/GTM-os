@@ -1,0 +1,8 @@
+# Secret scan for GTM-os. The upstream OpenGTM tree (opengtm/) carries its own
+# config and test fixtures; it is scanned with that config in its own CI job.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Upstream OpenGTM tree, scanned separately with opengtm/.gitleaks.toml"
+paths = ['''^opengtm/''']

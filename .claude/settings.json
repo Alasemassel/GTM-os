@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "ask": [
+      "mcp__opengtm__send_email",
+      "mcp__opengtm__enroll_leads",
+      "mcp__opengtm__create_automation",
+      "mcp__opengtm__delete_lead",
+      "mcp__opengtm__delete_workbook"
+    ]
+  }
+}
