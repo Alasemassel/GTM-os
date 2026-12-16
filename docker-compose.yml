@@ -370,6 +370,9 @@ services:
       <<: *go-env
       OPENGTM_MCP_SSE_HOST: 0.0.0.0
       OPENGTM_MCP_SSE_ALLOW_NONLOOPBACK: ${OPENGTM_MCP_SSE_ALLOW_NONLOOPBACK:-true}
+      # Agent safety nets (upstream default is unlimited). One set_cells call counts as one write.
+      MCP_MAX_WRITES_PER_DAY: ${MCP_MAX_WRITES_PER_DAY:-200}
+      MCP_MAX_ENRICH_PER_DAY: ${MCP_MAX_ENRICH_PER_DAY:-50}
     depends_on:
       migrate:
         condition: service_completed_successfully
