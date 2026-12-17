@@ -1,7 +1,6 @@
 {
   "App.tsx": 3,
   "design-system/patterns/workbench.tsx": 1,
-  "components/offline-indicator.tsx": 1,
   "components/workbooks/grid-cell.tsx": 3,
   "components/workbooks/template-gallery.tsx": 1,
   "components/workbooks/create-workbook-dialog.tsx": 2,
@@ -16,7 +15,6 @@
   "components/records/enroll-dialog.tsx": 1,
   "components/records/import-dialog.tsx": 2,
   "components/records/record-editor.tsx": 2,
-  "components/activity-drawer.tsx": 1,
   "components/app-shell/app-sidebar.tsx": 2,
   "pages/notifications.tsx": 4,
   "pages/chat.tsx": 3,
@@ -36,9 +34,7 @@
   "pages/watches.tsx": 1,
   "pages/lead-detail.tsx": 2,
   "pages/login.tsx": 14,
-  "pages/records.tsx": 1,
   "pages/outreach.tsx": 2,
-  "features/onboarding/get-started-card.tsx": 1,
   "features/activation/audience-controls.tsx": 1,
   "features/activation/destination-setup.tsx": 2,
   "features/activation/destination-history.tsx": 1,
@@ -50,7 +46,6 @@
   "features/records/collection/record-table.tsx": 3,
   "features/records/collection/column-configuration.tsx": 1,
   "features/records/company-profile.tsx": 1,
-  "features/settings/provider-settings.tsx": 1,
   "features/settings/provider-summary.tsx": 1,
   "demo.tsx": 1
 }
