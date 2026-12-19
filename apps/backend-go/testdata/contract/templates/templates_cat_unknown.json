@@ -8,30 +8,30 @@
   "response": {
     "body": {
       "categories": {
-        "agency": {
-          "color": "text-emerald-400",
-          "icon": "building-2",
-          "label": "Agency"
-        },
-        "recruiting": {
-          "color": "text-purple-400",
-          "icon": "users",
-          "label": "Recruiting"
-        },
-        "research": {
-          "color": "text-amber-400",
-          "icon": "search",
-          "label": "Market Research"
-        },
-        "sales": {
+        "campus": {
           "color": "text-blue-400",
-          "icon": "target",
-          "label": "Sales Prospecting"
+          "icon": "graduation-cap",
+          "label": "Campus (MSAs)"
+        },
+        "community": {
+          "color": "text-emerald-400",
+          "icon": "users",
+          "label": "Community (mosques, schools)"
+        },
+        "events": {
+          "color": "text-amber-400",
+          "icon": "calendar",
+          "label": "Events \u0026 creators"
+        },
+        "professional": {
+          "color": "text-purple-400",
+          "icon": "building-2",
+          "label": "Professionals \u0026 employers"
         },
         "signals": {
           "color": "text-rose-400",
           "icon": "activity",
-          "label": "Signals & Alerts"
+          "label": "Pipeline \u0026 signals"
         }
       },
       "templates": [],

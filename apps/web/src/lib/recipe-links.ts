@@ -10,6 +10,3 @@ export function recipeReviewPath(slug: string) {
   return `/templates?recipe=${encodeURIComponent(slug)}`
 }
 
-export function publicPlaybookUrl(slug: string) {
-  return recipeSlug.test(slug) ? `https://opengtm.palash.dev/playbooks/${slug}/` : null
-}

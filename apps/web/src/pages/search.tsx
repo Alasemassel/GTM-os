@@ -13,12 +13,12 @@ import { useRole } from "@/lib/automation-hooks"
 import { useCollect } from "@/lib/hooks"
 
 const PRESETS = [
-  { label: "IT Staffing India", query: "IT staffing companies Bangalore" },
-  { label: "HR Consulting Pune", query: "HR consulting agencies Pune" },
-  { label: "SaaS Founders", query: "SaaS companies India founders" },
-  { label: "Ecommerce Brands", query: "ecommerce brands Mumbai" },
-  { label: "Marketing Agencies", query: "digital marketing agencies Delhi" },
-  { label: "Recruitment Firms", query: "recruitment firms Hyderabad" },
+  { label: "MSAs in Texas", query: "Muslim Student Association Texas university" },
+  { label: "Mosques with youth programs", query: "mosque young professionals youth program New Jersey" },
+  { label: "Muslim professional associations", query: "Muslim professional association physicians lawyers" },
+  { label: "Islamic schools", query: "Islamic school California" },
+  { label: "Islamic finance events", query: "Islamic finance conference 2027 United States" },
+  { label: "Halal-finance creators", query: "halal investing podcast YouTube" },
 ]
 
 export default function SearchPage() {

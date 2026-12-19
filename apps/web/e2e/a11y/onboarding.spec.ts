@@ -97,17 +97,15 @@ test.describe("first company without provider credentials", () => {
       await page.goto("/overview")
       const sample = page.getByRole("button", { name: "Load sample workbook" })
       const preview = page.getByRole("table", { name: "Sample workbook preview" })
-      await expect(preview.getByRole("rowheader").first()).toHaveAccessibleName("Stripe")
-      await expect(preview.getByText("stripe.com")).toBeVisible()
+      await expect(preview.getByRole("rowheader").first()).toHaveAccessibleName("IMANA")
+      await expect(preview.getByText("imana.org")).toBeVisible()
       await expect(page.getByText("No workbooks yet")).toBeHidden()
-      const demo = page.getByRole("button", { name: "Install demo", exact: true })
-      await expect(demo).toBeInViewport({ ratio: 1 })
-      await expect(page.getByText(/separate workspace/i)).toBeVisible()
+      await expect(page.getByRole("button", { name: "Install demo", exact: true })).toHaveCount(0)
       await expect(sample).toBeInViewport({ ratio: 1 })
       const upload = page.getByRole("link", { name: "Import a CSV" })
       await expect(upload).toBeInViewport({ ratio: 1 })
       if (width < 500) {
-        for (const action of [demo, sample, upload]) {
+        for (const action of [sample, upload]) {
           expect((await action.boundingBox())?.height).toBeGreaterThanOrEqual(44)
         }
       }
@@ -119,91 +117,6 @@ test.describe("first company without provider credentials", () => {
       await expect(page.getByLabel("Select row 1", { exact: true })).toBeVisible()
       expect(writes).toEqual(["/api/onboarding/sample"])
     })
-  })
-
-  for (const installed of [false, true]) {
-    test(`${installed ? "reopen" : "install"} the personal demo and edit a sourced draft without a run or send`, async ({ page }) => {
-      if (!installed) await page.setViewportSize({ width: 320, height: 720 })
-      const demo = { id: "demo100-personal", name: "Global 100 demo", owner_id: me.id, slug: "example" }
-      const other = { ...demo, id: "demo100-shared", owner_id: me.id + 1 }
-      const source = "https://www.aboutamazon.com/what-we-do"
-      const draft = "Which team checks partner identities before an AWS marketplace handoff?"
-      const id = installed ? "previous-account" : "new-account"
-      const amazon = {
-        ...companyRecords.records[0], id, company_id: id,
-        fields: { name: "Amazon", domain: "amazon.com", research_source_url: source, outreach_draft: draft }
-      }
-      let created = installed
-      const writes: string[] = []
-      const reads: string[] = []
-      page.on("request", request => {
-        const path = new URL(request.url()).pathname
-        if (path.startsWith("/api/records/company")) reads.push(request.headers()["x-workspace-id"])
-        if (request.method() !== "GET" && path.startsWith("/api/") && path !== "/api/events/ticket") writes.push(path)
-      })
-      await page.route("**/api/workspaces", route => route.fulfill({ json: {
-        workspaces: created ? [workspace, other, demo] : [workspace, other], active_id: workspace.id
-      } }))
-      await page.route("**/api/workspaces/demo/global-100", route => {
-        created = true
-        return route.fulfill({ json: { id: demo.id } })
-      })
-      await page.route("**/api/me/context", route => route.fulfill({ json: { role: "admin" } }))
-      await page.route(url => url.pathname === "/api/records/company", route => route.fulfill({ json: {
-        ...companyRecords, records: [companyRecords.records[1], amazon], total: 2
-      } }))
-      await page.route(`**/api/records/company/${id}`, route => route.fulfill({ json: amazon }))
-      await page.route(`**/api/records/company/${id}/outreach`, route => route.fulfill({
-        json: { people: 0, with_email: 0, signals: [], activity: [] }
-      }))
-      await page.goto("/overview")
-      const guide = page.getByRole("region", { name: "Get started" })
-      await expect(guide.getByRole("link", { name: "Source: About Amazon" })).toHaveAttribute("href", source)
-      expect(writes).toEqual([])
-      expect(reads).toEqual([])
-      await guide.getByRole("button", { name: installed ? "Open demo" : "Install demo", exact: true }).press("Enter")
-      await expect(page).toHaveURL(`/companies?record=${id}`)
-      await page.getByText("Outreach brief", { exact: true }).click()
-      await expect(page.getByRole("link", { name: "Research source" })).toHaveAttribute("href", source)
-      await page.getByRole("link", { name: "Draft outreach" }).click()
-      await expect(page).toHaveURL(`/outreach?company=${id}&workspace=${demo.id}`)
-      await expect(page.getByRole("link", { name: "Research source" })).toHaveAttribute("href", source)
-      const body = page.getByLabel("Body", { exact: true })
-      await expect(body).toHaveValue(draft)
-      await body.fill("An unsaved edit")
-      expect(new Set(reads)).toEqual(new Set([demo.id]))
-      expect(writes).toEqual(installed
-        ? ["/api/workspaces/switch"]
-        : ["/api/workspaces/demo/global-100", "/api/workspaces/switch"])
-      expect(externalRequests(page)).toEqual([])
-    })
-  }
-
-  test("an in-flight install is shared with the menu and cannot interrupt a CSV import", async ({ page }) => {
-    const { promise: pending, resolve: finish } = Promise.withResolvers<void>()
-    const switched: string[] = []
-    page.on("request", request => {
-      if (new URL(request.url()).pathname === "/api/workspaces/switch") switched.push(request.url())
-    })
-    await page.route("**/api/workspaces/demo/global-100", async route => {
-      await pending
-      await route.fulfill({ json: { id: "demo100-late" } })
-    })
-    await page.goto("/overview")
-    const request = page.waitForRequest("**/api/workspaces/demo/global-100")
-    await page.getByRole("button", { name: "Install demo", exact: true }).click()
-    await request
-    await page.getByRole("button", { name: "Demo and Overview options" }).press("Enter")
-    await expect(page.getByRole("button", { name: "Install Global 100 demo" })).toBeDisabled()
-    await page.keyboard.press("Escape")
-    await page.getByRole("link", { name: "Import a CSV" }).click()
-    await expect(page.getByRole("dialog")).toBeVisible()
-    const response = page.waitForResponse("**/api/workspaces/demo/global-100")
-    finish()
-    await (await response).finished()
-    await page.waitForLoadState("networkidle")
-    expect(switched).toEqual([])
-    await expect(page.getByRole("dialog")).toBeVisible()
   })
 
   for (const [collection, records] of [["companies", companyRecords], ["people", personRecords]] as const) {

@@ -1,0 +1,225 @@
+{
+  "request": {
+    "body": null,
+    "headers": {},
+    "method": "GET",
+    "path": "/api/templates?category=campus"
+  },
+  "response": {
+    "body": {
+      "categories": {
+        "campus": {
+          "color": "text-blue-400",
+          "icon": "graduation-cap",
+          "label": "Campus (MSAs)"
+        },
+        "community": {
+          "color": "text-emerald-400",
+          "icon": "users",
+          "label": "Community (mosques, schools)"
+        },
+        "events": {
+          "color": "text-amber-400",
+          "icon": "calendar",
+          "label": "Events \u0026 creators"
+        },
+        "professional": {
+          "color": "text-purple-400",
+          "icon": "building-2",
+          "label": "Professionals \u0026 employers"
+        },
+        "signals": {
+          "color": "text-rose-400",
+          "icon": "activity",
+          "label": "Pipeline \u0026 signals"
+        }
+      },
+      "templates": [
+        {
+          "category": "campus",
+          "columns": [
+            {
+              "key": "company",
+              "name": "Organization",
+              "type": "text"
+            },
+            {
+              "key": "specialization",
+              "name": "Type",
+              "type": "text"
+            },
+            {
+              "key": "city",
+              "name": "City",
+              "type": "text"
+            },
+            {
+              "key": "state",
+              "name": "State",
+              "type": "text"
+            },
+            {
+              "key": "website",
+              "name": "Website",
+              "type": "url"
+            },
+            {
+              "key": "email",
+              "name": "General email",
+              "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "Instagram / social",
+              "type": "url"
+            },
+            {
+              "key": "status",
+              "name": "Status",
+              "type": "text"
+            },
+            {
+              "key": "score",
+              "name": "Fit",
+              "type": "number"
+            }
+          ],
+          "description": "Muslim Student Associations to offer a free 'halal investing and your first 401(k)' workshop. G1.",
+          "enrichment_columns": [
+            {
+              "condition": "{email} == \"\"",
+              "id": "enrich_email",
+              "name": "General email (waterfall)",
+              "target_field": "email",
+              "type": "waterfall",
+              "verify": true,
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "width": 220
+            },
+            {
+              "id": "enrich_about",
+              "name": "About",
+              "target_field": "description",
+              "type": "waterfall",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "ddg_company"
+              ],
+              "width": 280
+            },
+            {
+              "id": "enrich_brief",
+              "max_steps": 4,
+              "name": "Partner brief",
+              "output_format": "text",
+              "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+              "type": "research",
+              "width": 320
+            }
+          ],
+          "filter": {
+            "specialization": "MSA"
+          },
+          "id": "msa-workshops",
+          "name": "MSA campus workshops"
+        },
+        {
+          "category": "campus",
+          "columns": [
+            {
+              "key": "company",
+              "name": "Organization",
+              "type": "text"
+            },
+            {
+              "key": "specialization",
+              "name": "Type",
+              "type": "text"
+            },
+            {
+              "key": "city",
+              "name": "City",
+              "type": "text"
+            },
+            {
+              "key": "state",
+              "name": "State",
+              "type": "text"
+            },
+            {
+              "key": "website",
+              "name": "Website",
+              "type": "url"
+            },
+            {
+              "key": "email",
+              "name": "General email",
+              "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "Instagram / social",
+              "type": "url"
+            },
+            {
+              "key": "status",
+              "name": "Status",
+              "type": "text"
+            },
+            {
+              "key": "score",
+              "name": "Fit",
+              "type": "number"
+            }
+          ],
+          "description": "MSA councils and regional networks: one contact that reaches many campuses. G1.",
+          "enrichment_columns": [
+            {
+              "condition": "{email} == \"\"",
+              "id": "enrich_email",
+              "name": "General email (waterfall)",
+              "target_field": "email",
+              "type": "waterfall",
+              "verify": true,
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "width": 220
+            },
+            {
+              "id": "enrich_about",
+              "name": "About",
+              "target_field": "description",
+              "type": "waterfall",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "ddg_company"
+              ],
+              "width": 280
+            }
+          ],
+          "filter": {
+            "specialization": "MSA council"
+          },
+          "id": "msa-councils",
+          "name": "Statewide MSA councils"
+        }
+      ],
+      "total": 2
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}

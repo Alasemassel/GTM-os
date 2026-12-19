@@ -37,8 +37,8 @@
  "rows": [
   {
    "data": {
-    "company": "Stripe",
-    "website": "stripe.com"
+    "company": "IMANA",
+    "website": "imana.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -48,8 +48,8 @@
   },
   {
    "data": {
-    "company": "Notion",
-    "website": "notion.so"
+    "company": "APPNA",
+    "website": "appna.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -59,8 +59,8 @@
   },
   {
    "data": {
-    "company": "Figma",
-    "website": "figma.com"
+    "company": "NAML",
+    "website": "naml.info"
    },
    "enrichments": {},
    "lead_id": null,
@@ -70,8 +70,8 @@
   },
   {
    "data": {
-    "company": "Vercel",
-    "website": "vercel.com"
+    "company": "AMHP",
+    "website": "amhp.us"
    },
    "enrichments": {},
    "lead_id": null,
@@ -81,8 +81,8 @@
   },
   {
    "data": {
-    "company": "Linear",
-    "website": "linear.app"
+    "company": "Muppies",
+    "website": "muppies.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -92,8 +92,8 @@
   },
   {
    "data": {
-    "company": "Supabase",
-    "website": "supabase.com"
+    "company": "MuBANY",
+    "website": "mubany.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -103,8 +103,8 @@
   },
   {
    "data": {
-    "company": "HashiCorp",
-    "website": "hashicorp.com"
+    "company": "AMCOB",
+    "website": "amcob.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -114,8 +114,8 @@
   },
   {
    "data": {
-    "company": "GitLab",
-    "website": "gitlab.com"
+    "company": "American Muslim IT Association",
+    "website": "muslimitassociation.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -125,8 +125,8 @@
   },
   {
    "data": {
-    "company": "Cloudflare",
-    "website": "cloudflare.com"
+    "company": "Muslim Professionals of the Americas",
+    "website": "muslimprofessionals.us"
    },
    "enrichments": {},
    "lead_id": null,
@@ -136,8 +136,8 @@
   },
   {
    "data": {
-    "company": "MongoDB",
-    "website": "mongodb.com"
+    "company": "Muslim Chamber of Commerce USA",
+    "website": "mchamber.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -147,8 +147,8 @@
   },
   {
    "data": {
-    "company": "Datadog",
-    "website": "datadoghq.com"
+    "company": "Muslim Women Professionals",
+    "website": "muslimwomenprofessionals.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -158,8 +158,8 @@
   },
   {
    "data": {
-    "company": "Snowflake",
-    "website": "snowflake.com"
+    "company": "MAS Dallas",
+    "website": "masdfw.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -169,8 +169,8 @@
   },
   {
    "data": {
-    "company": "Twilio",
-    "website": "twilio.com"
+    "company": "Islamic Center of Greater Austin",
+    "website": "austinmosque.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -180,8 +180,8 @@
   },
   {
    "data": {
-    "company": "Atlassian",
-    "website": "atlassian.com"
+    "company": "Maryam Islamic Center",
+    "website": "maryammasjid.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -191,8 +191,8 @@
   },
   {
    "data": {
-    "company": "Shopify",
-    "website": "shopify.com"
+    "company": "Islamic Association of North Texas",
+    "website": "iant.com"
    },
    "enrichments": {},
    "lead_id": null,
@@ -202,8 +202,8 @@
   },
   {
    "data": {
-    "company": "DigitalOcean",
-    "website": "digitalocean.com"
+    "company": "Muslim Community Center East Bay",
+    "website": "mcceastbay.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -213,8 +213,8 @@
   },
   {
    "data": {
-    "company": "Elastic",
-    "website": "elastic.co"
+    "company": "Islamic Center of Irvine",
+    "website": "icoi.net"
    },
    "enrichments": {},
    "lead_id": null,
@@ -224,8 +224,8 @@
   },
   {
    "data": {
-    "company": "Confluent",
-    "website": "confluent.io"
+    "company": "Islamic Center of San Diego",
+    "website": "icsd.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -235,8 +235,8 @@
   },
   {
    "data": {
-    "company": "PagerDuty",
-    "website": "pagerduty.com"
+    "company": "Mosque Foundation",
+    "website": "mosquefoundation.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -246,8 +246,8 @@
   },
   {
    "data": {
-    "company": "Auth0",
-    "website": "auth0.com"
+    "company": "Islamic Foundation North",
+    "website": "ifnonline.com"
    },
    "enrichments": {},
    "lead_id": null,
@@ -257,8 +257,8 @@
   },
   {
    "data": {
-    "company": "Segment",
-    "website": "segment.com"
+    "company": "Muslim Community Center Chicago",
+    "website": "mccchicago.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -268,8 +268,8 @@
   },
   {
    "data": {
-    "company": "Algolia",
-    "website": "algolia.com"
+    "company": "Muslim Unity Center",
+    "website": "muslimunitycenter.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -279,8 +279,8 @@
   },
   {
    "data": {
-    "company": "Sentry",
-    "website": "sentry.io"
+    "company": "Islamic Association of Greater Detroit",
+    "website": "iagd.net"
    },
    "enrichments": {},
    "lead_id": null,
@@ -290,8 +290,8 @@
   },
   {
    "data": {
-    "company": "Postman",
-    "website": "postman.com"
+    "company": "Islamic Society of Central Jersey",
+    "website": "iscj.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -301,8 +301,8 @@
   },
   {
    "data": {
-    "company": "Asana",
-    "website": "asana.com"
+    "company": "Darul Islah",
+    "website": "darulislah.org"
    },
    "enrichments": {},
    "lead_id": null,
@@ -396,7 +396,7 @@
    "description": "Auto-seeded first-run demo. Every column except HQ Location uses free providers that need no API key; HQ Location is an AI research column and stays empty until an LLM key is added in Settings. Click any cell to see the provider waterfall.",
    "filter_criteria": {},
    "id": "demo-zero-key-firstrun",
-   "name": "Demo \u2014 Zero-Key Enrichment",
+   "name": "Demo — Wasat partners (zero-key enrichment)",
    "refresh_policy": {},
    "source_config": {},
    "source_type": "empty",

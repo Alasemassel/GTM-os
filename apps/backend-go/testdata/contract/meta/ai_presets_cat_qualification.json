@@ -19,20 +19,20 @@
         {
           "category": "qualification",
           "column_type": "ai_formula",
-          "description": "Score how well a company matches your ICP. Number only \u2014 easy to sort/filter.",
-          "id": "icp_fit_score",
-          "name": "ICP Fit Score (0-100)",
+          "description": "How good a workshop/talk partner this organization is. Number only.",
+          "id": "partner_fit_score",
+          "name": "Partner fit (1-5)",
           "output_format": "number",
-          "prompt": "ROLE: You are a B2B sales qualification analyst.\nCONTEXT: Company: {company}. Website: {website}. City: {city}. Size: {company_size}. Description: {description}.\nTASK: Score 0-100 how well this company fits an ICP of mid-market B2B companies that would buy sales-intelligence software. Weight: firmographic fit 40, buying-signal/intent 25, technographic fit 20, trigger events 15.\nFORMAT: Output ONLY the integer score (0-100). No words, no symbols.\nFALLBACK: If there is not enough data to judge, output INSUFFICIENT_DATA."
+          "prompt": "ROLE: You qualify partner organizations for Wasat's community outreach.\nCONTEXT: Organization: {company}. Type: {specialization}. City/state: {city}, {state}. About: {description}.\nTASK: Score 1-5 how good a partner this is for a free halal-investing workshop or talk (5 = large, active, young or professional audience, runs events; 1 = inactive or off-audience).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
         },
         {
           "category": "qualification",
           "column_type": "ai_formula",
-          "description": "Classify a contact's seniority from their title \u2014 one word, easy to filter.",
-          "id": "seniority_tier",
-          "name": "Contact Seniority Tier",
+          "description": "Which Wasat audience group the organization mainly reaches.",
+          "id": "audience_group",
+          "name": "Audience group (G1/G2/G3)",
           "output_format": "text",
-          "prompt": "ROLE: You classify B2B contact seniority.\nCONTEXT: Contact: {contact_person}. Title: {contact_title}. Company: {company}.\nTASK: Classify the seniority tier of this contact.\nFORMAT: Output exactly one of: C_SUITE, VP, DIRECTOR, MANAGER, IC, UNKNOWN. Nothing else.\nFALLBACK: If there is no title, output UNKNOWN."
+          "prompt": "ROLE: You map an organization's audience to Wasat's audience groups.\nCONTEXT: Organization: {company}. Type: {specialization}. About: {description}.\nTASK: Output the main group it reaches: G1 (students, young professionals, late starters), G2 (active investors: 401(k), DIY halal ETFs, competitor users) or G3 (HNW, doctors, lawyers, business owners, employers).\nFORMAT: Output ONLY G1, G2 or G3.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
         }
       ]
     },

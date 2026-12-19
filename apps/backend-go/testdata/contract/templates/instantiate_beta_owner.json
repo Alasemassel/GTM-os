@@ -2,11 +2,11 @@
   "request": {
     "body": null,
     "headers": {
-      "Authorization": "<redacted>",
-      "X-Workspace-Id": "<redacted>"
+      "Authorization": "\u003credacted\u003e",
+      "X-Workspace-Id": "\u003credacted\u003e"
     },
     "method": "POST",
-    "path": "/api/templates/gallery/founder-outreach/instantiate"
+    "path": "/api/templates/gallery/msa-workshop-outreach/instantiate"
   },
   "response": {
     "body": {
@@ -14,9 +14,30 @@
         {
           "id": "company",
           "lead_field": "company",
-          "name": "Company",
+          "name": "Organization",
           "type": "lead_field",
           "width": 200
+        },
+        {
+          "id": "type",
+          "lead_field": "specialization",
+          "name": "Type",
+          "type": "lead_field",
+          "width": 140
+        },
+        {
+          "id": "city",
+          "lead_field": "city",
+          "name": "City",
+          "type": "lead_field",
+          "width": 140
+        },
+        {
+          "id": "state",
+          "lead_field": "state",
+          "name": "State",
+          "type": "lead_field",
+          "width": 80
         },
         {
           "id": "website",
@@ -26,36 +47,9 @@
           "width": 200
         },
         {
-          "condition": "{contact_person} == \"\"",
-          "id": "contact",
-          "name": "Decision maker",
-          "target_field": "contact_person",
-          "type": "waterfall",
-          "waterfall": [
-            "deep_scraper",
-            "crosslinked",
-            "decision_maker",
-            "staffspy"
-          ],
-          "width": 200
-        },
-        {
-          "id": "title",
-          "name": "Title",
-          "target_field": "contact_title",
-          "type": "waterfall",
-          "waterfall": [
-            "deep_scraper",
-            "crosslinked",
-            "decision_maker",
-            "staffspy"
-          ],
-          "width": 160
-        },
-        {
           "condition": "{email} == \"\"",
           "id": "email",
-          "name": "Email (verified)",
+          "name": "General email (verified)",
           "target_field": "email",
           "type": "waterfall",
           "verify": true,
@@ -64,42 +58,63 @@
             "jsonld_firmographics",
             "website_scraper",
             "email_harvester",
-            "ddg_email",
-            "hunter_io"
+            "ddg_email"
           ],
           "width": 220
         },
         {
-          "id": "seniority",
-          "name": "Seniority tier",
-          "output_format": "text",
-          "prompt": "ROLE: You classify job titles for sales routing.\nCONTEXT: Contact: {contact_person}, title: {contact_title}, at {company}.\nTASK: Classify the contact's seniority as exactly one of: C-LEVEL, VP, DIRECTOR, MANAGER, IC.\nFORMAT: Output ONLY the tier word.\nFALLBACK: If the title is missing or ambiguous, output INSUFFICIENT_DATA.",
+          "condition": "{linkedin_url} == \"\"",
+          "id": "social",
+          "name": "Instagram / social",
+          "target_field": "linkedin_url",
+          "type": "waterfall",
+          "waterfall": [
+            "jsonld_firmographics",
+            "deep_scraper",
+            "website_scraper",
+            "social_finder"
+          ],
+          "width": 220
+        },
+        {
+          "condition": "{description} == \"\"",
+          "id": "about",
+          "name": "About",
+          "target_field": "description",
+          "type": "waterfall",
+          "waterfall": [
+            "deep_scraper",
+            "jsonld_firmographics",
+            "website_scraper",
+            "ddg_company",
+            "wikidata"
+          ],
+          "width": 280
+        },
+        {
+          "id": "fit",
+          "name": "Fit (1-5)",
+          "output_format": "number",
+          "prompt": "ROLE: You qualify partner organizations for Wasat's community outreach.\nCONTEXT: Organization: {company}. Type: {specialization}. City/state: {city}, {state}. About: {description}.\nTASK: Score 1-5 how good a partner this is for a free halal-investing workshop or talk (5 = large, active, young or professional audience, runs events; 1 = inactive or off-audience).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
           "type": "ai_formula",
-          "width": 140
+          "width": 100
         },
         {
           "id": "opener",
           "name": "Opening line",
           "output_format": "text",
-          "prompt": "ROLE: You are an expert cold-email copywriter.\nCONTEXT: Contact: {contact_person} ({contact_title}) at {company}. About the company: {description}.\nTASK: Write ONE personalized opening line addressed to this person's role and company. No flattery, no 'I came across your company'.\nFORMAT: One sentence, max 20 words, plain text.\nFALLBACK: If you cannot reference anything specific, output INSUFFICIENT_DATA.",
+          "prompt": "ROLE: You write the first line of a partnership email from Wasat to an organization's general inbox.\nCONTEXT: Organization: {company} ({specialization}) in {city}. About: {description}.\nTASK: One opening sentence that ties a free halal-investing session (first 401(k), Hajj/home goals, purification) to something this organization actually does.\nFORMAT: One sentence, max 25 words.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
           "type": "ai_formula",
           "width": 300
-        },
-        {
-          "destination": "sequencer",
-          "id": "enroll",
-          "name": "Enroll in sequence",
-          "type": "output",
-          "width": 160
         }
       ],
       "completed_rows": 0,
-      "created_at": "2026-10-26T11:12:48.369469",
-      "description": "The contact waterfalls chain zero-key people-finders (site scrape, CrossLinked, StaffSpy roster). The output column enrolls finished rows in your sequencer once configured in Settings.",
+      "created_at": "2026-12-19T20:10:51.693743",
+      "description": "Contacts come only from the MSA's own site or channels. Drafts are reviewed and sent by a person from Wasat Gmail.",
       "filter_criteria": {},
-      "id": "e4dc3be8-26a8-4e36-aecf-cf730206b23a",
+      "id": "1e55bf10-3b68-4f73-8d0b-f22b55400df8",
       "last_run_at": null,
-      "name": "Founder & decision-maker outreach",
+      "name": "MSA workshop outreach",
       "source_config": {
         "row_storage_version": 2
       },
@@ -107,7 +122,7 @@
       "status": "draft",
       "sync_to_leads": true,
       "total_rows": 0,
-      "updated_at": "2026-10-26T11:12:48.369469"
+      "updated_at": "2026-12-19T20:10:51.693743"
     },
     "headers": {
       "content-type": "application/json"

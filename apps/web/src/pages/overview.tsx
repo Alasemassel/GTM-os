@@ -89,7 +89,7 @@ export default function OverviewPage() {
                   Refresh
                 </Button>
                 {data && <span className="text-xs text-center text-muted-foreground">Updated {relativeTime(data.sampled_at).toLowerCase()}</span>}
-                <GlobalDemoAction demo={demo} />
+                {demo.inside && <GlobalDemoAction demo={demo} />}
               </PopoverContent>
             </Popover>
           </>

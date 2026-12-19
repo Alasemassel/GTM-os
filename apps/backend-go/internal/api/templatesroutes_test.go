@@ -41,7 +41,7 @@ func replayStatic(t *testing.T, r *httpx.Router, name string) {
 
 func TestGalleryListAndCategoryFilter(t *testing.T) {
 	r := staticTemplatesRouter()
-	for _, n := range []string{"gallery_all", "gallery_authed", "gallery_cat_empty_param", "gallery_cat_outbound", "gallery_cat_signals"} {
+	for _, n := range []string{"gallery_all", "gallery_authed", "gallery_cat_empty_param", "gallery_cat_partnerships", "gallery_cat_signals"} {
 		replayStatic(t, r, n)
 	}
 }
@@ -52,14 +52,14 @@ func TestUnknownCategory404(t *testing.T) {
 
 func TestRecipeDetailMatchesFixture(t *testing.T) {
 	r := staticTemplatesRouter()
-	for _, n := range []string{"recipe_full_founder_outreach", "recipe_hiring_signals", "recipe_webhook_export", "recipe_missing"} {
+	for _, n := range []string{"recipe_full_msa_workshop_outreach", "recipe_partner_signals", "recipe_partner_brief", "recipe_missing"} {
 		replayStatic(t, r, n)
 	}
 }
 
 func TestLegacyTemplateListMatchesFixture(t *testing.T) {
 	r := staticTemplatesRouter()
-	for _, n := range []string{"templates_all", "templates_cat_sales", "templates_cat_signals", "templates_cat_unknown", "templates_trailing_slash"} {
+	for _, n := range []string{"templates_all", "templates_cat_campus", "templates_cat_signals", "templates_cat_unknown", "templates_trailing_slash"} {
 		replayStatic(t, r, n)
 	}
 }

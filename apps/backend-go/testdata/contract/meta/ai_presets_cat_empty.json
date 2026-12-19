@@ -19,65 +19,56 @@
         {
           "category": "qualification",
           "column_type": "ai_formula",
-          "description": "Score how well a company matches your ICP. Number only \u2014 easy to sort/filter.",
-          "id": "icp_fit_score",
-          "name": "ICP Fit Score (0-100)",
+          "description": "How good a workshop/talk partner this organization is. Number only.",
+          "id": "partner_fit_score",
+          "name": "Partner fit (1-5)",
           "output_format": "number",
-          "prompt": "ROLE: You are a B2B sales qualification analyst.\nCONTEXT: Company: {company}. Website: {website}. City: {city}. Size: {company_size}. Description: {description}.\nTASK: Score 0-100 how well this company fits an ICP of mid-market B2B companies that would buy sales-intelligence software. Weight: firmographic fit 40, buying-signal/intent 25, technographic fit 20, trigger events 15.\nFORMAT: Output ONLY the integer score (0-100). No words, no symbols.\nFALLBACK: If there is not enough data to judge, output INSUFFICIENT_DATA."
-        },
-        {
-          "category": "research",
-          "column_type": "ai_formula",
-          "description": "Infer the company's most likely operational pain points from its profile.",
-          "id": "company_pain",
-          "name": "Likely Pain Points",
-          "output_format": "text",
-          "prompt": "ROLE: You are a B2B growth strategist.\nCONTEXT: Company: {company} ({website}). What they do: {description}. Size: {company_size}.\nTASK: Identify the 2 most likely operational pain points this specific company faces, grounded in their business model and size \u2014 not generic platitudes.\nFORMAT: Two short bullet points, max 12 words each.\nFALLBACK: If the profile is too thin to infer real pains, output INSUFFICIENT_DATA."
-        },
-        {
-          "category": "personalization",
-          "column_type": "ai_formula",
-          "description": "A one-sentence cold-email opener referencing something specific about the company.",
-          "id": "opening_line",
-          "name": "Personalized Opening Line",
-          "output_format": "text",
-          "prompt": "ROLE: You are an expert cold-email copywriter.\nCONTEXT: Company: {company}. About: {description}. City: {city}. Website: {website}.\nTASK: Write ONE personalized opening line for a cold email that references something specific and true about this company. No flattery, no 'I came across your company'.\nFORMAT: One sentence, max 20 words, plain text.\nFALLBACK: If you cannot reference anything specific, output INSUFFICIENT_DATA."
+          "prompt": "ROLE: You qualify partner organizations for Wasat's community outreach.\nCONTEXT: Organization: {company}. Type: {specialization}. City/state: {city}, {state}. About: {description}.\nTASK: Score 1-5 how good a partner this is for a free halal-investing workshop or talk (5 = large, active, young or professional audience, runs events; 1 = inactive or off-audience).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
         },
         {
           "category": "qualification",
           "column_type": "ai_formula",
-          "description": "Classify a contact's seniority from their title \u2014 one word, easy to filter.",
-          "id": "seniority_tier",
-          "name": "Contact Seniority Tier",
+          "description": "Which Wasat audience group the organization mainly reaches.",
+          "id": "audience_group",
+          "name": "Audience group (G1/G2/G3)",
           "output_format": "text",
-          "prompt": "ROLE: You classify B2B contact seniority.\nCONTEXT: Contact: {contact_person}. Title: {contact_title}. Company: {company}.\nTASK: Classify the seniority tier of this contact.\nFORMAT: Output exactly one of: C_SUITE, VP, DIRECTOR, MANAGER, IC, UNKNOWN. Nothing else.\nFALLBACK: If there is no title, output UNKNOWN."
+          "prompt": "ROLE: You map an organization's audience to Wasat's audience groups.\nCONTEXT: Organization: {company}. Type: {specialization}. About: {description}.\nTASK: Output the main group it reaches: G1 (students, young professionals, late starters), G2 (active investors: 401(k), DIY halal ETFs, competitor users) or G3 (HNW, doctors, lawyers, business owners, employers).\nFORMAT: Output ONLY G1, G2 or G3.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
+        },
+        {
+          "category": "personalization",
+          "column_type": "ai_formula",
+          "description": "Claims-safe first line for a partnership email to an organization's general inbox.",
+          "id": "workshop_opening_line",
+          "name": "Workshop opening line",
+          "output_format": "text",
+          "prompt": "ROLE: You write the first line of a partnership email from Wasat to an organization's general inbox.\nCONTEXT: Organization: {company} ({specialization}) in {city}. About: {description}.\nTASK: One opening sentence that ties a free halal-investing session (first 401(k), Hajj/home goals, purification) to something this organization actually does.\nFORMAT: One sentence, max 25 words.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
         },
         {
           "category": "research",
           "column_type": "ai_formula",
-          "description": "A crisp one-sentence description of what the company does.",
-          "id": "company_one_liner",
-          "name": "Company One-Liner",
+          "description": "One sentence on who the organization serves.",
+          "id": "org_one_liner",
+          "name": "Organization one-liner",
           "output_format": "text",
-          "prompt": "ROLE: You write crisp company descriptions.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: In one sentence, state what this company does and who they serve.\nFORMAT: One sentence, max 25 words, no marketing fluff.\nFALLBACK: If you don't know what they do, output INSUFFICIENT_DATA."
+          "prompt": "ROLE: You summarize organizations.\nCONTEXT: {company}. About: {description}. Website: {website}.\nTASK: One sentence on who they serve and what they run.\nFORMAT: Max 25 words.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
         },
         {
           "category": "research",
           "column_type": "research",
-          "description": "Research the company's website/job posts to detect their tech stack.",
-          "id": "tech_stack_research",
-          "name": "Tech-Stack Detection (web research)",
+          "description": "Sourced 3-bullet brief before contacting an organization.",
+          "id": "partner_brief",
+          "name": "Partner brief",
           "output_format": "text",
-          "prompt": "ROLE: You are a technographic researcher.\nCONTEXT: Company: {company}. Website: {website}.\nTASK: Search the company's site and job postings to determine the key technologies they use (languages, frameworks, cloud, major SaaS tools). Only report tech you find concrete evidence for \u2014 never guess.\nFORMAT: Comma-separated list of technologies.\nFALLBACK: If you find no concrete tech evidence, output INSUFFICIENT_DATA."
+          "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
         },
         {
           "category": "research",
-          "column_type": "research",
-          "description": "A short pre-call account brief: what they do, a recent signal, and an angle.",
-          "id": "account_brief",
-          "name": "3-Bullet Account Brief",
+          "column_type": "ai_formula",
+          "description": "Which Wasat personas this audience resembles and their top objection.",
+          "id": "persona_match",
+          "name": "Likely persona needs",
           "output_format": "text",
-          "prompt": "ROLE: You are an SDR prepping for an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: Research this company and produce a 3-bullet brief: (1) what they do, (2) one recent, concrete signal (hiring, funding, launch, news), (3) a relevant outreach angle. Cite the source for the signal.\nFORMAT: Exactly 3 bullets.\nFALLBACK: If you can't find a concrete recent signal, still give bullets 1 and 3 and write 'no recent signal found' for bullet 2."
+          "prompt": "ROLE: You map audiences to Wasat personas.\nCONTEXT: Organization: {company}. About: {description}.\nTASK: Name the 1-2 closest personas (e.g. Ahmed: first job, thinks 401(k) is haram; Layla: Wahed fees; Dr. Malik: HNW cash) and the main objection to address.\nFORMAT: One line.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
         }
       ]
     },

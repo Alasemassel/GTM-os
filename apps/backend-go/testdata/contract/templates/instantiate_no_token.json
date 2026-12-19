@@ -3,7 +3,7 @@
     "body": null,
     "headers": {},
     "method": "POST",
-    "path": "/api/templates/gallery/founder-outreach/instantiate"
+    "path": "/api/templates/gallery/msa-workshop-outreach/instantiate"
   },
   "response": {
     "body": {

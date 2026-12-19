@@ -1,0 +1,81 @@
+{
+  "request": {
+    "body": null,
+    "headers": {},
+    "method": "GET",
+    "path": "/api/templates/gallery?category=partnerships"
+  },
+  "response": {
+    "body": {
+      "categories": {
+        "data-hygiene": {
+          "color": "text-emerald-400",
+          "icon": "sparkles",
+          "label": "Data hygiene"
+        },
+        "partnerships": {
+          "color": "text-blue-400",
+          "icon": "handshake",
+          "label": "Partnerships"
+        },
+        "research": {
+          "color": "text-amber-400",
+          "icon": "search",
+          "label": "Research"
+        },
+        "signals": {
+          "color": "text-rose-400",
+          "icon": "activity",
+          "label": "Signals"
+        }
+      },
+      "recipes": [
+        {
+          "category": "partnerships",
+          "column_types": {
+            "ai_formula": 2,
+            "lead_field": 5,
+            "waterfall": 3
+          },
+          "columns_count": 10,
+          "description": "Take MSAs from a finder or CSV, fill their own general contact, score fit and draft a claims-safe opening line for a free workshop.",
+          "icon": "graduation-cap",
+          "name": "MSA workshop outreach",
+          "slug": "msa-workshop-outreach"
+        },
+        {
+          "category": "partnerships",
+          "column_types": {
+            "ai_formula": 2,
+            "lead_field": 5,
+            "waterfall": 3
+          },
+          "columns_count": 10,
+          "description": "Mosques with young congregations: verify the office email, summarize programs and draft a goal-based saving talk offer (Hajj, home, education).",
+          "icon": "landmark",
+          "name": "Mosque community talk",
+          "slug": "mosque-talk-outreach"
+        },
+        {
+          "category": "partnerships",
+          "column_types": {
+            "ai_formula": 1,
+            "lead_field": 5,
+            "research": 1,
+            "waterfall": 2
+          },
+          "columns_count": 9,
+          "description": "Muslim professional associations: find partnership/sponsorship pages, next convention, and the audience group they reach.",
+          "icon": "briefcase",
+          "name": "Professional association partnerships",
+          "slug": "association-partnerships"
+        }
+      ],
+      "total": 3
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}

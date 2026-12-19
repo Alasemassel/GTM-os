@@ -42,6 +42,30 @@ source; treat them as "consent required" until a human checks them.
   for the data (GDPR controller), whatever the vendor promises.
 - Creating automations, destinations, or anything that writes to a CRM.
 
+## Wasat claims (pre-launch, not SEC-registered)
+
+Every draft, post, column prompt and brief about Wasat follows these. A compliance
+reviewer signs off before anything is published or sent.
+
+- Say what Wasat is **designed to** do, and that it is **coming soon**. Never
+  say it manages money, has clients or is available today.
+- Never state or imply returns, performance, "beats the market", or use the
+  illustrative portfolio figures from getwasat.com outside their disclaimer.
+- Never say "guaranteed halal", "certified" or name a Shariah board unless
+  the website already does. The screening is "based on AAOIFI criteria".
+- No numbers about competitors unless sourced and dated (e.g. a Form ADV); no
+  attacks on competitors, only what Wasat is designed to do differently.
+- Where scholars differ (401(k)s, purification, crypto), say so; never give a
+  religious ruling.
+- Mention a holding or screening result only when the Issue Radar holdings
+  screen has a recorded ruling for it.
+- Reach individuals only through their own sign-up (waitlist, community,
+  events) or an organization's published general contact. Never a scraped
+  personal email or phone, and never minors.
+- Every email carries the sender's identity, Wasat's postal address and an
+  opt-out (CAN-SPAM), plus: "Wasat is not yet registered as an investment
+  adviser and does not currently provide investment advice."
+
 ## Cold B2B email by region
 
 | Region | Cold B2B email | Must have in every message | Max penalty |

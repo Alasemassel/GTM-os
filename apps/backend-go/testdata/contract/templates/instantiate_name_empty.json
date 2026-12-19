@@ -4,11 +4,11 @@
       "name": ""
     },
     "headers": {
-      "Authorization": "<redacted>",
-      "X-Workspace-Id": "<redacted>"
+      "Authorization": "\u003credacted\u003e",
+      "X-Workspace-Id": "\u003credacted\u003e"
     },
     "method": "POST",
-    "path": "/api/templates/gallery/founder-outreach/instantiate"
+    "path": "/api/templates/gallery/msa-workshop-outreach/instantiate"
   },
   "response": {
     "body": {

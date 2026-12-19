@@ -67,10 +67,7 @@ cd ../.. && $DC down -v --remove-orphans             # tear down, volumes includ
 | `OPENGTM_E2E_SKIP_RUN=1` | skip starting the enrichment run (no outbound provider traffic), for a quick route sweep |
 | `OPENGTM_E2E_WATCH=1` | create and pause a watch at 390 px, then reopen the list to check its status. Requires Watches enabled on the test API. |
 | `OPENGTM_E2E_SCALE=1` | run the optional local scale check below after the first-run journey |
-| `OPENGTM_E2E_DEMO=1` | install the separate Global 100 workspace last, open Amazon's brief and save an edited draft. Verify the source, subject, body and draft status through the API. No recipients are enrolled. |
 
-For a local rehearsal of the [README walkthrough](../../../../README.md#try-one-account-from-research-to-outreach),
-set both `OPENGTM_E2E_DEMO=1` and `OPENGTM_E2E_SKIP_RUN=1`. This writes demo data and a draft to the disposable server.
 The [video test](../tour/README.md) instead uses a fictional account and an in-memory save.
 
 The sample run takes a few minutes. The whole journey takes about seven. Reset the disposable stack

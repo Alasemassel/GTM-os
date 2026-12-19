@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "react-router-dom"
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, Circle, Globe, Loader2, X } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Circle, Loader2, X } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { useAuth } from "@/lib/auth-context"
 import { getActiveWorkspace } from "@/lib/auth"
@@ -25,16 +25,16 @@ import "./get-started.css"
 // First four rows of demoseed. Keep this preview local so visiting Overview
 // never creates a workbook, contacts a company or needs provider credentials.
 const previewRows = [
-  ["Stripe", "stripe.com"],
-  ["Notion", "notion.so"],
-  ["Figma", "figma.com"],
-  ["Vercel", "vercel.com"]
+  ["IMANA", "imana.org"],
+  ["APPNA", "appna.org"],
+  ["NAML", "naml.info"],
+  ["AMHP", "amhp.us"]
 ] as const
 
 function SamplePreview() {
   return (
     <table className="getstarted-preview" aria-label="Sample workbook preview">
-      <thead><tr><th scope="col">Company</th><th scope="col">Website</th></tr></thead>
+      <thead><tr><th scope="col">Organization</th><th scope="col">Website</th></tr></thead>
       <tbody>
         {previewRows.map(([name, website]) => (
           <tr key={website}>
@@ -160,18 +160,9 @@ export function GetStartedCard({ overview, demo }: { overview?: RecordOverview; 
           </div>
           {welcome && (
             <>
-              <div className="getstarted-welcome">
-                <h3>Global 100</h3>
-                <p>Check Amazon’s sources and edit a draft.</p>
-                <p>Separate workspace · $0 · No keys or sends</p>
-                <Button disabled={demo.busy || sample.isPending} onClick={() => void demo.openDemo("amazon")}>
-                  {demo.busy ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <Globe aria-hidden="true" />}
-                  {demo.busy ? "Opening…" : demo.installed ? "Open demo" : "Install demo"}
-                </Button>
-              </div>
               <div className="getstarted-local">
                 <h3>This workspace</h3>
-                <p>25 sample companies · No automatic run</p>
+                <p>25 sample partner organizations · No automatic run</p>
               </div>
             </>
           )}
