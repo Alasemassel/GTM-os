@@ -3,8 +3,8 @@ import { roleLabel } from "@/lib/role-label"
 import { useConfirm } from "@/components/dialog-provider"
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import {
-  ArrowUp, Building2, Check, ChevronRight, ChevronsUpDown, Keyboard, LogOut, Monitor, Moon,
-  MoreHorizontal, Search, SquarePen, Sun, Trash2,
+  ArrowUp, BrainCircuit, Building2, Check, ChevronRight, ChevronsUpDown, Keyboard, LayoutGrid, LogOut, MessagesSquare,
+  Monitor, Moon, MoreHorizontal, Search, SquarePen, Sun, Trash2,
 } from "lucide-react"
 import { toast } from "@/lib/notify"
 import {
@@ -26,12 +26,24 @@ import { useTheme, type ThemePreference } from "@/design-system/theme/use-theme"
 import { useUIScale, type UIScalePreference } from "@/design-system/theme/use-ui-scale"
 import { deleteConversation } from "@/lib/api"
 import { queryClient, queryKeys } from "@/lib/query-client"
-import { NAVIGATION_AREAS, isNavigationActive, OPEN_COMMAND_MENU_EVENT, OPEN_SHORTCUTS_EVENT } from "./navigation"
+import { AGENT_ROUTES, NAVIGATION_AREAS, isNavigationActive, OPEN_COMMAND_MENU_EVENT, OPEN_SHORTCUTS_EVENT, tabForPath, type SidebarTab } from "./navigation"
 import { NavAreas, useAreaDisclosure } from "./nav-areas"
 import "./shell.css"
 import { connection } from "@/lib/native-connection"
 
 const RECENT_LIMIT = 8
+
+const TAB_KEY = "gtm.sidebar.tab"
+const SIDEBAR_TABS: { id: SidebarTab; label: string; icon: typeof BrainCircuit }[] = [
+  { id: "apps", label: "Apps", icon: LayoutGrid },
+  { id: "agents", label: "Agents", icon: BrainCircuit },
+  { id: "chat", label: "Chat", icon: MessagesSquare },
+]
+/** Areas with the agent pages moved to the Agents tab; empty areas drop out. */
+const appsAreas = (placement: "main") => NAVIGATION_AREAS.filter(a => a.placement === placement)
+  .map(a => ({ ...a, pages: a.pages.filter(p => !AGENT_ROUTES.includes(p.to)) })).filter(a => a.pages.length)
+const AGENT_PAGES = NAVIGATION_AREAS.flatMap(a => a.pages).filter(p => AGENT_ROUTES.includes(p.to))
+  .sort((a, b) => AGENT_ROUTES.indexOf(a.to) - AGENT_ROUTES.indexOf(b.to))
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 const initials = (name: string) => name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]!.toUpperCase()).join("") || "?"
 
@@ -50,6 +62,13 @@ export function AppSidebar() {
   const [switching, setSwitching] = useState(false)
   const [chatSearch, setChatSearch] = useState("")
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [tab, setTabState] = useState<SidebarTab>(() => {
+    try { const t = localStorage.getItem(TAB_KEY); if (t === "apps" || t === "agents" || t === "chat") return t } catch { /* storage blocked */ }
+    return "apps"
+  })
+  const setTab = (t: SidebarTab) => { setTabState(t); try { localStorage.setItem(TAB_KEY, t) } catch { /* storage blocked */ } }
+  // Landing on an agent page or the chat (link, shortcut, back button) shows the tab that holds it.
+  useEffect(() => { const t = tabForPath(pathname); if (t) setTabState(t) }, [pathname])
   const disclosure = useAreaDisclosure(pathname)
   const [newChatOpen, setNewChatOpen] = useState(false)
   const [newChatDraft, setNewChatDraft] = useState("")
@@ -138,12 +157,23 @@ export function AppSidebar() {
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
+      {!iconOnly && <div role="tablist" aria-label="Sidebar sections" className="grid grid-cols-3 gap-1 rounded-lg bg-sidebar-accent/60 p-1">
+        {SIDEBAR_TABS.map(t => (
+          <button key={t.id} type="button" role="tab" id={`sidebar-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="sidebar-tab-panel"
+            onClick={() => setTab(t.id)}
+            className="flex min-h-8 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring aria-selected:bg-sidebar aria-selected:text-sidebar-foreground aria-selected:shadow-sm">
+            <t.icon className="size-3.5 shrink-0" aria-hidden="true" />{t.label}
+          </button>
+        ))}
+      </div>}
     </SidebarHeader>
 
-    <SidebarContent>
+    <SidebarContent id="sidebar-tab-panel" role={iconOnly ? undefined : "tabpanel"} aria-labelledby={iconOnly ? undefined : `sidebar-tab-${tab}`}>
       <nav aria-label="Primary navigation">
         <SidebarGroup><SidebarMenu>
-          {NAVIGATION_AREAS.filter(area => area.placement === "top").map(area => area.pages[0]!).map(item => <SidebarMenuItem key={item.to}>
+          {NAVIGATION_AREAS.filter(area => area.placement === "top").map(area => area.pages[0]!)
+            .filter(item => iconOnly || (tab === "chat" ? item.to === "/chat" : tab === "apps" && item.to !== "/chat"))
+            .map(item => <SidebarMenuItem key={item.to}>
             <SidebarMenuButton isActive={isNavigationActive(pathname, item.to)} tooltip={item.label} aria-label={item.label}
               className={item.to === "/chat" ? "gtm-nav-assistant" : undefined}
               render={<NavLink to={item.to} />} onClick={() => { setNewChatOpen(false); closeMobile() }}>
@@ -167,20 +197,29 @@ export function AppSidebar() {
             </>}
           </SidebarMenuItem>)}
         </SidebarMenu></SidebarGroup>
-        <NavAreas areas={NAVIGATION_AREAS.filter(area => area.placement === "main")} pathname={pathname}
-          iconOnly={iconOnly} disclosure={disclosure} activeTasks={activeJobs} onNavigate={() => { setNewChatOpen(false); closeMobile() }} />
+        {(iconOnly || tab === "apps") && <NavAreas areas={iconOnly ? NAVIGATION_AREAS.filter(area => area.placement === "main") : appsAreas("main")} pathname={pathname}
+          iconOnly={iconOnly} disclosure={disclosure} activeTasks={activeJobs} onNavigate={() => { setNewChatOpen(false); closeMobile() }} />}
+        {!iconOnly && tab === "agents" && <SidebarGroup><SidebarMenu>
+          {AGENT_PAGES.map(item => <SidebarMenuItem key={item.to}>
+            <SidebarMenuButton isActive={isNavigationActive(pathname, item.to)} render={<NavLink to={item.to} />} onClick={closeMobile}>
+              <item.icon aria-hidden="true" /><span>{item.label === "Agents" ? "Wasat agents" : item.label}</span>
+              {item.to === "/agents" && activeJobs > 0 && <span className="ml-auto text-xs text-muted-foreground">{activeJobs}</span>}
+            </SidebarMenuButton>
+          </SidebarMenuItem>)}
+        </SidebarMenu></SidebarGroup>}
       </nav>
 
-      {!!conversations?.length && <SidebarGroup role="region" aria-label="Recent chats navigation" className="group-data-[collapsible=icon]:hidden">
+      {!iconOnly && tab === "chat" && !conversations?.length && <p className="mx-2 rounded-md border border-dashed border-sidebar-border px-3 py-6 text-center text-xs text-muted-foreground">No chats yet</p>}
+      {!!conversations?.length && (iconOnly || tab === "chat") && <SidebarGroup role="region" aria-label="Recent chats navigation" className="group-data-[collapsible=icon]:hidden">
         <SidebarGroupLabel render={<button type="button" aria-expanded={historyOpen} aria-controls="recent-chat-list" onClick={() => setHistoryOpen(!historyOpen)} />}
           className="cursor-pointer hover:text-sidebar-foreground">
           Recent chats
           <ChevronRight className={`ml-auto transition-transform ${historyOpen ? "rotate-90" : ""}`} aria-hidden="true" />
         </SidebarGroupLabel>
-        {historyOpen && <SidebarGroupContent id="recent-chat-list">
-          {(conversations?.length ?? 0) > RECENT_LIMIT || chatSearch ? (
+        {(historyOpen || tab === "chat") && <SidebarGroupContent id="recent-chat-list">
+          {tab === "chat" || (conversations?.length ?? 0) > RECENT_LIMIT || chatSearch ? (
             <SidebarInput aria-label="Search recent chats" value={chatSearch} onChange={event => setChatSearch(event.target.value)}
-              placeholder="Search chats" className="mb-1 h-7" />
+              placeholder="Filter chats" className="mb-1 h-7" />
           ) : null}
           <SidebarMenu>{recent.map(chat => <SidebarMenuItem key={chat.id}>
             <SidebarMenuButton size="sm" isActive={pathname === "/chat" && params.get("id") === chat.id}
