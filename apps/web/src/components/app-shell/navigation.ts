@@ -1,5 +1,5 @@
 import {
-  Activity, Archive, BarChart3, BellRing, Bot, Building2, Database, LayoutTemplate, ListFilter,
+  Activity, Archive, BarChart3, BellRing, Bot, BrainCircuit, Building2, Database, LayoutTemplate, ListFilter,
   Compass, House, Megaphone, MessageSquare, Radar, Search, Send, Settings, Table2, Users, Zap,
   type LucideIcon,
 } from "lucide-react"
@@ -14,13 +14,16 @@ export interface NavigationArea {
   pages: NavigationPage[]
 }
 
-/** The single source of navigation: eight entries, six of them task areas. */
+/** The single source of navigation: nine entries, seven of them task areas. */
 export const NAVIGATION_AREAS: NavigationArea[] = [
   { id: "home", label: "Home", icon: House, placement: "top", pages: [
     { to: "/overview", key: "d", icon: House, label: "Overview" },
   ] },
   { id: "assistant", label: "Assistant", icon: MessageSquare, placement: "top", pages: [
     { to: "/chat", key: "h", icon: MessageSquare, label: "Assistant" },
+  ] },
+  { id: "agents", label: "Agents", icon: BrainCircuit, placement: "main", pages: [
+    { to: "/wasat-agents", key: "q", icon: BrainCircuit, label: "Agents" },
   ] },
   { id: "find", label: "Find", icon: Compass, placement: "main", pages: [
     { to: "/search", key: "f", icon: Search, label: "Search" },

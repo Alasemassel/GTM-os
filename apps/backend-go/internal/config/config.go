@@ -372,6 +372,11 @@ type APIConfig struct {
 	// EgressAllowHosts is EGRESS_ALLOW_HOSTS: exact host[:port] operator entries that skip the private-address
 	// block on API-side outbound clients (copilot LLM, person intel, scrape stats), as on the worker.
 	EgressAllowHosts []string
+	// WasatAgentsURL is WASAT_AGENTS_URL, the internal base URL of the wasat-agents (Issue Radar) service,
+	// e.g. http://wasat-agents:8000. Empty disables the /api/wasat-agents routes.
+	WasatAgentsURL string
+	// WasatAgentsPublicURL is WASAT_AGENTS_PUBLIC_URL, where a browser opens Issue Radar's own screens.
+	WasatAgentsPublicURL string
 }
 
 // parseHostList splits a comma list, trimming blanks.
@@ -442,6 +447,8 @@ func loadAPI(get func(string) string) (APIConfig, error) {
 		AppEnv:      get("APP_ENV"),
 	}
 	c.EgressAllowHosts = parseHostList(get("EGRESS_ALLOW_HOSTS"))
+	c.WasatAgentsURL = strings.TrimRight(get("WASAT_AGENTS_URL"), "/")
+	c.WasatAgentsPublicURL = strings.TrimRight(get("WASAT_AGENTS_PUBLIC_URL"), "/")
 	if c.Addr == "" {
 		c.Addr = ":8000"
 	}
