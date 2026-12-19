@@ -9,6 +9,7 @@ FROM signals
 WHERE workspace_id = current_setting('app.workspace_id', true)
   AND (sqlc.narg('signal_type')::text IS NULL OR signal_type = sqlc.narg('signal_type')::text)
   AND (sqlc.narg('lead_id')::int4 IS NULL OR lead_id = sqlc.narg('lead_id')::int4)
+  AND (sqlc.narg('unread_only')::bool IS NOT TRUE OR read IS NOT TRUE)
 ORDER BY created_at DESC, id DESC
 LIMIT @page_limit OFFSET @page_offset;
 

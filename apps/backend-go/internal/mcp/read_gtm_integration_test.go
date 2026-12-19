@@ -85,6 +85,10 @@ func TestGTMReadToolsAreWorkspaceScoped(t *testing.T) {
 	if hiring := e.call(t, "list_signals", Args{"signal_type": "hiring"}); hiring["count"].(float64) != 1 {
 		t.Fatalf("signal_type filter: %v", hiring)
 	}
+	if unread := e.call(t, "list_signals", Args{"unread_only": true}); unread["count"].(float64) != 1 ||
+		unread["signals"].([]any)[0].(map[string]any)["read"] != false {
+		t.Fatalf("unread_only filter: %v", unread)
+	}
 
 	dst := e.call(t, "list_destinations", Args{})
 	if dst["count"].(float64) != 1 {
