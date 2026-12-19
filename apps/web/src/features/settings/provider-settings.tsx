@@ -51,13 +51,14 @@ export function ProviderSettingsPanel() {
       {isError && data && (
         <div role="alert" className="text-xs text-destructive">
           Showing saved settings.{" "}
-          <button
+          <Button
             type="button"
-            className="underline"
+            variant="link"
+            className="h-auto p-0 align-baseline text-[length:inherit] font-[inherit] text-inherit underline"
             onClick={() => void refetch()}
           >
             Try again
-          </button>
+          </Button>
         </div>
       )}
       {isError && !data ? (

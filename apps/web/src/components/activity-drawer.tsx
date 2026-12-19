@@ -27,6 +27,7 @@ import {
   type ActivitySnapshot
 } from "@/lib/workbook-activity"
 import "./workbooks/activity-panel.css"
+import { Input } from "@/components/ui/input"
 
 type ColumnStat = ReturnType<typeof workbookActivitySummary>[number]
 interface ActivityDrawerProps {
@@ -254,8 +255,9 @@ export function ActivityDrawer({
             <label className="sr-only" htmlFor="activity-event-filter">
               Filter activity events
             </label>
-            <input
+            <Input
               id="activity-event-filter"
+              className="text-xs md:text-xs"
               type="search"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}

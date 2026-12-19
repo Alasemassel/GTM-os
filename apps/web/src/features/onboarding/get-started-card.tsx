@@ -135,7 +135,7 @@ export function GetStartedCard({ overview, demo }: { overview?: RecordOverview; 
       {!dismissed && query.isError && !query.data && (
         <div className="overview-notice" role="alert">
           Could not load the setup guide.{" "}
-          <button disabled={query.isFetching} onClick={() => void query.refetch()}>Try again</button>
+          <Button variant="link" className="h-auto p-0 align-baseline" disabled={query.isFetching} onClick={() => void query.refetch()}>Try again</Button>
         </div>
       )}
       {visible && state && (
