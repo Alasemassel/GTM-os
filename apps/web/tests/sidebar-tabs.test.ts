@@ -7,6 +7,6 @@ test("pages open the sidebar tab that holds them", () => {
   expect(tabForPath("/wasat-agents")).toBe("agents")
   expect(tabForPath("/agents/job-1")).toBe("agents")
   expect(tabForPath("/automations")).toBe("agents")
-  expect(tabForPath("/workbooks/wb-1")).toBeNull()
-  expect(tabForPath("/agency")).toBeNull()
+  expect(tabForPath("/workbooks/wb-1")).toBe("apps")
+  expect(tabForPath("/signals")).toBe("apps")
 })

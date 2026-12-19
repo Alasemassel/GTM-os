@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Kbd } from "@/components/ui/kbd"
+import { Button } from "@/components/ui/button"
 import { useConversations, useJobs } from "@/lib/hooks"
 import { useAuth } from "@/lib/auth-context"
 import { useTheme, type ThemePreference } from "@/design-system/theme/use-theme"
@@ -68,7 +69,7 @@ export function AppSidebar() {
   })
   const setTab = (t: SidebarTab) => { setTabState(t); try { localStorage.setItem(TAB_KEY, t) } catch { /* storage blocked */ } }
   // Landing on an agent page or the chat (link, shortcut, back button) shows the tab that holds it.
-  useEffect(() => { const t = tabForPath(pathname); if (t) setTabState(t) }, [pathname])
+  useEffect(() => { setTabState(tabForPath(pathname)) }, [pathname])
   const disclosure = useAreaDisclosure(pathname)
   const [newChatOpen, setNewChatOpen] = useState(false)
   const [newChatDraft, setNewChatDraft] = useState("")
@@ -159,11 +160,11 @@ export function AppSidebar() {
       </SidebarMenu>
       {!iconOnly && <div role="tablist" aria-label="Sidebar sections" className="grid grid-cols-3 gap-1 rounded-lg bg-sidebar-accent/60 p-1">
         {SIDEBAR_TABS.map(t => (
-          <button key={t.id} type="button" role="tab" id={`sidebar-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="sidebar-tab-panel"
+          <Button key={t.id} variant="ghost" size="sm" role="tab" id={`sidebar-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="sidebar-tab-panel"
             onClick={() => setTab(t.id)}
-            className="flex min-h-8 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring aria-selected:bg-sidebar aria-selected:text-sidebar-foreground aria-selected:shadow-sm">
+            className="h-8 min-h-8 gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-sidebar-foreground aria-selected:bg-sidebar aria-selected:text-sidebar-foreground aria-selected:shadow-sm">
             <t.icon className="size-3.5 shrink-0" aria-hidden="true" />{t.label}
-          </button>
+          </Button>
         ))}
       </div>}
     </SidebarHeader>

@@ -19,7 +19,7 @@ import {
 
 interface SignalPage {
   signals: WatchSignal[]
-  counts: { unread: number; total: number }
+  counts: { unread: number; total: number } & Record<string, number>
   has_more?: boolean
   next_cursor?: string | null
   signal_types?: Record<string, string>
@@ -89,7 +89,10 @@ export default function SignalsPage() {
   }
   const signals = [...byId.values()]
   const counts = feed.data?.pages.at(-1)?.counts
-  const types = feed.data?.pages[0].signal_types ?? defaultTypes
+  const allTypes = feed.data?.pages[0].signal_types ?? defaultTypes
+  // Only offer the types this workspace has signals for (plus the one selected), not the whole taxonomy.
+  const firstCounts = feed.data?.pages[0].counts
+  const types = Object.fromEntries(Object.entries(allTypes).filter(([value]) => value === filter || (firstCounts?.[value] ?? 0) > 0))
   const unread = signals.filter(item => !item.read).map(item => item.id)
   const sourcesQuery = useQuery({
     queryKey: ["signals", activeWorkspaceId, "sources"],
@@ -206,7 +209,7 @@ export default function SignalsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All types</SelectItem>
-              {Object.entries(types).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              {Object.entries(types).map(([value, label]) => <SelectItem key={value} value={value}>{label} · {firstCounts?.[value] ?? 0}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
@@ -225,7 +228,7 @@ export default function SignalsPage() {
         </div>
       ) : (
         <div className="space-y-1.5">
-          <SignalFeed signals={signals} />
+          <SignalFeed signals={signals} onOpen={item => { if (!item.read) markRead.mutate([item.id]) }} />
           {feed.isError && <p role="alert" className="text-sm">Could not refresh the signal feed. Showing previously loaded signals.</p>}
           {(feed.hasNextPage || feed.isError) && (
             <div className="flex justify-center pt-3">
