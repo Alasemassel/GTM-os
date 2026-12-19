@@ -83,6 +83,6 @@ export const OPEN_SHORTCUTS_EVENT = "opengtm:open-shortcuts"
 /** The sidebar's three tabs. Agents holds everything that runs on its own; Chat holds the Assistant and its history. */
 export type SidebarTab = "apps" | "agents" | "chat"
 export const AGENT_ROUTES = ["/wasat-agents", "/agents", "/automations"]
-export const tabForPath = (pathname: string): SidebarTab | null =>
+export const tabForPath = (pathname: string): SidebarTab =>
   pathname === "/chat" || pathname.startsWith("/chat/") ? "chat"
-    : AGENT_ROUTES.some(r => pathname === r || pathname.startsWith(`${r}/`)) ? "agents" : null
+    : AGENT_ROUTES.some(r => pathname === r || pathname.startsWith(`${r}/`)) ? "agents" : "apps"

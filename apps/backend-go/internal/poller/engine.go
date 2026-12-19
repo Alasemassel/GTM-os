@@ -213,7 +213,9 @@ func EmitEvents(ctx context.Context, tx pgx.Tx, hook automationhook.Hook, w Watc
 			if l > 0 {
 				legacy = &l
 			}
-			err = tx.QueryRow(ctx, `INSERT INTO signals(id,workspace_id,lead_id,company_entity_id,person_entity_id,company,signal_type,title,description,source,source_url,weight,created_at,read) VALUES($1,$2,$3,nullif($4,''),nullif($5,''),$6,$7,$8,$9,$10,$11,$12,$13,false) ON CONFLICT(id) DO NOTHING RETURNING id`, id, w.WorkspaceID, legacy, w.CompanyID, w.PersonID, company, ev.SignalType, ev.Title, ev.Description, ev.Source, ev.SourceURL, int32(ev.Weight), created).Scan(&insertedID)
+			// A watch linked to a company record is named after that record when the event names no
+			// company, not after its target (a feed URL for news watches).
+			err = tx.QueryRow(ctx, `INSERT INTO signals(id,workspace_id,lead_id,company_entity_id,person_entity_id,company,signal_type,title,description,source,source_url,weight,created_at,read) VALUES($1,$2,$3,nullif($4,''),nullif($5,''),COALESCE(NULLIF($14,''),(SELECT canonical_name FROM company_entities WHERE id=nullif($4,'') AND workspace_id=$2),$6),$7,$8,$9,$10,$11,$12,$13,false) ON CONFLICT(id) DO NOTHING RETURNING id`, id, w.WorkspaceID, legacy, w.CompanyID, w.PersonID, company, ev.SignalType, ev.Title, ev.Description, ev.Source, ev.SourceURL, int32(ev.Weight), created, ev.Company).Scan(&insertedID)
 		} else {
 			insertedID, err = q.ScanInsertSignal(ctx, gen.ScanInsertSignalParams{ID: id, WorkspaceID: w.WorkspaceID, LeadID: int32(l), Company: company, SignalType: ev.SignalType, Title: ev.Title, Description: ev.Description, Source: ev.Source, SourceUrl: ev.SourceURL, Weight: int32(ev.Weight), CreatedAt: created})
 		}

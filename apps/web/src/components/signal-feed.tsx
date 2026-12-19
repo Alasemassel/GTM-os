@@ -8,7 +8,6 @@ import {
   Activity,
   BarChart3,
   Code,
-  ChevronDown,
   ExternalLink,
   Globe,
   MessageSquare,
@@ -16,8 +15,61 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react"
+import { useState } from "react"
+import { Lightbulb, Sparkles } from "lucide-react"
 import { safeExternalURL } from "@/features/records/collection/facts"
 import type { WatchSignal } from "@/lib/api"
+import { briefSignal, type SignalTopic } from "@/lib/signal-brief"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+
+const TOPIC_TONE: Record<SignalTopic, string> = {
+  competitor: "text-amber-500 bg-amber-500/10", event: "text-violet-400 bg-violet-400/10",
+  campus: "text-sky-400 bg-sky-400/10", community: "text-rose-400 bg-rose-400/10",
+  employers: "text-emerald-400 bg-emerald-400/10", crypto: "text-orange-400 bg-orange-400/10",
+  market: "text-teal-400 bg-teal-400/10", news: "text-muted-foreground bg-muted",
+}
+
+/** The reading card: clean headline, topic, why it matters for Wasat and a next step. */
+function SignalCard({ signal, onClose }: { signal: WatchSignal | null; onClose: () => void }) {
+  const brief = signal ? briefSignal(signal) : null
+  const source = signal?.source_url ? safeExternalURL(signal.source_url) : null
+  return (
+    <Sheet open={!!signal} onOpenChange={open => { if (!open) onClose() }}>
+      <SheetContent style={{ width: "min(480px, 100vw)" }} className="max-w-full overflow-y-auto sm:max-w-[480px]">
+        {signal && brief && <>
+          <SheetHeader>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span className={`rounded-md px-2 py-0.5 font-medium ${TOPIC_TONE[brief.topic]}`}>{brief.topicLabel}</span>
+              {signal.company && <Badge variant="outline">{signal.company}</Badge>}
+              <span>{formatSignalTime(signal.created_at)}</span>
+            </div>
+            <SheetTitle className="text-lg leading-snug">{brief.headline}</SheetTitle>
+            <SheetDescription>{brief.publisher ? `Reported by ${brief.publisher}` : "From a Wasat watch"}</SheetDescription>
+          </SheetHeader>
+          <div className="grid gap-3 px-4 pb-6 text-sm">
+            {brief.summary && <p className="text-muted-foreground">{brief.summary}</p>}
+            <section className="grid gap-1 rounded-lg border p-3">
+              <h3 className="flex items-center gap-1.5 font-semibold"><Sparkles className="size-4" aria-hidden="true" />Why it matters for Wasat</h3>
+              <p>{brief.why}</p>
+            </section>
+            <section className="grid gap-1 rounded-lg border border-dashed p-3">
+              <h3 className="flex items-center gap-1.5 font-semibold"><Lightbulb className="size-4" aria-hidden="true" />Suggested next step</h3>
+              <p>{brief.next}</p>
+            </section>
+            <p className="text-xs text-muted-foreground">Suggestions come from simple rules on the headline, not from reading the article. Check the source before acting.</p>
+            {source && (
+              <Button render={<a href={source} target="_blank" rel="noopener noreferrer" />} className="w-fit">
+                <ExternalLink aria-hidden="true" /> Read the article
+              </Button>
+            )}
+          </div>
+        </>}
+      </SheetContent>
+    </Sheet>
+  )
+}
 
 export const SIGNAL_ICONS: Record<
   string,
@@ -61,14 +113,17 @@ export function formatSignalTime(ts: number): string {
   return d.toLocaleDateString()
 }
 
-export function SignalFeed({ signals }: { signals: WatchSignal[] }) {
+export function SignalFeed({ signals, onOpen }: { signals: WatchSignal[]; onOpen?: (signal: WatchSignal) => void }) {
+  const [open, setOpen] = useState<WatchSignal | null>(null)
   return (
     <div className="space-y-1.5">
+      <SignalCard signal={open} onClose={() => setOpen(null)} />
       {signals.map((signal) => {
         const source = signal.source_url && safeExternalURL(signal.source_url)
         const Icon = Object.hasOwn(SIGNAL_ICONS, signal.signal_type) ? SIGNAL_ICONS[signal.signal_type] : Activity
         const colorClass =
           SIGNAL_COLORS[signal.signal_type] || "text-muted-foreground bg-muted"
+        const brief = briefSignal(signal)
         return (
           <div
             key={signal.id}
@@ -84,19 +139,15 @@ export function SignalFeed({ signals }: { signals: WatchSignal[] }) {
             <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <div className="flex items-start gap-2">
                 {!signal.read && <span aria-label="Unread" role="img" className="mt-2 size-1.5 shrink-0 rounded-full bg-blue-500" />}
-                {signal.description ? (
-                  <details className="group min-w-0">
-                    <summary className="flex min-h-6 cursor-pointer items-center gap-2 rounded-sm text-sm font-medium pointer-coarse:min-h-10">
-                      {signal.title || signal.signal_type || "Signal"}
-                      <ChevronDown className="size-3 shrink-0 text-muted-foreground group-open:rotate-180" aria-hidden="true" />
-                    </summary>
-                    <p className="my-2 max-w-prose text-sm text-muted-foreground">{signal.description}</p>
-                  </details>
-                ) : <span className="text-sm font-medium">{signal.title || signal.signal_type || "Signal"}</span>}
+                <Button variant="link" className="h-auto min-h-6 whitespace-normal p-0 text-left text-sm font-medium text-foreground pointer-coarse:min-h-10"
+                  onClick={() => { setOpen(signal); onOpen?.(signal) }}>
+                  {brief.headline}
+                </Button>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                <span className={`rounded px-1.5 py-0.5 ${TOPIC_TONE[brief.topic]}`}>{brief.topicLabel}</span>
                 <span>{signal.company}</span>
-                <span>{signal.source}</span>
+                {brief.publisher && <span>{brief.publisher}</span>}
                 {source && (
                   <a
                     href={source}
