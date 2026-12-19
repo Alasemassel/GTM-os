@@ -7,5 +7,18 @@
       "mcp__opengtm__delete_lead",
       "mcp__opengtm__delete_workbook"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__opengtm__(send_email|enroll_leads|create_automation|delete_.*)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/gtm-gate.sh"
+          }
+        ]
+      }
+    ]
   }
 }
