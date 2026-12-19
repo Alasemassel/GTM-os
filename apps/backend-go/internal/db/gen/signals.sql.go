@@ -18,13 +18,15 @@ FROM signals
 WHERE workspace_id = current_setting('app.workspace_id', true)
   AND ($1::text IS NULL OR signal_type = $1::text)
   AND ($2::int4 IS NULL OR lead_id = $2::int4)
+  AND ($3::bool IS NOT TRUE OR read IS NOT TRUE)
 ORDER BY created_at DESC, id DESC
-LIMIT $4 OFFSET $3
+LIMIT $5 OFFSET $4
 `
 
 type ListSignalsParams struct {
 	SignalType pgtype.Text
 	LeadID     pgtype.Int4
+	UnreadOnly pgtype.Bool
 	PageOffset int32
 	PageLimit  int32
 }
@@ -37,6 +39,7 @@ func (q *Queries) ListSignals(ctx context.Context, arg ListSignalsParams) ([]Sig
 	rows, err := q.db.Query(ctx, listSignals,
 		arg.SignalType,
 		arg.LeadID,
+		arg.UnreadOnly,
 		arg.PageOffset,
 		arg.PageLimit,
 	)

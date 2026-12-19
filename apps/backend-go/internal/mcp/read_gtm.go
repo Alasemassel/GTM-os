@@ -21,8 +21,8 @@ const (
 	listAudiencesMax     = 200
 	audienceMembersDef   = 50
 	audienceMembersMax   = 200
-	listSignalsDefault   = 20
-	listSignalsMax       = 100
+	listSignalsDefault   = 50
+	listSignalsMax       = 200
 	maxAudienceIDLen     = 64
 	maxSignalTypeLen     = 64
 )
@@ -46,10 +46,11 @@ var gtmReadSpecs = []ToolSpec{
 	},
 	{
 		Name: "list_signals", Capability: CapRecordsRead,
-		Description: "List intent signals detected in this workspace (hiring, funding, company changes...), newest first, optionally filtered by signal type.",
+		Description: "List intent signals detected in this workspace (hiring, funding, company changes...), newest first, optionally filtered by signal type or to unread signals only.",
 		InputSchema: pyjson.NewObj("type", "object", "properties", pyjson.NewObj(
 			"signal_type", pyjson.NewObj("type", "string", "description", "Only this signal type, e.g. hiring"),
-			"limit", pyjson.NewObj("type", "integer", "description", "Max signals (default 20, max 100)", "default", int64(listSignalsDefault)),
+			"unread_only", pyjson.NewObj("type", "boolean", "description", "Only signals not yet marked read (default false)", "default", false),
+			"limit", pyjson.NewObj("type", "integer", "description", "Max signals (default 50, max 200)", "default", int64(listSignalsDefault)),
 			"offset", pyjson.NewObj("type", "integer", "description", "Pagination offset (default 0)", "default", int64(0)),
 		)),
 	},
@@ -216,6 +217,12 @@ func listSignals(ctx context.Context, d Deps, c Ctx, a Args) (string, error) {
 	if len(signalType) > maxSignalTypeLen {
 		return errJSON("signal_type must be at most 64 characters"), nil
 	}
+	unreadOnly := false
+	if v, ok := a.get("unread_only"); ok {
+		if unreadOnly, ok = v.(bool); !ok {
+			return errJSON("unread_only must be a boolean"), nil
+		}
+	}
 	limit, msg := boundedLimit(a, listSignalsDefault, listSignalsMax)
 	if msg != "" {
 		return errJSON(msg), nil
@@ -229,6 +236,7 @@ func listSignals(ctx context.Context, d Deps, c Ctx, a Args) (string, error) {
 		var e error
 		rows, e = gen.New(tx).ListSignals(ctx, gen.ListSignalsParams{
 			SignalType: pgtype.Text{String: signalType, Valid: signalType != ""},
+			UnreadOnly: pgtype.Bool{Bool: unreadOnly, Valid: unreadOnly},
 			PageOffset: int32(offset), PageLimit: int32(limit)})
 		return e
 	})

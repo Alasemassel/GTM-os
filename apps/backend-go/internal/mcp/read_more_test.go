@@ -100,6 +100,7 @@ func TestExtraReadToolsArgumentValidation(t *testing.T) {
 		{"list_audiences", Args{"limit": 0}, "limit must be a positive integer"},
 		{"list_signals", Args{"signal_type": 1}, "signal_type must be a string"},
 		{"list_signals", Args{"limit": -5}, "limit must be a positive integer"},
+		{"list_signals", Args{"unread_only": "yes"}, "unread_only must be a boolean"},
 		{"list_destinations", Args{"audience_id": strings.Repeat("a", 65)}, "at most 64"},
 		{"get_workbook_rows", Args{}, "workbook_id is required"},
 		{"get_workbook_rows", Args{"workbook_id": "w", "limit": 0}, "limit must be a positive integer"},
