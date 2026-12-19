@@ -1,0 +1,70 @@
+{
+  "request": {
+    "body": null,
+    "headers": {},
+    "method": "GET",
+    "path": "/api/templates/gallery/partner-brief"
+  },
+  "response": {
+    "body": {
+      "category": "research",
+      "description": "A sourced 3-bullet brief on any organization before a call or visit.",
+      "icon": "file-text",
+      "name": "Pre-call partner brief",
+      "slug": "partner-brief",
+      "workbook": {
+        "columns": [
+          {
+            "id": "company",
+            "lead_field": "company",
+            "name": "Organization",
+            "type": "lead_field",
+            "width": 200
+          },
+          {
+            "id": "type",
+            "lead_field": "specialization",
+            "name": "Type",
+            "type": "lead_field",
+            "width": 140
+          },
+          {
+            "id": "city",
+            "lead_field": "city",
+            "name": "City",
+            "type": "lead_field",
+            "width": 140
+          },
+          {
+            "id": "state",
+            "lead_field": "state",
+            "name": "State",
+            "type": "lead_field",
+            "width": 80
+          },
+          {
+            "id": "website",
+            "lead_field": "website",
+            "name": "Website",
+            "type": "lead_field",
+            "width": 200
+          },
+          {
+            "id": "brief",
+            "max_steps": 4,
+            "name": "Partner brief",
+            "output_format": "text",
+            "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+            "type": "research",
+            "width": 320
+          }
+        ],
+        "description": "Run on any partner list."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}

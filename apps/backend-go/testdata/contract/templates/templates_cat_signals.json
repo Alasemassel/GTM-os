@@ -8,30 +8,30 @@
   "response": {
     "body": {
       "categories": {
-        "agency": {
-          "color": "text-emerald-400",
-          "icon": "building-2",
-          "label": "Agency"
-        },
-        "recruiting": {
-          "color": "text-purple-400",
-          "icon": "users",
-          "label": "Recruiting"
-        },
-        "research": {
-          "color": "text-amber-400",
-          "icon": "search",
-          "label": "Market Research"
-        },
-        "sales": {
+        "campus": {
           "color": "text-blue-400",
-          "icon": "target",
-          "label": "Sales Prospecting"
+          "icon": "graduation-cap",
+          "label": "Campus (MSAs)"
+        },
+        "community": {
+          "color": "text-emerald-400",
+          "icon": "users",
+          "label": "Community (mosques, schools)"
+        },
+        "events": {
+          "color": "text-amber-400",
+          "icon": "calendar",
+          "label": "Events \u0026 creators"
+        },
+        "professional": {
+          "color": "text-purple-400",
+          "icon": "building-2",
+          "label": "Professionals \u0026 employers"
         },
         "signals": {
           "color": "text-rose-400",
           "icon": "activity",
-          "label": "Signals & Alerts"
+          "label": "Pipeline \u0026 signals"
         }
       },
       "templates": [
@@ -40,17 +40,22 @@
           "columns": [
             {
               "key": "company",
-              "name": "Company",
+              "name": "Organization",
               "type": "text"
             },
             {
-              "key": "hiring_signals",
-              "name": "Hiring",
+              "key": "specialization",
+              "name": "Type",
               "type": "text"
             },
             {
-              "key": "company_size",
-              "name": "Size",
+              "key": "city",
+              "name": "City",
+              "type": "text"
+            },
+            {
+              "key": "state",
+              "name": "State",
               "type": "text"
             },
             {
@@ -59,86 +64,9 @@
               "type": "url"
             },
             {
-              "key": "contact_person",
-              "name": "Contact",
-              "type": "text"
-            },
-            {
               "key": "email",
-              "name": "Email",
+              "name": "General email",
               "type": "email"
-            },
-            {
-              "key": "score",
-              "name": "Score",
-              "type": "number"
-            }
-          ],
-          "description": "Track companies showing buying signals \u2014 hiring, growth, funding.",
-          "filter": {
-            "score_tier": "hot"
-          },
-          "id": "buying-signals-tracker",
-          "name": "Buying Signals Tracker"
-        },
-        {
-          "category": "signals",
-          "columns": [
-            {
-              "key": "company",
-              "name": "Company",
-              "type": "text"
-            },
-            {
-              "key": "contact_person",
-              "name": "Contact",
-              "type": "text"
-            },
-            {
-              "key": "email",
-              "name": "Email",
-              "type": "email"
-            },
-            {
-              "key": "score",
-              "name": "Score",
-              "type": "number"
-            },
-            {
-              "key": "status",
-              "name": "Status",
-              "type": "text"
-            },
-            {
-              "key": "notes",
-              "name": "Notes",
-              "type": "text"
-            }
-          ],
-          "description": "Warm leads that need additional touch points before outreach.",
-          "filter": {
-            "score_tier": "warm"
-          },
-          "id": "warm-leads-nurture",
-          "name": "Warm Leads \u2014 Nurture"
-        },
-        {
-          "category": "signals",
-          "columns": [
-            {
-              "key": "company",
-              "name": "Company",
-              "type": "text"
-            },
-            {
-              "key": "email",
-              "name": "Email",
-              "type": "email"
-            },
-            {
-              "key": "phone",
-              "name": "Phone",
-              "type": "phone"
             },
             {
               "key": "status",
@@ -147,24 +75,48 @@
             },
             {
               "key": "score",
-              "name": "Score",
+              "name": "Fit",
               "type": "number"
-            },
-            {
-              "key": "notes",
-              "name": "Notes",
-              "type": "text"
             }
           ],
-          "description": "Previously dead leads that may be worth re-engaging.",
+          "description": "Partners already contacted: track replies and booked sessions; nothing is sent automatically.",
+          "enrichment_columns": [
+            {
+              "condition": "{email} == \"\"",
+              "id": "enrich_email",
+              "name": "General email (waterfall)",
+              "target_field": "email",
+              "type": "waterfall",
+              "verify": true,
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "width": 220
+            },
+            {
+              "id": "enrich_about",
+              "name": "About",
+              "target_field": "description",
+              "type": "waterfall",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "ddg_company"
+              ],
+              "width": 280
+            }
+          ],
           "filter": {
-            "status": "dead"
+            "status": "contacted"
           },
-          "id": "dead-leads-reactivate",
-          "name": "Dead Leads \u2014 Reactivation"
+          "id": "partner-pipeline",
+          "name": "Partner pipeline follow-up"
         }
       ],
-      "total": 3
+      "total": 1
     },
     "headers": {
       "content-type": "application/json"

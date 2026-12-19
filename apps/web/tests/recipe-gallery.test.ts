@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test"
 import { fetchRecipeDetail, fetchRecipeGallery, instantiateRecipe } from "../src/lib/recipe-gallery"
-import { publicPlaybookUrl, requestedRecipe } from "../src/lib/recipe-links"
+import { requestedRecipe } from "../src/lib/recipe-links"
 import { loginReturnPath } from "../src/lib/login-return"
 
 const originalFetch = globalThis.fetch
@@ -20,21 +20,19 @@ test("gallery distinguishes load errors and broken cards from empty results", as
   expect(await fetchRecipeGallery()).toEqual(empty)
 })
 
-test("a recipe link cannot smuggle a destination or workspace data into a public link", () => {
-  const params = new URLSearchParams("recipe=founder-outreach&workspace=private&key=secret")
+test("a recipe link accepts only one catalog slug", () => {
+  const params = new URLSearchParams("recipe=msa-workshop-outreach&workspace=private&key=secret")
   const slug = requestedRecipe(params)
-  expect(slug).toBe("founder-outreach")
-  expect(publicPlaybookUrl(slug!)).toBe("https://opengtm.palash.dev/playbooks/founder-outreach/")
+  expect(slug).toBe("msa-workshop-outreach")
   params.append("recipe", "another")
   expect(requestedRecipe(params)).toBeNull()
   for (const value of ["", "..", "../admin", "//example.com", "a?key=secret", "a#workspace", "a%2fb"]) {
     expect(requestedRecipe(new URLSearchParams({ recipe: value }))).toBeNull()
-    expect(publicPlaybookUrl(value)).toBeNull()
   }
 })
 
 test("sign-in preserves internal review links but not external or malformed destinations", () => {
-  const from = "/templates?recipe=founder-outreach"
+  const from = "/templates?recipe=msa-workshop-outreach"
   expect(loginReturnPath({ from })).toBe(from)
   for (const value of ["https://example.com", "//example.com", "/\\example.com", "/\t/example.com", "/a/..//example.com", { pathname: from }]) {
     expect(loginReturnPath({ from: value })).toBe("/overview")

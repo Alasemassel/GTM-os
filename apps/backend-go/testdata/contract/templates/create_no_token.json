@@ -3,7 +3,7 @@
     "body": null,
     "headers": {},
     "method": "POST",
-    "path": "/api/templates/saas-ctos/create"
+    "path": "/api/templates/msa-workshops/create"
   },
   "response": {
     "body": {

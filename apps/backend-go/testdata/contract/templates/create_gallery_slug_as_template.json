@@ -2,11 +2,11 @@
   "request": {
     "body": null,
     "headers": {
-      "Authorization": "<redacted>",
-      "X-Workspace-Id": "<redacted>"
+      "Authorization": "\u003credacted\u003e",
+      "X-Workspace-Id": "\u003credacted\u003e"
     },
     "method": "POST",
-    "path": "/api/templates/founder-outreach/create"
+    "path": "/api/templates/msa-workshop-outreach/create"
   },
   "response": {
     "body": {

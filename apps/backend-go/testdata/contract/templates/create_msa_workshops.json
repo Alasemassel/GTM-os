@@ -1,0 +1,24 @@
+{
+  "request": {
+    "body": null,
+    "headers": {
+      "Authorization": "\u003credacted\u003e",
+      "X-Workspace-Id": "\u003credacted\u003e"
+    },
+    "method": "POST",
+    "path": "/api/templates/msa-workshops/create"
+  },
+  "response": {
+    "body": {
+      "columns_count": 12,
+      "enrichment_columns_count": 3,
+      "id": "73edd495-b3fc-46b1-a0f1-6dee3cc559e9",
+      "name": "MSA campus workshops",
+      "template": "msa-workshops"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}

@@ -2,7 +2,7 @@ import { useConfirm } from "@/components/dialog-provider"
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "react-router-dom"
-import { Globe, Loader2 } from "lucide-react"
+import { Loader2, Trash2 } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { useAuth } from "@/lib/auth-context"
 import { getActiveWorkspace } from "@/lib/auth"
@@ -105,14 +105,13 @@ export function useGlobalDemo(): GlobalDemo {
 }
 
 export function GlobalDemoAction({ demo }: { demo: GlobalDemo }) {
-  const { inside, busy, openDemo, updateProfiles, removeDemo } = demo
+  const { inside, busy, updateProfiles, removeDemo } = demo
   return <>
     {inside && <Button variant="outline" disabled={busy} onClick={() => void updateProfiles()}>Update demo profiles</Button>}
     {inside && <Link to="/outreach" className={buttonVariants({ variant: "outline" })}>Review outreach</Link>}
-    <Button variant="outline" onClick={() => void (inside ? removeDemo() : openDemo("companies"))} disabled={busy}
-      title={inside ? "Delete the Global 100 demo workspace and its edits" : "Separate demo workspace with 100 companies by revenue · Fortune Global 500, 2026"}>
-      {busy ? <Loader2 className="animate-spin" /> : <Globe />}
-      {inside ? "Remove demo workspace" : demo.installed ? "Open Global 100 demo" : "Install Global 100 demo"}
+    <Button variant="outline" onClick={() => void removeDemo()} disabled={busy} title="Delete the Global 100 demo workspace and its edits">
+      {busy ? <Loader2 className="animate-spin" /> : <Trash2 />}
+      Remove demo workspace
     </Button>
   </>
 }

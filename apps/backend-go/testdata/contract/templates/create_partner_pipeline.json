@@ -1,0 +1,24 @@
+{
+  "request": {
+    "body": null,
+    "headers": {
+      "Authorization": "\u003credacted\u003e",
+      "X-Workspace-Id": "\u003credacted\u003e"
+    },
+    "method": "POST",
+    "path": "/api/templates/partner-pipeline/create"
+  },
+  "response": {
+    "body": {
+      "columns_count": 10,
+      "enrichment_columns_count": 2,
+      "id": "dc2dc912-4d6c-474f-aff1-b1c7cf5d18ef",
+      "name": "Partner pipeline follow-up",
+      "template": "partner-pipeline"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}

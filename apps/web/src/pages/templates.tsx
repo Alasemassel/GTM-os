@@ -12,15 +12,14 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { SectionDisclosure } from "@/components/section-disclosure"
 import { ErrorState, Loading } from "@/components/states"
 import { useAuth } from "@/lib/auth-context"
-import { copyText } from "@/lib/insecure-context"
 import { fetchRecipeDetail, fetchRecipeGallery, instantiateRecipe, type RecipeColumn } from "@/lib/recipe-gallery"
-import { publicPlaybookUrl, recipeReviewPath, requestedRecipe } from "@/lib/recipe-links"
+import { recipeReviewPath, requestedRecipe } from "@/lib/recipe-links"
 import { recordAPI } from "@/lib/records"
 import { workbookKeys } from "@/lib/workbook-hooks"
 import { toast } from "@/lib/notify"
 import {
   Banknote, Briefcase, Building2, Combine, Cpu, Crown,
-  LayoutTemplate, Link2, Loader2, Map, NotebookPen, Paintbrush, PenLine, Radar,
+  LayoutTemplate, Loader2, Map, NotebookPen, Paintbrush, PenLine, Radar,
   RefreshCw, Rocket, Search, ShieldCheck, ShoppingBag, Star,
   Swords, UploadCloud, Webhook, type LucideIcon,
 } from "lucide-react"
@@ -62,25 +61,6 @@ const TYPE_LABELS: Record<string, string> = {
   research: "research",
   formula: "formula",
   output: "push",
-}
-
-function CopyPlaybook({ slug }: { slug: string }) {
-  const [manual, setManual] = useState(false)
-  const url = publicPlaybookUrl(slug)
-  if (!url) return null
-  return <>
-    <Button variant="ghost" className="min-h-10" onClick={async () => {
-      const copied = await copyText(url)
-      setManual(!copied)
-      if (copied) toast.success("Link copied")
-    }}>
-      <Link2 aria-hidden="true" /> Copy public link
-    </Button>
-    {manual && <label className="grid min-w-0 basis-full gap-1 text-sm">
-      <span role="status">Clipboard unavailable. Copy manually:</span>
-      <Input type="url" readOnly autoFocus value={url} onFocus={event => event.currentTarget.select()} />
-    </label>}
-  </>
 }
 
 function Workflow({ columns }: { columns: RecipeColumn[] }) {
@@ -264,7 +244,6 @@ export default function TemplatesPage() {
                     onClick={event => { reviewTrigger.current = event.currentTarget }}>
                     Review workflow
                   </Link>
-                  <CopyPlaybook slug={r.slug} />
                 </div>
               </SectionDisclosure>
             )
@@ -291,7 +270,6 @@ export default function TemplatesPage() {
                 : "This template link is invalid. Choose a template from the gallery instead."}</p>
             ) : <>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
-                <CopyPlaybook key={selected.slug} slug={selected.slug} />
                 <p className="text-xs text-muted-foreground">Recipe only</p>
               </div>
               {workflow.isPending ? <Loading label="Loading workflow…" /> : workflow.isError ? (
