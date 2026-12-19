@@ -51,6 +51,12 @@ interface SignalSource {
   maturity: "beta" | "supported"
 }
 
+/** Signal types that watches emit beyond the API's base taxonomy (watchsvc kinds). */
+const WATCH_SIGNAL_TYPES: Record<string, string> = {
+  hiring_surge: "Hiring Surge", company_funded: "Company Funded", executive_hired: "Executive Hired",
+  new_tech_adopted: "New Tech Adopted", job_change: "Job Change", news: "News Mention",
+}
+
 export default function SignalsPage() {
   const { activeWorkspaceId, user } = useAuth()
   const { canEdit } = useRole()
@@ -89,10 +95,12 @@ export default function SignalsPage() {
   }
   const signals = [...byId.values()]
   const counts = feed.data?.pages.at(-1)?.counts
-  const allTypes = feed.data?.pages[0].signal_types ?? defaultTypes
-  // Only offer the types this workspace has signals for (plus the one selected), not the whole taxonomy.
+  // Every type a signal can have: the API's taxonomy, the kinds watches emit, and anything already stored.
   const firstCounts = feed.data?.pages[0].counts
-  const types = Object.fromEntries(Object.entries(allTypes).filter(([value]) => value === filter || (firstCounts?.[value] ?? 0) > 0))
+  const types: Record<string, string> = { ...(feed.data?.pages[0].signal_types ?? defaultTypes), ...WATCH_SIGNAL_TYPES }
+  for (const key of Object.keys(firstCounts ?? {})) {
+    if (key !== "total" && key !== "unread" && !types[key]) types[key] = key.replaceAll("_", " ").replace(/^./, c => c.toUpperCase())
+  }
   const unread = signals.filter(item => !item.read).map(item => item.id)
   const sourcesQuery = useQuery({
     queryKey: ["signals", activeWorkspaceId, "sources"],

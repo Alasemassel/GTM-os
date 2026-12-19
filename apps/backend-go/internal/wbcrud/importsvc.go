@@ -193,6 +193,10 @@ func (im Importer) Import(ctx context.Context, tx pgx.Tx, ws string, w Workbook,
 	if err != nil {
 		return nil, nil, err
 	}
+	// Keep the stored count in step: lists and the Overview read workbooks.total_rows, not a live count.
+	if err := q.SetWorkbookTotalRows(ctx, gen.SetWorkbookTotalRowsParams{TotalRows: int32(total), WorkbookID: w.ID, WorkspaceID: ws}); err != nil {
+		return nil, nil, err
+	}
 
 	created := make([]any, 0, len(prep.Added))
 	for _, c := range prep.Added {
