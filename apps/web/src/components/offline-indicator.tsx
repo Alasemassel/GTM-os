@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { CloudOff } from "lucide-react"
 import { readLastRefreshed, recheckConnectivity, useConnectivity } from "@/lib/offline"
 import { refreshedLabel } from "@/lib/offline/query-persistence"
+import { Button } from "@/components/ui/button"
 
 function OfflineLine({ unreachable }: { unreachable: boolean }) {
   const client = useQueryClient()
@@ -23,7 +24,7 @@ function OfflineLine({ unreachable }: { unreachable: boolean }) {
           ? `Showing data last refreshed ${refreshedLabel(refreshed, Date.now())}.`
           : "Nothing has been loaded on this device yet."}
       </p>
-      {unreachable && <button type="button" onClick={() => void recheckConnectivity()}>Try again</button>}
+      {unreachable && <Button type="button" variant="link" className="h-auto" onClick={() => void recheckConnectivity()}>Try again</Button>}
     </div>
   )
 }

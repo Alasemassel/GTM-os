@@ -565,7 +565,7 @@ export default function RecordsPage({ kind }: { kind: RecordKind }) {
           {access.isError ? (
             <>
               Could not check editing access.{" "}
-              <button onClick={() => void access.refetch()}>Try again</button>
+              <Button variant="link" className="h-auto p-0 align-baseline" onClick={() => void access.refetch()}>Try again</Button>
             </>
           ) : publicDemo ? (
             "Read-only snapshot. Open a company to review sources and draft outreach."
