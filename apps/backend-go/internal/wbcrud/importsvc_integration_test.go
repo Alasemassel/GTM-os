@@ -162,6 +162,9 @@ func TestImportCreatesColumnsAndRows(t *testing.T) {
 		rows[1] != `1|{"company": "Beta", "custom_field": "y"}` {
 		t.Errorf("rows: %q", rows)
 	}
+	if n := e.one(wsA, `SELECT total_rows::text FROM workbooks WHERE id=$1`, wb); n != "2" {
+		t.Errorf("stored total_rows = %s, want 2 (lists and the Overview read it)", n)
+	}
 	cols := e.one(wsA, `SELECT columns_config::text FROM workbooks WHERE id=$1`, wb)
 	if !strings.Contains(cols, `{"id":"custom_field","name":"Custom Field","type":"lead_field","lead_field":"custom_field","width":200}`) ||
 		!strings.Contains(cols, `"id":"website","name":"Website"`) {
