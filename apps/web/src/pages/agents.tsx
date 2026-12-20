@@ -184,7 +184,7 @@ function ResearchPlaybooksPanel({ open }: { open: boolean }) {
       <Card><CardContent className="p-3">
         <div className="mb-2 flex items-center gap-2">
           <div className="flex flex-1 gap-2 overflow-x-auto">
-            {runRows.map(run => <button key={run.id} onClick={() => setSelectedRunId(run.id)} className={cn("shrink-0 rounded-md border px-2 py-1 text-xs", selectedRunId === run.id && "border-primary bg-primary/5")}><span className="font-medium">{run.status}</span> · {run.succeeded}/{run.attempted}</button>)}
+            {runRows.map(run => <Button key={run.id} type="button" variant="outline" size="xs" onClick={() => setSelectedRunId(run.id)} className={cn("h-auto shrink-0 rounded-md border-border px-2 py-1 text-xs font-normal", selectedRunId === run.id && "border-primary bg-primary/5")}><span className="font-medium">{run.status}</span> · {run.succeeded}/{run.attempted}</Button>)}
             {runs.hasNextPage && <Button size="sm" variant="ghost" className="h-7 shrink-0 text-xs" disabled={runs.isFetchingNextPage} onClick={() => runs.fetchNextPage()}>{runs.isFetchingNextPage && <Loader2 className="mr-1 size-3 animate-spin" />}Older runs</Button>}
           </div>
           {selectedRun && ["pending", "running"].includes(selectedRun.status) && <Button size="sm" variant="outline" className="h-7 shrink-0 text-xs" disabled={cancelRun.isPending} onClick={cancelSelectedRun}>{cancelRun.isPending ? <Loader2 className="mr-1 size-3 animate-spin" /> : <StopCircle className="mr-1 size-3" />}Cancel</Button>}

@@ -523,13 +523,14 @@ export default function AudiencesPage() {
                   {activationAccess.isError && (
                     <div role="alert" className="text-xs text-destructive">
                       Activation permissions could not be checked.{" "}
-                      <button
+                      <Button
                         type="button"
-                        className="underline"
+                        variant="link"
+                        className="h-auto p-0 align-baseline text-inherit [font-size:inherit] font-normal underline"
                         onClick={() => void activationAccess.refetch()}
                       >
                         Try permissions again
-                      </button>
+                      </Button>
                     </div>
                   )}
                   {!activationAccess.isPending &&

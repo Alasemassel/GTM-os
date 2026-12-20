@@ -99,7 +99,7 @@ export default function OverviewPage() {
       {access.isError && (
         <div className="overview-notice" role="alert">
           Could not check editing access.{" "}
-          <button onClick={() => void access.refetch()}>Try again</button>
+          <Button variant="link" className="h-auto p-0 align-baseline text-inherit [font-size:inherit] font-normal underline ml-2" onClick={() => void access.refetch()}>Try again</Button>
         </div>
       )}
       {!data && query.isError ? (
@@ -127,7 +127,7 @@ export default function OverviewPage() {
           {query.isError && (
             <div className="overview-notice" role="alert">
               The latest update failed. Showing the last successful summary.{" "}
-              <button onClick={() => void query.refetch()}>Try again</button>
+              <Button variant="link" className="h-auto p-0 align-baseline text-inherit [font-size:inherit] font-normal underline ml-2" onClick={() => void query.refetch()}>Try again</Button>
             </div>
           )}
           <div className="overview-metrics">
