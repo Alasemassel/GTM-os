@@ -1,8 +1,8 @@
 # OpenGTM documentation
 
 User-facing documentation lives on the docs site, **https://opengtm.palash.dev**,
-whose source is `apps/docs/` (Astro + Starlight, with the REST API reference
-generated from the FastAPI OpenAPI schema).
+whose source is `apps/docs/` (Astro + Starlight). The backend is Go
+(`apps/backend-go/`); see [`architecture.md`](architecture.md).
 
 This directory holds the engineering material that backs it.
 
