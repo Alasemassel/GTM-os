@@ -349,6 +349,25 @@ services:
     networks:
       - lead_net
 
+  # ── Claude Code runner for in-app chat (opt-in: --profile claude) ──
+  # Runs chat turns with the Claude Agent SDK when a workspace's AI mode is "Claude Code". Internal only:
+  # the API calls it with RUNNER_TOKEN; it reaches GTM OS data only through the mcp service with a short-lived,
+  # workspace-scoped token the API mints per turn. Without ANTHROPIC_API_KEY it refuses turns (503).
+  claude-runner:
+    profiles: ["claude"]
+    build:
+      context: ./apps/claude-runner
+    image: opengtm-claude-runner:local
+    environment:
+      RUNNER_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      RUNNER_MAX_CONCURRENT: ${RUNNER_MAX_CONCURRENT:-2}
+      RUNNER_TURN_TIMEOUT_SECONDS: ${RUNNER_TURN_TIMEOUT_SECONDS:-180}
+      RUNNER_MAX_TURN_USD: ${RUNNER_MAX_TURN_USD:-1}
+    restart: unless-stopped
+    networks:
+      - lead_net
+
   # ── Go MCP server, SSE transport (opt-in: --profile mcp) ──
   # Internal only (no host port); clients on lead_net reach http://mcp:3100. stdio use is `opengtm-mcp`
   # run directly. Other containers can only reach it on a non-loopback address, which the binary refuses to

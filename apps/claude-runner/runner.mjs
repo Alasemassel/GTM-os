@@ -1,0 +1,85 @@
+// Pure parts of the Claude Code runner: what may run, and how SDK messages become stream events.
+// Kept apart from server.mjs so they can be tested without an API key.
+
+/** Models the workspace may pick (roadmap A11). Others are refused. */
+export const MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-4-5", "claude-fable-5-1"]
+export const EFFORTS = ["low", "medium", "high", "xhigh", "max"]
+/** Haiku 4.5 has no effort setting. */
+export const supportsEffort = model => model !== "claude-haiku-4-5"
+
+/** OpenGTM tools that reach people or remove data: a person does these in GTM OS, never the chat agent. */
+const GATED = /^mcp__opengtm__(send_email|enroll_leads|create_automation|delete_.*)$/
+/** Built-in Claude Code tools the agent gets: research only, no shell, no files. */
+export const BUILTIN_TOOLS = ["WebSearch", "WebFetch"]
+
+/** canUseTool decision: OpenGTM tools (minus gated ones) and web research only. */
+export function decide(toolName) {
+  if (GATED.test(toolName)) {
+    return { behavior: "deny", message: "This action needs a person: approve it in GTM OS (sends, enrolments, automations and deletes are never done by the chat agent)." }
+  }
+  if (toolName.startsWith("mcp__opengtm__") || BUILTIN_TOOLS.includes(toolName)) return { behavior: "allow" }
+  return { behavior: "deny", message: `Tool ${toolName} is not available in GTM OS chat.` }
+}
+
+/** Validates a /turn body; returns [value, error]. */
+export function parseTurn(body) {
+  if (!body || typeof body !== "object") return [null, "body must be a JSON object"]
+  const { messages, model, effort, mcp, system } = body
+  if (!Array.isArray(messages) || !messages.length || messages.length > 200) return [null, "messages must hold 1 to 200 items"]
+  for (const m of messages) {
+    if (!m || (m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string") return [null, "each message needs role user|assistant and string content"]
+  }
+  if (messages.at(-1).role !== "user") return [null, "the last message must be from the user"]
+  if (!MODELS.includes(model)) return [null, `model must be one of ${MODELS.join(", ")}`]
+  if (effort != null && !EFFORTS.includes(effort)) return [null, `effort must be one of ${EFFORTS.join(", ")}`]
+  if (!mcp || typeof mcp.url !== "string" || typeof mcp.token !== "string" || !mcp.token) return [null, "mcp.url and mcp.token are required"]
+  return [{ messages, model, effort: supportsEffort(model) ? effort ?? undefined : undefined, mcp, system: typeof system === "string" ? system : "" }, null]
+}
+
+/** The conversation so far as one prompt: the SDK gets the earlier turns as context, then the new question. */
+export function promptFrom(messages) {
+  const earlier = messages.slice(0, -1).slice(-20)
+  const last = messages.at(-1).content
+  if (!earlier.length) return last
+  const transcript = earlier.map(m => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`).join("\n\n")
+  return `Earlier in this conversation:\n\n${transcript}\n\nNow the user says:\n\n${last}`
+}
+
+/** Maps one SDK message to zero or more stream events for GTM OS. */
+export function eventsFor(msg) {
+  if (msg?.type === "assistant") {
+    const out = []
+    for (const block of msg.message?.content ?? []) {
+      if (block.type === "text" && block.text) out.push({ type: "text", text: block.text })
+      else if (block.type === "tool_use") out.push({ type: "tool", name: block.name, input: block.input ?? {} })
+    }
+    return out
+  }
+  if (msg?.type === "result") {
+    const u = msg.usage ?? {}
+    return [{
+      type: "result",
+      is_error: !!msg.is_error,
+      error: msg.is_error ? (msg.errors?.[0] ?? msg.subtype ?? "error") : "",
+      num_turns: msg.num_turns ?? 0,
+      cost_usd: Number.isFinite(msg.total_cost_usd) ? msg.total_cost_usd : 0,
+      usage: {
+        input_tokens: u.input_tokens ?? 0,
+        output_tokens: u.output_tokens ?? 0,
+        cache_read_input_tokens: u.cache_read_input_tokens ?? 0,
+        cache_creation_input_tokens: u.cache_creation_input_tokens ?? 0,
+      },
+    }]
+  }
+  return []
+}
+
+/** The system prompt: Wasat rules, then the workspace's own instructions. */
+export function systemPrompt(extra) {
+  return [
+    "You are the GTM OS assistant for Wasat, a pre-launch US halal robo-advisor. You work inside the GTM OS workspace through the opengtm tools and may research public web pages.",
+    "Rules: Wasat is pre-launch and not SEC-registered. Describe what Wasat is designed to do; never promise returns or performance, never say guaranteed halal. Work with organizations (MSAs, mosques, associations, employers, events); never look up or store a private person's email or phone. You never send, enroll, delete or create automations: draft and let a person act in GTM OS.",
+    "Cite the GTM OS record or the web page behind every fact. Be concise.",
+    extra || "",
+  ].filter(Boolean).join("\n\n")
+}
