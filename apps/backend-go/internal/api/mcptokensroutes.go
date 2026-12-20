@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -319,19 +320,12 @@ func (m mcpRoutes) create(w http.ResponseWriter, r *http.Request) {
 		expires = pgtype.Timestamptz{Time: time.Now().UTC().Add(time.Duration(ttl) * 24 * time.Hour), Valid: true}
 	}
 
-	plain, prefix, err := newMCPToken()
-	if err != nil {
-		m.fail(w, "mint")
-		return
-	}
-	capsJSON, _ := json.Marshal(caps)
-	var row gen.McpToken
-	err = c.Tx(ctx, func(tx pgx.Tx) error {
-		var e error
-		row, e = gen.New(tx).InsertMCPToken(ctx, gen.InsertMCPTokenParams{
-			TokenHash: hashMCPToken(plain), Prefix: prefix, Name: body.name, UserID: c.User.ID,
-			WorkspaceID: c.WorkspaceID, Capabilities: capsJSON, ExpiresAt: expires, CreatedBy: c.User.ID,
-		})
+	var (
+		row   gen.McpToken
+		plain string
+	)
+	err = c.Tx(ctx, func(tx pgx.Tx) (e error) {
+		row, plain, e = mintMCPToken(ctx, tx, c.WorkspaceID, c.User.ID, body.name, caps, expires)
 		return e
 	})
 	if err != nil {
@@ -339,6 +333,24 @@ func (m mcpRoutes) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, mcpTokenCreated{mcpTokenOut: toMCPOut(row), Token: plain})
+}
+
+// mintMCPToken stores a new token for (ws, uid) in tx (a tenancy.InWorkspace transaction) and returns its row
+// and the plaintext, which is never stored. caps must already be validated; expires may be invalid (no expiry).
+func mintMCPToken(ctx context.Context, tx pgx.Tx, ws string, uid int32, name string, caps []string, expires pgtype.Timestamptz) (gen.McpToken, string, error) {
+	plain, prefix, err := newMCPToken()
+	if err != nil {
+		return gen.McpToken{}, "", fmt.Errorf("mint mcp token: %w", err)
+	}
+	capsJSON, _ := json.Marshal(caps)
+	row, err := gen.New(tx).InsertMCPToken(ctx, gen.InsertMCPTokenParams{
+		TokenHash: hashMCPToken(plain), Prefix: prefix, Name: name, UserID: uid,
+		WorkspaceID: ws, Capabilities: capsJSON, ExpiresAt: expires, CreatedBy: uid,
+	})
+	if err != nil {
+		return gen.McpToken{}, "", fmt.Errorf("insert mcp token: %w", err)
+	}
+	return row, plain, nil
 }
 
 func (m mcpRoutes) list(w http.ResponseWriter, r *http.Request) {

@@ -31,6 +31,7 @@ import {
 import { Gate } from "@/components/gate"
 import { useLeaveConfirmation } from "@/features/navigation/leave-guard-provider"
 import { ProviderSettingsPanel } from "@/features/settings/provider-settings"
+import { AiModeCard } from "@/features/settings/ai-mode"
 import { PushSettings, usePushState } from "@/features/settings/push-settings"
 
 const SECTION_LABELS = {
@@ -87,6 +88,7 @@ export default function SettingsPage() {
         </TabsContent>}
 
         <TabsContent value="providers" className="mt-4 space-y-3">
+          <AiModeCard />
           <ProviderSettingsPanel />
         </TabsContent>
 

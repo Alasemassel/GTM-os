@@ -17,7 +17,10 @@ import {
   CHAT_DRAFT_EVENT,
   COLLECTION_CLARIFICATION_EVENT,
   streamChat,
+  streamClaudeTurn,
+  ClaudeTurnError,
   type ChatMessage,
+  type ChatStreamEvent,
   type ToolCall,
   type ApprovedToolCall,
 } from "@/lib/api"
@@ -28,6 +31,8 @@ import { AutopilotPlanCard, type AutopilotPlan } from "@/components/autopilot-pl
 import { toast } from "@/lib/notify"
 import { ChatHome, ChatSky } from "@/components/chat-home/chat-home"
 import { Composer, type ComposerHandle } from "@/components/chat-home/composer"
+import { useAiMode } from "@/features/settings/ai-mode"
+import { formatUsageLine, type ClaudeUsage, type Effort } from "@/lib/ai-usage"
 
 
 
@@ -299,6 +304,14 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
   // History of the turn that paused for confirmation, replayed on approve/deny.
   const [pausedHistory, setPausedHistory] = useState<Array<{ role: string; content: string }>>([])
 
+  // Claude Code mode: per-chat model/effort override, last turn's usage, refusal message.
+  const { data: aiMode } = useAiMode()
+  const claudeMode = aiMode?.mode === "claude_code"
+  const [claudeModel, setClaudeModel] = useState<string | null>(null)
+  const [claudeEffort, setClaudeEffort] = useState<Effort | null>(null)
+  const [lastUsage, setLastUsage] = useState<ClaudeUsage | null>(null)
+  const [claudeError, setClaudeError] = useState<string | null>(null)
+
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<ComposerHandle>(null)
   const editRef = useRef<HTMLTextAreaElement>(null)
@@ -392,7 +405,8 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
     let partialContent = ""  // mirror of streamingContent for the abort path
 
     try {
-      await streamChat(history, currentConvId, (event) => {
+      setClaudeError(null)
+      const onEvent = (event: ChatStreamEvent) => {
         if (ac.signal.aborted) return
         if (event.conversation_id && !currentConvId) {
           currentConvId = event.conversation_id
@@ -429,7 +443,19 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
         }
         if (event.warning) toast.warning(event.warning)
         if (event.error) toast.error(event.error)
-      }, { ...opts, signal: ac.signal })
+        if (event.usage) setLastUsage(event.usage)
+      }
+      if (claudeMode && aiMode) {
+        setLastUsage(null)
+        await streamClaudeTurn({
+          message: history[history.length - 1]?.content ?? "",
+          conversation_id: currentConvId,
+          model: claudeModel ?? aiMode.model,
+          effort: claudeEffort ?? aiMode.effort,
+        }, onEvent, ac.signal)
+      } else {
+        await streamChat(history, currentConvId, onEvent, { ...opts, signal: ac.signal })
+      }
 
       if (currentConvId) {
         await queryClient.invalidateQueries({ queryKey: queryKeys.conversations.detail(currentConvId) })
@@ -439,6 +465,8 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
       if (err instanceof DOMException && err.name === "AbortError") {
         aborted = true
         toast("Stopped")
+      } else if (err instanceof ClaudeTurnError) {
+        setClaudeError(err.message)
       } else {
         toast.error(err instanceof Error ? err.message : "Chat failed")
       }
@@ -475,7 +503,7 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
         setOptimisticMessages([])
       }
     }
-  }, [activeConvId, onConversationCreated])
+  }, [activeConvId, onConversationCreated, claudeMode, aiMode, claudeModel, claudeEffort])
 
   // ── Send ──
 
@@ -580,7 +608,8 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
   })()
 
   const isHome = !activeConvId && displayMessages.length === 0
-  const composer = (
+  const composer = (<>
+    {claudeError && <p role="alert" className="mb-2 w-full max-w-3xl rounded-md border border-destructive/30 px-3 py-2 text-xs text-destructive">{claudeError}</p>}
     <Composer
       ref={inputRef}
       value={input}
@@ -592,8 +621,15 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
       onStop={handleStop}
       isLoading={isLoading}
       variant={isHome && !compact ? "hero" : "dock"}
+      claude={claudeMode && aiMode ? {
+        models: aiMode.models,
+        model: claudeModel ?? aiMode.model,
+        effort: claudeEffort ?? aiMode.effort,
+        onModel: setClaudeModel,
+        onEffort: setClaudeEffort,
+      } : undefined}
     />
-  )
+  </>)
 
   if (isHome && compact) {
     return <div className="flex h-full min-h-0 flex-col justify-end p-3">
@@ -787,6 +823,10 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
               )
             })}
           </div>
+
+          {lastUsage && !isLoading && (
+            <p className="mt-1 pl-10 text-xs text-muted-foreground/70">{formatUsageLine(lastUsage, aiMode?.models)}</p>
+          )}
 
           {/* ── Streaming Response ── */}
           {(streamingContent || streamingTool || reasoningSteps.length > 0 || (isLoading && !streamingContent && !streamingTool)) && (
