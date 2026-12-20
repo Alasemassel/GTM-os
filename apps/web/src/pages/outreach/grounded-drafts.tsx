@@ -24,11 +24,12 @@ export function GroundedDraftList({ onOpen }: { onOpen: (id: string) => void }) 
       <h2 id="grounded-drafts-heading" className="text-sm font-medium">Drafts <span className="ml-1 text-muted-foreground">{rows.length}</span></h2>
       <div className="divide-y divide-border">
         {rows.map((draft) => (
-          <button
+          <Button
             key={draft.id}
             type="button"
+            variant="ghost"
             onClick={() => onOpen(draft.id)}
-            className="flex w-full cursor-pointer items-center gap-3 px-2 py-3 text-left transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-auto shrink justify-start whitespace-normal font-normal text-inherit hover:text-inherit select-auto rounded-none flex w-full cursor-pointer items-center gap-3 px-2 py-3 text-left transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <FileText aria-hidden="true" className="size-4" />
@@ -42,7 +43,7 @@ export function GroundedDraftList({ onOpen }: { onOpen: (id: string) => void }) 
               </span>
             </span>
             <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-          </button>
+          </Button>
         ))}
       </div>
     </section>
