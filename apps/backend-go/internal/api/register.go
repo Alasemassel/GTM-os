@@ -189,4 +189,5 @@ func RegisterAll(r *httpx.Router, d Deps) {
 	RegisterLLMRoutes(r, d)        // plan 15 WP-LLMROUTES: behind GO_LLM_ROUTES_ENABLED
 	RegisterScrapeRoutes(r, d)     // plan 15 WP-ROUTES-B: behind GO_SCRAPE_ROUTES_ENABLED
 	RegisterWasatAgents(r, d)      // wasat-agents (Issue Radar) proxy: behind WASAT_AGENTS_URL
+	RegisterClaudeCode(r, d)       // AI mode settings + Claude Code chat turn (runner: CLAUDE_RUNNER_URL)
 }

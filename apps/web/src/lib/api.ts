@@ -1,4 +1,5 @@
 import { validateDestinationCatalog } from "@/features/activation/destination-catalog"
+import { claudeTurnError, type AiModel, type ClaudeUsage, type Effort } from "@/lib/ai-usage"
 import { validateAnalytics } from "./analytics-contract"
 import { validateDestinationList } from "@/features/activation/destination-client"
 import { getToken, getActiveWorkspace } from "./auth"
@@ -530,6 +531,62 @@ export async function enrichLead(
   }
 }
 
+// ── Claude Code AI mode ──────────────────────────────────────────
+
+export interface AiModeSettings {
+  mode: "provider" | "claude_code"
+  model: string
+  effort: Effort
+  monthly_budget_usd: number
+  runner_configured: boolean
+  month_cost_usd: number
+  models: AiModel[]
+}
+
+export async function fetchAiMode(): Promise<AiModeSettings> {
+  const res = await fetch(`${API_BASE}/api/settings/ai-mode`)
+  if (!res.ok) throw new Error(`AI mode request failed (${res.status})`)
+  return res.json()
+}
+
+export async function updateAiMode(body: Partial<Pick<AiModeSettings, "mode" | "model" | "effort" | "monthly_budget_usd">>): Promise<AiModeSettings> {
+  const res = await fetch(`${API_BASE}/api/settings/ai-mode`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Could not save AI mode (${res.status})`)
+  }
+  return res.json()
+}
+
+/** Thrown by streamClaudeTurn for a refusal before streaming (409/402/503/...). */
+export class ClaudeTurnError extends Error {
+  status: number
+  constructor(status: number, message: string) { super(message); this.status = status }
+}
+
+export async function streamClaudeTurn(
+  body: { message: string; conversation_id?: string | null; model?: string; effort?: string },
+  onEvent: (event: ChatStreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" }
+  const token = getToken()
+  if (token) headers["Authorization"] = `Bearer ${token}`
+  const ws = getActiveWorkspace()
+  if (ws) headers["X-Workspace-Id"] = ws
+  const res = await fetch(`${API_BASE}/api/claude/turn`, {
+    method: "POST", headers, signal,
+    body: JSON.stringify({ ...body, conversation_id: body.conversation_id || undefined }),
+  })
+  if (!res.ok || !res.body) {
+    const err = await res.json().catch(() => ({}))
+    throw new ClaudeTurnError(res.status, claudeTurnError(res.status, err.detail))
+  }
+  await readChatStream(res.body, onEvent)
+}
+
 export async function downloadLeadsCSV(params: Record<string, string> = {}) {
   const qs = new URLSearchParams(params).toString()
   const res = await fetch(`${API_BASE}/api/export/csv?${qs}`)
@@ -703,6 +760,7 @@ export interface ChatStreamEvent {
   awaiting_confirmation?: boolean
   warning?: string
   error?: string
+  usage?: ClaudeUsage
 }
 
 export interface StreamChatOpts {
@@ -739,8 +797,11 @@ export async function streamChat(
     }),
   })
   if (!res.ok || !res.body) throw new Error(`Chat failed: ${res.status}`)
+  await readChatStream(res.body, onEvent)
+}
 
-  const reader = res.body.getReader()
+async function readChatStream(body: ReadableStream<Uint8Array>, onEvent: (event: ChatStreamEvent) => void): Promise<void> {
+  const reader = body.getReader()
   const decoder = new TextDecoder()
   let buffer = ""
 

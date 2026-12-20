@@ -9,6 +9,28 @@ import (
 	"context"
 )
 
+const addWorkspaceSettingInt = `-- name: AddWorkspaceSettingInt :one
+INSERT INTO workspace_settings (workspace_id, key, value)
+VALUES ($1::text, $2::text, $3::bigint::text)
+ON CONFLICT (workspace_id, key) DO UPDATE
+SET value = (COALESCE(NULLIF(workspace_settings.value, ''), '0')::bigint + $3::bigint)::text
+RETURNING value
+`
+
+type AddWorkspaceSettingIntParams struct {
+	WorkspaceID string
+	Key         string
+	Delta       int64
+}
+
+// Atomically adds delta to an integer-valued setting (missing or empty counts as 0) and returns the new total.
+func (q *Queries) AddWorkspaceSettingInt(ctx context.Context, arg AddWorkspaceSettingIntParams) (string, error) {
+	row := q.db.QueryRow(ctx, addWorkspaceSettingInt, arg.WorkspaceID, arg.Key, arg.Delta)
+	var value string
+	err := row.Scan(&value)
+	return value, err
+}
+
 const getWorkspaceSetting = `-- name: GetWorkspaceSetting :one
 
 SELECT value FROM workspace_settings

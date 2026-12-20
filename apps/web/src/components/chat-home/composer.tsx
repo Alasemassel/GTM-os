@@ -6,6 +6,9 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, u
 import { useNavigate } from "react-router-dom"
 import { ArrowUp, CornerDownLeft, Slash, Square } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
+import { NativeSelect } from "@/components/ui/native-select"
+import { EFFORTS, showsEffort, type AiModel, type Effort } from "@/lib/ai-usage"
 import { matchCommands, placeholderRange, type ChatAction, type SlashCommand } from "./commands"
 
 export interface ComposerHandle { focus: () => void; apply: (action: ChatAction) => void }
@@ -17,10 +20,12 @@ interface ComposerProps {
   onStop: () => void
   isLoading: boolean
   variant: "hero" | "dock"
+  /** Set in Claude Code mode: per-chat model and effort pickers. */
+  claude?: { models: AiModel[]; model: string; effort: Effort; onModel: (id: string) => void; onEffort: (e: Effort) => void }
 }
 
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
-  { value, onChange, onSend, onStop, isLoading, variant }, ref,
+  { value, onChange, onSend, onStop, isLoading, variant, claude }, ref,
 ) {
   const navigate = useNavigate()
   const textarea = useRef<HTMLTextAreaElement>(null)
@@ -138,6 +143,17 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             className="gtm-composer-tool inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium" aria-label="Commands">
             <Slash className="size-3.5" aria-hidden="true" /> Commands
           </button>
+          {claude && <>
+            <Badge variant="secondary" className="text-[11px]">Claude Code</Badge>
+            <NativeSelect size="sm" aria-label="Model" value={claude.model} disabled={isLoading}
+              onChange={e => claude.onModel(e.target.value)}>
+              {claude.models.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </NativeSelect>
+            {showsEffort(claude.model, claude.models) && <NativeSelect size="sm" aria-label="Effort" value={claude.effort} disabled={isLoading}
+              onChange={e => claude.onEffort(e.target.value as Effort)}>
+              {EFFORTS.map(e => <option key={e} value={e}>{e}</option>)}
+            </NativeSelect>}
+          </>}
           {isLoading ? (
             <button type="button" onClick={onStop} title="Stop generating" aria-label="Stop generating"
               className="flex size-9 items-center justify-center rounded-full bg-foreground text-background transition-transform hover:scale-105 active:scale-95 ml-auto">

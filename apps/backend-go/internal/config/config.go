@@ -377,6 +377,12 @@ type APIConfig struct {
 	WasatAgentsURL string
 	// WasatAgentsPublicURL is WASAT_AGENTS_PUBLIC_URL, where a browser opens Issue Radar's own screens.
 	WasatAgentsPublicURL string
+	// ClaudeRunnerURL is CLAUDE_RUNNER_URL, the internal claude-runner sidecar (e.g. http://claude-runner:8787).
+	// Empty turns Claude Code chat off. ClaudeRunnerToken is INTERNAL_SERVICE_TOKEN, sent as X-Runner-Token.
+	ClaudeRunnerURL   string
+	ClaudeRunnerToken Secret
+	// ClaudeMCPURL is CLAUDE_MCP_URL (default http://mcp:3100/sse): the MCP endpoint the runner connects to.
+	ClaudeMCPURL string
 }
 
 // parseHostList splits a comma list, trimming blanks.
@@ -449,6 +455,11 @@ func loadAPI(get func(string) string) (APIConfig, error) {
 	c.EgressAllowHosts = parseHostList(get("EGRESS_ALLOW_HOSTS"))
 	c.WasatAgentsURL = strings.TrimRight(get("WASAT_AGENTS_URL"), "/")
 	c.WasatAgentsPublicURL = strings.TrimRight(get("WASAT_AGENTS_PUBLIC_URL"), "/")
+	c.ClaudeRunnerURL = strings.TrimRight(get("CLAUDE_RUNNER_URL"), "/")
+	c.ClaudeRunnerToken = Secret(get("INTERNAL_SERVICE_TOKEN"))
+	if c.ClaudeMCPURL = get("CLAUDE_MCP_URL"); c.ClaudeMCPURL == "" {
+		c.ClaudeMCPURL = "http://mcp:3100/sse"
+	}
 	if c.Addr == "" {
 		c.Addr = ":8000"
 	}

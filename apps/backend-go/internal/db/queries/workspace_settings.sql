@@ -14,3 +14,11 @@ ON CONFLICT (workspace_id, key) DO UPDATE SET value = EXCLUDED.value;
 SELECT key FROM workspace_settings
 WHERE workspace_id = sqlc.arg(workspace_id)::text AND value <> ''
 ORDER BY key;
+
+-- name: AddWorkspaceSettingInt :one
+-- Atomically adds delta to an integer-valued setting (missing or empty counts as 0) and returns the new total.
+INSERT INTO workspace_settings (workspace_id, key, value)
+VALUES (sqlc.arg(workspace_id)::text, sqlc.arg(key)::text, sqlc.arg(delta)::bigint::text)
+ON CONFLICT (workspace_id, key) DO UPDATE
+SET value = (COALESCE(NULLIF(workspace_settings.value, ''), '0')::bigint + sqlc.arg(delta)::bigint)::text
+RETURNING value;
