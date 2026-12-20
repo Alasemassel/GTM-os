@@ -11,6 +11,8 @@ import {
   Layers, Shield,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { AnalyticsOverview } from "@/lib/api"
 import {
@@ -187,12 +189,12 @@ export default function AnalyticsPage() {
       <div className="px-4 py-5 space-y-4 max-w-6xl mx-auto">
 
         <PageHeader title="Analytics" />
-        {staleCount > 0 && <div className="overview-notice" role="alert">Refresh failed. Showing older data for {staleCount} {staleCount === 1 ? "section" : "sections"}. <button type="button" onClick={retryFailed}>Retry</button></div>}
+        {staleCount > 0 && <div className="overview-notice" role="alert">Refresh failed. Showing older data for {staleCount} {staleCount === 1 ? "section" : "sections"}. <Button type="button" variant="link" className="h-auto p-0 align-baseline text-inherit [font-size:inherit] font-normal underline ml-2" onClick={retryFailed}>Retry</Button></div>}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {hasCurrent && hasLegacy ? (
             <div role="group" aria-label="Analytics scope" className="flex items-center gap-1 pointer-coarse:*:min-h-11">
-              <button type="button" aria-pressed={scope === "current"} onClick={() => setChosenScope("current")} className={`rounded px-2 py-0.5 border ${scope === "current" ? "bg-muted text-foreground font-medium" : ""}`}>Workspace</button>
-              <button type="button" aria-pressed={scope === "legacy"} onClick={() => setChosenScope("legacy")} className={`rounded px-2 py-0.5 border ${scope === "legacy" ? "bg-muted text-foreground font-medium" : ""}`}>Legacy leads ({fmt(overview?.legacy?.leads ?? 0)})</button>
+              <Button type="button" variant="outline" size="xs" aria-pressed={scope === "current"} onClick={() => setChosenScope("current")} className={cn("h-auto rounded px-2 py-0.5 text-xs font-normal", scope === "current" && "bg-muted text-foreground font-medium")}>Workspace</Button>
+              <Button type="button" variant="outline" size="xs" aria-pressed={scope === "legacy"} onClick={() => setChosenScope("legacy")} className={cn("h-auto rounded px-2 py-0.5 text-xs font-normal", scope === "legacy" && "bg-muted text-foreground font-medium")}>Legacy leads ({fmt(overview?.legacy?.leads ?? 0)})</Button>
             </div>
           ) : <span>{scope === "legacy" && "Legacy leads"}</span>}<span>{lastLoaded === null ? "Not loaded yet" : `Updated ${relativeTime(new Date(lastLoaded).toISOString()).toLowerCase()}`}</span></div>
 

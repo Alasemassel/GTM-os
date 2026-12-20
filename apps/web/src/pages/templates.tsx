@@ -163,7 +163,7 @@ export default function TemplatesPage() {
   const accessNote = !canCreate && (
     <div role="status" className="text-sm text-muted-foreground">
       {access.isPending ? "Checking workbook permissions…" : access.isError ? <>
-        Could not check workbook permissions. <button className="underline" onClick={() => void access.refetch()}>Try again</button>
+        Could not check workbook permissions. <Button variant="link" className="h-auto p-0 align-baseline text-inherit [font-size:inherit] font-normal underline" onClick={() => void access.refetch()}>Try again</Button>
       </> : "View only · Request access from admin"}
     </div>
   )
@@ -209,7 +209,7 @@ export default function TemplatesPage() {
           <LayoutTemplate className="size-12 mx-auto text-muted-foreground/50 mb-4" />
           <h2 className="text-lg font-medium mb-1">{gallery.recipes.length ? "No templates match" : "No templates available"}</h2>
           {gallery.recipes.length > 0 && (
-            <button className="text-sm underline" onClick={() => { setCategory(null); setSearch("") }}>Clear filters</button>
+            <Button variant="link" className="h-auto p-0 text-sm font-normal text-inherit underline" onClick={() => { setCategory(null); setSearch("") }}>Clear filters</Button>
           )}
         </div>
       )}
