@@ -562,14 +562,13 @@ function EnrichmentProviderCard({ provider, onSaved }: { provider: EnrichmentPro
 interface IntegrationField {
   key: string; label: string; secret: boolean; placeholder: string
   set: boolean; value: string; masked: string
+  /** "workspace", "global" or "unset" (workspace view only). */
+  source?: string
 }
 interface Integration {
   id: string; name: string; icon: string; description: string
   connected: boolean; fields: IntegrationField[]
 }
-
-/** Saved per workspace, not globally: Slack/Discord destinations only post to a workspace's own webhook. */
-const WORKSPACE_SCOPED_INTEGRATIONS = new Set(["discord"])
 
 function IntegrationsTab() {
   const [integrations, setIntegrations] = useState<Integration[]>([])
@@ -580,17 +579,18 @@ function IntegrationsTab() {
 
   const load = () => {
     setFailed(false)
-    const list = (url: string) => fetch(url)
+    // Saved per workspace: deliveries and workbook pushes only use a workspace's own credential, so a
+    // global value (shown by the server as source "global") does not count as connected here.
+    fetch("/api/settings/workspace-integrations")
       .then(r => { if (!r.ok) throw new Error(); return r.json() })
       .then(d => {
         if (!Array.isArray(d?.integrations)) throw new Error()
         if (d.integrations.some((it: Integration) => !Array.isArray(it?.fields))) throw new Error()
-        return d.integrations as Integration[]
+        setIntegrations(d.integrations.map((it: Integration) => {
+          const fields = it.fields.map(f => f.secret && f.source !== "workspace" ? { ...f, set: false } : f)
+          return { ...it, fields, connected: fields.some(f => f.secret && f.set) }
+        }))
       })
-    // Workspace-scoped cards (a webhook only this workspace may post to) show the workspace's own value.
-    Promise.all([list("/api/settings/integrations"), list("/api/settings/workspace-integrations")])
-      .then(([global, workspace]) => setIntegrations(global.map(it =>
-        WORKSPACE_SCOPED_INTEGRATIONS.has(it.id) ? workspace.find(w => w.id === it.id) ?? it : it)))
       .catch(() => setFailed(true))
       .finally(() => setLoading(false))
   }
@@ -604,8 +604,7 @@ function IntegrationsTab() {
         const v = edits[f.key] ?? (f.secret ? "" : f.value)
         if (v !== undefined && v !== "") values[f.key] = v
       }
-      const scope = WORKSPACE_SCOPED_INTEGRATIONS.has(it.id) ? "workspace-integrations" : "integrations"
-      const res = await fetch(`/api/settings/${scope}/${it.id}`, {
+      const res = await fetch(`/api/settings/workspace-integrations/${it.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ values }),
