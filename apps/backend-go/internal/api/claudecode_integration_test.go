@@ -23,15 +23,20 @@ import (
 
 type claudeEnv struct {
 	mcpEnv
-	turns atomic.Int32
+	turns   atomic.Int32
+	started chan struct{} // with gate: one send per turn that reached the runner
 }
 
 // newClaudeEnv wires the Claude Code routes against a fake runner that checks the turn's MCP token in the DB.
-func newClaudeEnv(t *testing.T) *claudeEnv {
+// Each turn reserves $0.20.
+func newClaudeEnv(t *testing.T) *claudeEnv { return newClaudeEnvWith(t, 0.2, nil) }
+
+// newClaudeEnvWith: maxTurn is CLAUDE_MAX_TURN_USD; a non-nil gate blocks each runner turn until it is closed.
+func newClaudeEnvWith(t *testing.T, maxTurn float64, gate chan struct{}) *claudeEnv {
 	t.Helper()
 	pool := testpg.NewAppPool(t, 4)
 	st := identity.NewStore(pool)
-	e := &claudeEnv{mcpEnv: mcpEnv{pool: pool}}
+	e := &claudeEnv{mcpEnv: mcpEnv{pool: pool}, started: make(chan struct{}, 4)}
 	runner := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Runner-Token") != "runner-secret" {
 			http.Error(w, `{"error":"unauthorized"}`, 401)
@@ -55,6 +60,10 @@ func newClaudeEnv(t *testing.T) *claudeEnv {
 			return
 		}
 		e.turns.Add(1)
+		if gate != nil {
+			e.started <- struct{}{}
+			<-gate
+		}
 		last := body.Messages[len(body.Messages)-1].Content
 		_, _ = w.Write([]byte(`{"type":"text","text":"echo:` + last + `"}` + "\n" +
 			`{"type":"tool","name":"list_signals","input":{}}` + "\n" +
@@ -64,7 +73,7 @@ func newClaudeEnv(t *testing.T) *claudeEnv {
 	r := httpx.NewRouter()
 	r.Use(httpx.RequestID(), audit.Middleware(pool, nil))
 	RegisterClaudeCode(r, Deps{Pool: pool, Signer: testSigner, Identity: st, Config: config.APIConfig{
-		ClaudeRunnerURL: runner.URL, ClaudeRunnerToken: "runner-secret", ClaudeMCPURL: "http://mcp:3100/sse"}})
+		ClaudeRunnerURL: runner.URL, ClaudeRunnerToken: "runner-secret", ClaudeMCPURL: "http://mcp:3100/sse", ClaudeMaxTurnUSD: maxTurn}})
 	e.env = env{h: r.Handler(), st: st}
 	return e
 }
@@ -214,5 +223,46 @@ func TestClaudeTurnModeBudgetAndHappyPath(t *testing.T) {
 	}
 	if e.turns.Load() != 2 {
 		t.Fatalf("runner turns %d", e.turns.Load())
+	}
+}
+
+// TestClaudeTurnBudgetReservation: with a $1.50 budget and $1 reserved per turn, a second turn is refused while
+// the first is in flight, and settlement leaves the month at actual spend with no open reservation.
+func TestClaudeTurnBudgetReservation(t *testing.T) {
+	gate := make(chan struct{})
+	e := newClaudeEnvWith(t, 1, gate)
+	a := e.adminWS(t, "ws-claude-r", "claude_reserve_admin")
+	if code, _ := e.json(t, "PUT", "/api/settings/ai-mode", `{"mode":"claude_code","model":"claude-sonnet-5-5","monthly_budget_usd":1.5}`, a); code != 200 {
+		t.Fatal("put")
+	}
+	done := make(chan int)
+	go func() {
+		rec, _ := e.do("POST", "/api/claude/turn", "application/json", `{"message":"first"}`, a)
+		done <- rec.Code
+	}()
+	<-e.started
+	if code, m := e.json(t, "POST", "/api/claude/turn", `{"message":"second"}`, a); code != 402 || m["detail"] != "Monthly Claude budget reached" {
+		close(gate)
+		t.Fatalf("concurrent turn: %d %v want 402", code, m)
+	}
+	if _, m := e.json(t, "GET", "/api/settings/ai-mode", "", a); m["month_cost_usd"] != 0.0 {
+		t.Fatalf("month cost during turn shows reservation: %v", m["month_cost_usd"])
+	}
+	close(gate)
+	if code := <-done; code != 200 {
+		t.Fatalf("first turn: %d", code)
+	}
+	if _, m := e.json(t, "GET", "/api/settings/ai-mode", "", a); m["month_cost_usd"] != 0.3 {
+		t.Fatalf("month cost after settlement: %v want 0.3", m["month_cost_usd"])
+	}
+	var reserved string
+	_ = tenancy.InWorkspace(context.Background(), e.pool, "ws-claude-r", func(tx pgx.Tx) error {
+		return tx.QueryRow(context.Background(), `SELECT value FROM workspace_settings WHERE workspace_id=$1 AND key LIKE 'ai_reserved_%'`, "ws-claude-r").Scan(&reserved)
+	})
+	if reserved != "0" {
+		t.Fatalf("open reservation after settlement: %q", reserved)
+	}
+	if e.turns.Load() != 1 {
+		t.Fatalf("runner turns %d want 1", e.turns.Load())
 	}
 }

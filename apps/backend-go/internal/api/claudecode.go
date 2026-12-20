@@ -93,6 +93,17 @@ func microToUSD(m int64) float64 { return float64(m) / 1e6 }
 
 func aiCostKey(t time.Time) string { return "ai_cost_" + t.UTC().Format("2006-01") }
 
+// aiReservedKey holds the micro-USD reserved by turns in flight this month (never shown as spend).
+func aiReservedKey(t time.Time) string { return "ai_reserved_" + t.UTC().Format("2006-01") }
+
+// overBudget reports whether actual spend plus all open reservations (including the one just taken) would
+// exceed the monthly budget.
+func overBudget(costMicro, reservedMicro int64, budgetUSD float64) bool {
+	return float64(costMicro+reservedMicro) > budgetUSD*1e6
+}
+
+var errClaudeOverBudget = errors.New("claude budget reservation refused")
+
 type aiSettings struct {
 	Mode      string
 	Model     string
@@ -174,6 +185,11 @@ type claudeRoutes struct {
 	healthAt  time.Time
 	healthy   bool
 	healthFor func(ctx context.Context) bool // tests may replace
+
+	// Same stream caps and turn rate limits as /api/copilotkit; reserve is the per-turn budget reservation.
+	caps               *ssestream.Caps
+	userLimit, wsLimit func(w http.ResponseWriter, key string) bool
+	reserve            int64
 }
 
 // RegisterClaudeCode registers the AI-mode settings (always, so the UI can show "not configured") and the
@@ -197,6 +213,30 @@ func newClaudeRoutes(d Deps) *claudeRoutes {
 		h.client = egress.NewOperatorClient(append(append([]string(nil), d.Config.EgressAllowHosts...), u.Host))
 	}
 	h.healthFor = h.probeHealth
+	maxTurn := d.Config.ClaudeMaxTurnUSD
+	if maxTurn <= 0 {
+		maxTurn = 1
+	}
+	h.reserve = int64(math.Ceil(maxTurn * 1e6))
+	cs := d.Flags.Copilot
+	if h.caps = d.ChatStreams; h.caps == nil {
+		perUser, global := cs.MaxStreamsPerUser, d.SSEMaxStreams
+		if perUser <= 0 {
+			perUser = chatDefaultPerUser
+		}
+		if global <= 0 {
+			global = defaultSSEMaxStreams
+		}
+		h.caps = ssestream.NewCaps(global, perUser)
+	}
+	if d.Limiter != nil {
+		if cs.ChatPerUserPerMinute > 0 {
+			h.userLimit = d.Limiter.Keyed(strconv.Itoa(cs.ChatPerUserPerMinute) + "/minute")
+		}
+		if cs.ChatPerWorkspacePerMinute > 0 {
+			h.wsLimit = d.Limiter.Keyed(strconv.Itoa(cs.ChatPerWorkspacePerMinute) + "/minute")
+		}
+	}
 	return h
 }
 
@@ -322,6 +362,15 @@ type runnerMessage struct {
 
 func (h *claudeRoutes) turn(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	c, _ := identity.WorkspaceFrom(ctx)
+	uid := c.User.ID
+	// Turns per minute (shared keys with /api/copilotkit, 429 with Retry-After), before any side effect.
+	if h.userLimit != nil && !h.userLimit(w, "copilot-user:"+strconv.Itoa(int(uid))) {
+		return
+	}
+	if h.wsLimit != nil && !h.wsLimit(w, "copilot-ws:"+c.WorkspaceID) {
+		return
+	}
 	var b claudeTurnBody
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&b); err != nil {
 		httpx.Detail(w, http.StatusUnprocessableEntity, "invalid JSON body")
@@ -345,8 +394,15 @@ func (h *claudeRoutes) turn(w http.ResponseWriter, r *http.Request) {
 		httpx.Detail(w, http.StatusNotFound, "Conversation not found")
 		return
 	}
-	c, _ := identity.WorkspaceFrom(ctx)
-	uid := c.User.ID
+	release, err := h.caps.Acquire(ctx, c.WorkspaceID, uid)
+	if err != nil {
+		var ce *ssestream.CapError
+		if errors.As(err, &ce) {
+			httpx.Detail(w, ce.Status, ce.Detail)
+		}
+		return
+	}
+	defer release()
 	now := h.now()
 
 	// One transaction: settings gate, budget gate, conversation, user message and the turn's MCP token.
@@ -359,7 +415,7 @@ func (h *claudeRoutes) turn(w http.ResponseWriter, r *http.Request) {
 		status   int
 		detail   string
 	)
-	err := c.Tx(ctx, func(tx pgx.Tx) error {
+	err = c.Tx(ctx, func(tx pgx.Tx) error {
 		var e error
 		if s, cost, e = loadAISettings(ctx, tx, c.WorkspaceID, now); e != nil {
 			return e
@@ -374,6 +430,15 @@ func (h *claudeRoutes) turn(w http.ResponseWriter, r *http.Request) {
 		}
 		if status != 0 {
 			return nil
+		}
+		// Reserve the per-turn maximum; the upsert row-locks the reservation so concurrent turns serialize here.
+		v, e := gen.New(tx).AddWorkspaceSettingInt(ctx, gen.AddWorkspaceSettingIntParams{WorkspaceID: c.WorkspaceID, Key: aiReservedKey(now), Delta: h.reserve})
+		if e != nil {
+			return e
+		}
+		if reserved, _ := strconv.ParseInt(v, 10, 64); overBudget(cost, reserved, s.BudgetUSD) {
+			status, detail = http.StatusPaymentRequired, "Monthly Claude budget reached"
+			return errClaudeOverBudget // roll the reservation back
 		}
 		if convID == "" {
 			conv, e := chathistory.Create(ctx, tx, c.WorkspaceID, &uid, chathistory.AutoTitle(b.Message))
@@ -407,14 +472,30 @@ func (h *claudeRoutes) turn(w http.ResponseWriter, r *http.Request) {
 		_, mcpToken, e = mintMCPToken(ctx, tx, c.WorkspaceID, uid, "claude-chat", claudeTurnCaps, expires)
 		return e
 	})
-	if err != nil {
-		h.fail(w, "start turn", err)
-		return
-	}
 	if status != 0 {
 		httpx.Detail(w, status, detail)
 		return
 	}
+	if err != nil {
+		h.fail(w, "start turn", err)
+		return
+	}
+	// The reservation is committed: settle it (release + actual cost) in the persist step below, or release it
+	// here on any early exit, panic or failed persist.
+	settled := false
+	defer func() {
+		if settled {
+			return
+		}
+		rctx, rcancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer rcancel()
+		if e := c.Tx(rctx, func(tx pgx.Tx) error {
+			_, e := gen.New(tx).AddWorkspaceSettingInt(rctx, gen.AddWorkspaceSettingIntParams{WorkspaceID: c.WorkspaceID, Key: aiReservedKey(now), Delta: -h.reserve})
+			return e
+		}); e != nil {
+			h.d.logger().Error("claude code: release reservation failed", "err_type", errTypeName(e))
+		}
+	}()
 	history = append(history, runnerMessage{"user", b.Message})
 
 	model := s.Model
@@ -466,9 +547,12 @@ func (h *claudeRoutes) turn(w http.ResponseWriter, r *http.Request) {
 			return e
 		}
 		monthCost, _ = strconv.ParseInt(v, 10, 64)
-		return nil
+		_, e = gen.New(tx).AddWorkspaceSettingInt(pctx, gen.AddWorkspaceSettingIntParams{WorkspaceID: c.WorkspaceID, Key: aiReservedKey(now), Delta: -h.reserve})
+		return e
 	})
-	if err != nil {
+	if err == nil {
+		settled = true
+	} else {
 		h.d.logger().Error("claude code: record turn failed", "err_type", errTypeName(err))
 	}
 	if res.usage != (claudeUsage{}) {
