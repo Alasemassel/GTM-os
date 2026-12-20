@@ -33,12 +33,21 @@ browser ──► nginx :3000 ──► api-go (REST + embedded web UI, enqueue 
 | `mcp` | `cmd/mcp` | MCP server for agents (opt-in Compose profile `mcp`). Token per workspace with capabilities; write tools off unless `MCP_WRITE_ENABLED`. |
 | `migrate` | `cmd/migrate` | Applies goose migrations with owner credentials, then exits. Also runs `import-v3` for 3.0.0 upgrades. |
 | `browser` | `apps/browser-service` | The only Python: Playwright Chromium for page rendering, reachable only by the Go services with `BROWSER_SERVICE_TOKEN`; its outbound traffic goes through an in-process egress proxy. |
-| `seed-go` | `/opengtm-seed` | Opt-in (`--profile demo`): zero-key demo workbook after first-run setup. |
+| `seed-go` | `cmd/seed` | Opt-in (`--profile demo`): zero-key demo workbook after first-run setup. |
+| `nginx` | `infra/nginx/default.conf`, `nginx:alpine` | Public entry on :3000; proxies to `api-go`. |
+| `redis` | `redis:7-alpine` | Progress pub/sub for SSE (`REDIS_URL`); not a system of record. |
+| `claude-runner` | `apps/claude-runner` | Opt-in (`--profile claude`): Node sidecar that runs Claude Code chat turns with the Claude Agent SDK. See below. |
+| `reacher`, `providersim` | images | Opt-in profiles `reacher` (email verification) and `bench` (provider simulator, `cmd/providersim`). |
 
 All Go services are static binaries on `distroless/static-debian12`, non-root.
 They refuse to start without `SECRET_KEY`, `INTERNAL_SERVICE_TOKEN` and
 `BROWSER_SERVICE_TOKEN`. There is no default admin: the first admin is created
 at `/setup` with a one-time token printed in the `api-go` log.
+
+Binaries live in `apps/backend-go/cmd/`, everything else in
+`apps/backend-go/internal/` (paths below are relative to it). Services are
+defined in `docker-compose.yml`; `make build` / `make run` in the root
+`Makefile` build and start api, worker and scheduler locally.
 
 ## Data ownership
 
@@ -55,9 +64,10 @@ which reads a 3.0.0 installation's files once during an upgrade.
 
 ## Request and tenant boundary
 
-1. The access token resolves an active user; the workspace comes from the
+1. `identity/` authenticates: the access token resolves an active user; the workspace comes from the
    request and is checked against membership.
-2. Every tenant read and write runs inside `tenancy.InWorkspace`, which opens a
+2. Every tenant read and write runs inside `tenancy.InWorkspace`
+   (`tenancy/tx.go`), which opens a
    transaction and sets `app.workspace_id` for it. PostgreSQL RLS is the final
    boundary: a missing workspace setting returns no rows.
 3. Roles gate mutations and spend (owner, admin, editor); viewers read only.
@@ -69,6 +79,9 @@ Workers do the same per job: a handler without a workspace fails instead of
 falling back to a global tenant.
 
 ## Durable job lifecycle
+
+Code: `queue/` (claim, finalize, `reap.go`), SQL in
+`db/queries/jobs*.sql`, worker in `cmd/worker`.
 
 ```text
 API / MCP / scheduler transaction
@@ -87,6 +100,14 @@ handler inside tenancy.InWorkspace
         └─► cancelled stays cancelled
 ```
 
+Retries use `retry_count` / `max_retries` with a 2^n minute backoff
+(`queue/finalize.go`); `ReapStale` returns jobs from dead workers to pending
+the same way.
+
+The scheduler (`cmd/scheduler`, `schedboot/`) reconciles schedule mirror
+tables each pass and enqueues the next occurrence once per fire key, so a
+restart neither loses nor duplicates recurring work.
+
 `fire_key` plus a partial unique index (`uq_jobs_fire_key_active`) gives
 single-flight for recurring work. Heartbeats default to 30 s
 (`GO_WORKER_HEARTBEAT_SECONDS`); concurrency per worker is
@@ -102,6 +123,149 @@ the run job is enqueued. Any failure rolls all of it back. Workers call
 providers through `providerrun` with declarative YAML manifests
 (`internal/manifest`), per-workspace credentials, cooldowns, rate limits and the
 result cache, and record each cell's final state.
+
+## Records model
+
+`records/` owns the accepted record layer: `company_entities`,
+`person_entities` and `person_employments` (person at company, with
+`is_current`) each keep their accepted values in `accepted_fields`.
+Every incoming value is written to `record_observations` (record, field,
+value, source, `observed_at`, `accepted`, `reason`), so a field's history and
+why a value won are queryable. Identity keys live in `company_identifiers` and
+`person_identifiers`; `entities/` is the canonical company entity store.
+
+## Workbooks and enrichment
+
+```mermaid
+flowchart LR
+  UI[POST /api/workbooks/id/run] --> RP[runplan: columns, rows, cost, payload]
+  RP --> TX[(one tenant tx: debit + status + jobs row)]
+  TX --> W[worker]
+  W --> PR[providerrun]
+  PR --> GP[providers: Go adapters]
+  PR --> MF[manifest: YAML manifests]
+  GP & MF --> EG[egress client / URL guard] --> API[(vendor APIs)]
+  PR --> C[(cells, enrichment cache, provider_stats)]
+```
+
+- `wbcrud/` and `workbook/` handle workbook and row CRUD; `runplan/` plans a
+  run; `runstart/` debits, flips the workbook to running and enqueues, in the
+  caller's workspace transaction.
+- `providerrun/` runs one provider call with per-workspace credentials
+  (`credentials/`, `secrets/`), cooldowns (`cooldown/`), rate limits
+  (`ratelimit/`) and the cache (`enrichcache/`).
+- Declarative providers are YAML in `manifest/builtin/manifests/`, executed
+  by `manifest/`; hand-written adapters are in `providers/`.
+- `egress/` is the SSRF guard and pooled HTTP client for all outbound calls.
+
+## Signals, watches, audiences, automations
+
+- **Signals**: `signalscan/` runs the scheduled scan (deterministic scan ids,
+  hiring detector, score boosts) and writes `signals`; `signals/` is the read
+  side.
+- **Watches**: `watchsvc/` (CRUD, cursor, poll-now) and `poller/` (the intent
+  poller, `watch_subscriptions`, `watch_schedules`).
+- **Audiences**: `audiences`, `audience_members` and membership events;
+  `audiencesched/` schedules refreshes, `audiencerefresh/` holds the refresh
+  seam, `audiencevalid/` validates definitions.
+- **Automations**: `autosvc/` (rules, CRUD, manual run), `autoschedule/`,
+  `autoengine/` (the `trigger_eval` handler: idempotency key, cap reservation
+  and an in-flight marker committed before the external effect), `autocaps/`.
+
+## Outreach
+
+- **Drafts**: `outreachdraft/` writes evidence-grounded rows to
+  `outreach_drafts`. There is no draft-to-send path; suppressed addresses are
+  not eligible.
+- **Sends**: `outreachsend/` is the send pipeline. Before each send it checks the send window,
+  the suppression list (`outreach_suppressions`), SMTP configuration and
+  hourly and daily caps and the `outreach_sends`
+  ledger row is committed `in_flight` before the SMTP dial (`smtpclient/`,
+  `smtpmail/`), so a crash never re-sends.
+- **Replies and bounces**: `outreachinbound/` polls each workspace's IMAP
+  mailbox through `imapclient/` (SSRF-guarded dial, verified TLS), classifies
+  with `dsnparse/` and `replyclass/`, and applies the effect once to the send
+  matched by Message-ID.
+- Sequences, enrollments and schedules are in `outreachstore/`;
+  `outreachcfg/` holds SMTP/IMAP settings.
+
+## Destinations
+
+`deststore/` keeps destinations, sync runs, the `destination_deliveries`
+ledger and health; `destvalidate/` accepts webhook, HubSpot, Salesforce,
+Attio, warehouse HTTP and Slack configs that reference workspace secrets only;
+`destsync/` is the worker that streams an audience to a destination;
+`destdeliver/` holds the provider ports; `destinbound/` issues hashed,
+destination-bound tokens that CRMs use to call back. CRM import and push are in
+`crm/` and `crmpush/`.
+
+## Copilot and MCP server
+
+- **Copilot** (`copilot/`, routes in `api/copilotchat.go`,
+  `POST /api/copilotkit`): in-app chat with a tool catalog over workspace
+  data, using the workspace's own LLM key through `llm/`. This is AI mode
+  `provider`.
+- **MCP server** (`mcp/`, binary `cmd/mcp`): stdio, SSE
+  (`transport_sse.go`) and Streamable HTTP (`transport_http.go`). Tokens
+  (`ycp_…`, table `mcp_tokens`, stored hashed) bind one workspace and a set of
+  capabilities. Read tools run through `Deps.RunInWorkspace`; write tools go
+  through the write gate in `execute.go`: `MCP_WRITE_ENABLED`, role,
+  capability, daily caps (`MCP_MAX_WRITES_PER_DAY`, `MCP_MAX_ENRICH_PER_DAY`),
+  idempotency key and a `mcp_audit_log` row. Tools are listed in `catalog.go`.
+
+## Wasat additions (this branch)
+
+### wasat-agents proxy
+
+`api/wasatagents.go` passes a fixed allowlist of endpoints through to the
+wasat-agents service (Issue Radar), so the browser never talks to it directly
+and no request path or query reaches it:
+
+| Route | Role |
+|---|---|
+| `GET /api/wasat-agents/status` | member |
+| `POST /api/wasat-agents/{agent}/run` | editor or admin; agent in `radar`, `screen`, `conferences`, `content`, `msa`, `mosque` |
+| `GET /api/wasat-agents/runs/{agent}` | member |
+| `GET /api/wasat-agents/orgs/{kind}` | member; `msa` or `mosque` |
+| `GET /api/wasat-agents/events` | member |
+
+`WASAT_AGENTS_URL` is the internal base URL; unset leaves the routes
+unregistered (404). Calls use `egress.NewOperatorClient` with that host added
+to the allowlist, a 30 s timeout and an 8 MiB body cap.
+`WASAT_AGENTS_PUBLIC_URL` is returned to the UI for links to Issue Radar's own
+screens.
+
+### Claude Code chat and AI mode
+
+```mermaid
+sequenceDiagram
+  participant UI as Web UI
+  participant API as api-go (claudecode.go)
+  participant R as claude-runner
+  participant M as mcp (SSE)
+  UI->>API: POST /api/claude/turn
+  API->>API: tenant tx: mode, budget, message, mint 15-min MCP token
+  API->>R: POST /turn (X-Runner-Token)
+  R->>M: tools with the turn's token
+  R-->>API: NDJSON text / tool / result (usage, cost)
+  API-->>UI: SSE stream, cost recorded
+```
+
+- `api/claudecode.go` registers `GET`/`PUT /api/settings/ai-mode` (PUT is
+  admin only) and `POST /api/claude/turn` (editor or admin).
+- AI mode is a workspace setting (`ai_mode`): `provider` (default, in-app
+  copilot with a provider key) or `claude_code`. Model, effort and a monthly
+  budget in USD are also settings; month spend is stored as
+  `ai_cost_<YYYY-MM>`.
+- Each turn mints a workspace MCP token valid 15 minutes with capabilities
+  `records:read`, `leads:read`, `workbooks:write`; turns time out after 15
+  minutes.
+- `CLAUDE_RUNNER_URL` points at the sidecar; `CLAUDE_MCP_URL` (default
+  `http://mcp:3100/sse`) is the MCP endpoint the runner uses.
+- `apps/claude-runner/server.mjs` exposes `POST /turn` and `/health`, checks
+  `RUNNER_TOKEN` (Compose sets it to `INTERNAL_SERVICE_TOKEN`), and refuses
+  turns without `ANTHROPIC_API_KEY`. Limits: `RUNNER_MAX_CONCURRENT`,
+  `RUNNER_TURN_TIMEOUT_SECONDS`, `RUNNER_MAX_TURN_USD`.
 
 ## Outbound execution safety
 
