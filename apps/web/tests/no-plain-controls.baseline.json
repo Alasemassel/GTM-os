@@ -27,7 +27,6 @@
   "components/workbooks/template-gallery.tsx": 1,
   "components/workbooks/create-workbook-dialog.tsx": 2,
   "components/workbooks/grid-cell.tsx": 3,
-  "pages/settings.tsx": 5,
   "pages/login.tsx": 14,
   "pages/workbook-editor/cells.tsx": 4,
   "pages/workbook-editor/toolbar-parts.tsx": 3,
@@ -44,7 +43,6 @@
   "pages/automations/trigger-detail.tsx": 1,
   "pages/chat.tsx": 3,
   "pages/scraper.tsx": 1,
-  "pages/outreach/grounded-drafts.tsx": 1,
   "pages/workbooks.tsx": 1,
   "pages/lead-detail.tsx": 2,
   "design-system/patterns/workbench.tsx": 1
