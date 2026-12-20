@@ -133,3 +133,22 @@ func TestClaudeRunnerUnsetIsNotConfigured(t *testing.T) {
 		t.Fatal("no runner URL must mean not configured")
 	}
 }
+
+func TestClaudeOverBudget(t *testing.T) {
+	for _, c := range []struct {
+		cost, reserved int64
+		budget         float64
+		want           bool
+	}{
+		{0, 1_000_000, 1.5, false},       // first $1 reservation fits
+		{0, 2_000_000, 1.5, true},        // a second one does not
+		{300_000, 1_000_000, 1.5, false}, // after settlement at $0.30 actual
+		{500_000, 1_000_000, 1.5, false}, // exactly at budget is allowed
+		{500_001, 1_000_000, 1.5, true},  // one micro-USD over
+		{0, 1_000_000, 0, true},          // zero budget refuses everything
+	} {
+		if got := overBudget(c.cost, c.reserved, c.budget); got != c.want {
+			t.Errorf("overBudget(%d, %d, %v) = %v want %v", c.cost, c.reserved, c.budget, got, c.want)
+		}
+	}
+}
