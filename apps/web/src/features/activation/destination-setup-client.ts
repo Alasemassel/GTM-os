@@ -142,12 +142,13 @@ export const SETUP_TYPES: Record<
     help: "Uses the workspace Airtable connection and the named merge field for atomic upsert, with typecasting enabled."
   },
   slack: {
-    label: "Slack",
+    label: "Slack or Discord",
     fields: [
       {
         key: "webhook_secret_ref",
         label: "Workspace secret key",
-        help: "Key of a workspace secret containing the Slack incoming-webhook URL. Do not enter the URL here."
+        initial: "DISCORD_WEBHOOK_URL",
+        help: "Key of a workspace secret holding the webhook URL. For Discord, save the channel webhook in Settings → Integrations → Discord and keep DISCORD_WEBHOOK_URL here. Do not enter the URL here."
       },
       {
         key: "message_template",

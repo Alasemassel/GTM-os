@@ -568,6 +568,9 @@ interface Integration {
   connected: boolean; fields: IntegrationField[]
 }
 
+/** Saved per workspace, not globally: Slack/Discord destinations only post to a workspace's own webhook. */
+const WORKSPACE_SCOPED_INTEGRATIONS = new Set(["discord"])
+
 function IntegrationsTab() {
   const [integrations, setIntegrations] = useState<Integration[]>([])
   const [loading, setLoading] = useState(true)
@@ -577,13 +580,17 @@ function IntegrationsTab() {
 
   const load = () => {
     setFailed(false)
-    fetch("/api/settings/integrations")
+    const list = (url: string) => fetch(url)
       .then(r => { if (!r.ok) throw new Error(); return r.json() })
       .then(d => {
         if (!Array.isArray(d?.integrations)) throw new Error()
         if (d.integrations.some((it: Integration) => !Array.isArray(it?.fields))) throw new Error()
-        setIntegrations(d.integrations)
+        return d.integrations as Integration[]
       })
+    // Workspace-scoped cards (a webhook only this workspace may post to) show the workspace's own value.
+    Promise.all([list("/api/settings/integrations"), list("/api/settings/workspace-integrations")])
+      .then(([global, workspace]) => setIntegrations(global.map(it =>
+        WORKSPACE_SCOPED_INTEGRATIONS.has(it.id) ? workspace.find(w => w.id === it.id) ?? it : it)))
       .catch(() => setFailed(true))
       .finally(() => setLoading(false))
   }
@@ -597,7 +604,8 @@ function IntegrationsTab() {
         const v = edits[f.key] ?? (f.secret ? "" : f.value)
         if (v !== undefined && v !== "") values[f.key] = v
       }
-      const res = await fetch(`/api/settings/integrations/${it.id}`, {
+      const scope = WORKSPACE_SCOPED_INTEGRATIONS.has(it.id) ? "workspace-integrations" : "integrations"
+      const res = await fetch(`/api/settings/${scope}/${it.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ values }),

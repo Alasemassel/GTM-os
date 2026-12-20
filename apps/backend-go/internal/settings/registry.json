@@ -519,6 +519,20 @@
           "placeholder": "Attio access token"
         }
       ]
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "icon": "discord",
+      "description": "Post GTM alerts and reports to a Discord channel. Use it as the webhook of a \"Slack or Discord\" destination (secret key DISCORD_WEBHOOK_URL).",
+      "fields": [
+        {
+          "key": "DISCORD_WEBHOOK_URL",
+          "label": "Webhook URL",
+          "secret": true,
+          "placeholder": "https://discord.com/api/webhooks/..."
+        }
+      ]
     }
   ],
   "enrichment_defaults": {
@@ -882,6 +896,7 @@
     "COMPANYENRICH_API_KEY",
     "CONTACTOUT_API_KEY",
     "CUSTOM_OPENAI_API_KEY",
+    "DISCORD_WEBHOOK_URL",
     "DROPCONTACT_API_KEY",
     "EMAILABLE_API_KEY",
     "FINDYMAIL_API_KEY",
