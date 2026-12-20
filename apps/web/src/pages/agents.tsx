@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react"
+import { Checkbox } from "@/components/ui/checkbox"
 import { useConfirm } from "@/components/dialog-provider"
 import { useNavigate } from "react-router-dom"
 import { toast } from "@/lib/notify"
@@ -153,7 +154,7 @@ function ResearchPlaybooksPanel({ open }: { open: boolean }) {
         </div>
         {selectedId && <div className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-xs">
           <CalendarClock className="size-4 text-muted-foreground" />
-          <label className="flex items-center gap-2"><input type="checkbox" checked={scheduleEnabled} onChange={e => setScheduleEnabled(e.target.checked)} className="size-4" /> Repeat every</label>
+          <label className="flex items-center gap-2"><Checkbox checked={scheduleEnabled} onCheckedChange={setScheduleEnabled} /> Repeat every</label>
           <Input aria-label="Schedule interval minutes" type="number" min={15} max={10080} value={scheduleMinutes} onChange={e => setScheduleMinutes(Math.max(15, Math.min(10080, Number(e.target.value))))} disabled={!scheduleEnabled} className="h-8 w-28" />
           <span className="text-muted-foreground">min · current audience</span>
           <Button size="sm" variant="outline" className="ml-auto h-8" disabled={scheduleEnabled && !audienceId || patchPlaybook.isPending} onClick={saveSchedule}>{patchPlaybook.isPending && <Loader2 className="size-3 animate-spin" />} Save schedule</Button>
@@ -227,7 +228,7 @@ function TaskListRow({ job, onClick, editable }: { job: Job; onClick: () => void
         isRunning && "bg-muted/40",
       )}
     >
-      <button onClick={onClick} className="flex items-center gap-2.5 flex-1 min-w-0 text-left max-sm:grid max-sm:grid-cols-[auto_1fr_auto_auto] max-sm:gap-1.5">
+      <Button variant="ghost" onClick={onClick} className="h-auto shrink justify-start whitespace-normal font-normal text-inherit hover:text-inherit hover:bg-transparent select-auto rounded-none p-0 flex items-center gap-2.5 flex-1 min-w-0 text-left max-sm:grid max-sm:grid-cols-[auto_1fr_auto_auto] max-sm:gap-1.5">
         <Icon className={cn(
           "size-4 shrink-0",
           STATUS_COLORS[job.status],
@@ -248,7 +249,7 @@ function TaskListRow({ job, onClick, editable }: { job: Job; onClick: () => void
         <span className="text-xs text-muted-foreground shrink-0 tabular-nums w-16 text-right max-sm:hidden">
           {taskCreatedAt(job.created_at)?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) ?? "—"}
         </span>
-      </button>
+      </Button>
 
       {/* Actions dropdown */}
       {editable && <TaskActionsMenu job={job} />}

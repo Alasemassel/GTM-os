@@ -170,11 +170,12 @@ export default function AudiencesPage() {
             />
           )}
           {audiences.data?.map((audience) => (
-            <button
+            <Button
+              variant="ghost"
               key={audience.id}
               onClick={() => setSelectedId(audience.id)}
               aria-current={selectedId === audience.id ? "true" : undefined}
-              className={`audiences-list-item w-full rounded-lg text-left transition-colors ${selectedId === audience.id ? "bg-accent text-accent-foreground" : "hover:bg-muted/50"}`}
+              className={`audiences-list-item h-auto w-full shrink justify-start whitespace-normal font-normal select-auto rounded-lg text-left transition-colors ${selectedId === audience.id ? "bg-accent text-accent-foreground hover:bg-accent hover:text-accent-foreground" : "text-inherit hover:text-inherit hover:bg-muted/50"}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-sm font-medium">
@@ -184,7 +185,7 @@ export default function AudiencesPage() {
                   {audience.refreshed_at ? audience.member_count : <span aria-label="Not refreshed">—</span>}
                 </Badge>
               </div>
-            </button>
+            </Button>
           ))}
         </aside>}
 

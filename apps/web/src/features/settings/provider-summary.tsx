@@ -1,4 +1,5 @@
 import { Check, ChevronDown, Star } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { ProviderIcon } from "./provider-icon"
 
@@ -15,7 +16,7 @@ interface SummaryProps {
 
 export function ProviderSummary({ name, icon, configured, isDefault, dirty, expanded, editor, onToggle }: SummaryProps) {
   return (
-    <button type="button" className="provider-summary" aria-expanded={expanded}
+    <Button type="button" variant="ghost" className="provider-summary h-auto shrink justify-start whitespace-normal font-normal select-auto text-inherit hover:text-inherit aria-expanded:text-inherit" aria-expanded={expanded}
       aria-controls={editor} onClick={onToggle}>
       <ProviderIcon icon={icon} />
       <span className="min-w-0 flex-1 text-left font-medium [overflow-wrap:anywhere]">{name}</span>
@@ -25,6 +26,6 @@ export function ProviderSummary({ name, icon, configured, isDefault, dirty, expa
         ? <Check className="size-4 text-[var(--t-color-green11)]" aria-label="Configured" role="img" />
         : <span className="sr-only">Not configured</span>}
       <ChevronDown aria-hidden="true" className={`size-4 text-muted-foreground ${expanded ? "rotate-180" : ""}`} />
-    </button>
+    </Button>
   )
 }
