@@ -82,15 +82,16 @@ export default function SearchPage() {
       <SectionDisclosure label="Example searches">
         <div className="grid gap-2 md:grid-cols-3">
           {PRESETS.map((preset) => (
-            <button
+            <Button
+              variant="ghost"
               key={preset.query}
-              title={preset.query} className="text-left p-3 rounded-lg border hover:bg-muted/50 transition-colors"
+              title={preset.query} className="h-auto shrink justify-start whitespace-normal font-normal select-auto text-left text-inherit hover:text-inherit p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
               disabled={!canEdit || collect.isPending}
               onClick={() => startSearch(preset.query)}
             >
               <div className="text-sm font-medium">{preset.label}</div>
 
-            </button>
+            </Button>
           ))}
         </div>
       </SectionDisclosure>

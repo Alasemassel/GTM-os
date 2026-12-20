@@ -308,8 +308,8 @@ function WatchRow({
     <div
       className="group relative flex items-center gap-3 rounded-lg border px-3 py-2.5 text-xs transition-colors hover:bg-muted/50"
     >
-      <button type="button" onClick={() => onOpen(watch.id)}
-        className="flex min-w-0 flex-1 cursor-pointer flex-col justify-center gap-1.5 rounded text-left after:absolute after:inset-0 pointer-coarse:min-h-11">
+      <Button type="button" variant="ghost" onClick={() => onOpen(watch.id)}
+        className="h-auto shrink justify-center items-stretch whitespace-normal font-normal text-xs select-auto p-0 text-inherit hover:text-inherit hover:bg-transparent flex min-w-0 flex-1 cursor-pointer flex-col gap-1.5 rounded text-left after:absolute after:inset-0 pointer-coarse:min-h-11">
         <span className="text-sm font-semibold [overflow-wrap:anywhere]">
           {watch.target}
         </span>
@@ -334,7 +334,7 @@ function WatchRow({
             </span>
           )}
         </span>
-      </button>
+      </Button>
 
       <DropdownMenu>
         <DropdownMenuTrigger

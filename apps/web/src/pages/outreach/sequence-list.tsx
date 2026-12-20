@@ -78,7 +78,7 @@ export function SequenceList({
       <div className="divide-y divide-border">
         {rows.map((seq) => (
           <div key={seq.id} className="flex items-center gap-2 px-2 hover:bg-muted/40">
-            <button type="button" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-3 text-left" onClick={() => onOpen(seq.id)}>
+            <Button type="button" variant="ghost" className="h-auto shrink justify-start whitespace-normal font-normal text-inherit hover:text-inherit hover:bg-transparent select-auto rounded-none px-0 flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-3 text-left" onClick={() => onOpen(seq.id)}>
               <span className="min-w-0 flex-1 basis-52 text-sm font-medium [overflow-wrap:anywhere]">{seq.name}</span>
               {unsaved?.has(seq.id) && <Badge variant="secondary" className="text-xs">Unsaved edits</Badge>}
               <span className="text-xs text-muted-foreground">
@@ -90,7 +90,7 @@ export function SequenceList({
                   <AlertTriangle className="size-3" /> Auto-paused
                 </Badge>
               ) : <StatusDot status={seq.status} />}
-            </button>
+            </Button>
             {!publicDemo && <DropdownMenu>
               <DropdownMenuTrigger render={
                 <Button variant="ghost" size="icon" aria-label={`Actions for ${seq.name}`} />
