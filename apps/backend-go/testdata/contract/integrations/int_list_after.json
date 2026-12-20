@@ -207,6 +207,24 @@
           "icon": "attio",
           "id": "attio",
           "name": "Attio"
+        },
+        {
+          "connected": false,
+          "description": "Post GTM alerts and reports to a Discord channel. Use it as the webhook of a \"Slack or Discord\" destination (secret key DISCORD_WEBHOOK_URL).",
+          "fields": [
+            {
+              "key": "DISCORD_WEBHOOK_URL",
+              "label": "Webhook URL",
+              "masked": "",
+              "placeholder": "https://discord.com/api/webhooks/...",
+              "secret": true,
+              "set": false,
+              "value": ""
+            }
+          ],
+          "icon": "discord",
+          "id": "discord",
+          "name": "Discord"
         }
       ]
     },

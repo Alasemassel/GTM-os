@@ -2,6 +2,8 @@ package destdeliver
 
 import (
 	"context"
+	"net/url"
+	"strings"
 
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/destvalidate"
 )
@@ -31,6 +33,8 @@ func (d *Deliverer) slack(ctx context.Context, dest Destination, leadID int, sna
 		return Result{Error: notFound}
 	}
 	sec.add(webhookURL)
+	webhookURL = slackCompatibleURL(webhookURL)
+	sec.add(webhookURL) // the rewritten URL carries the same token: keep it out of logs too
 
 	template := strOr(dest.Config["message_template"], destvalidate.DefaultSlackTemplate)
 	text, err := destvalidate.RenderSlackTemplate(template, mapped)
@@ -57,4 +61,20 @@ func (d *Deliverer) slack(ctx context.Context, dest Destination, leadID int, sna
 		},
 	})
 	return finish(res, err, sec)
+}
+
+// slackCompatibleURL points a Discord webhook at Discord's Slack-compatible endpoint (".../slack"), which
+// accepts the Slack payload this destination sends. Slack URLs and anything else are returned unchanged.
+func slackCompatibleURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	host := strings.ToLower(u.Hostname())
+	isDiscord := host == "discord.com" || host == "discordapp.com" || strings.HasSuffix(host, ".discord.com")
+	if !isDiscord || !strings.HasPrefix(u.Path, "/api/webhooks/") || strings.HasSuffix(strings.TrimRight(u.Path, "/"), "/slack") {
+		return raw
+	}
+	u.Path = strings.TrimRight(u.Path, "/") + "/slack"
+	return u.String()
 }
