@@ -625,6 +625,20 @@ function IntegrationsTab() {
     }
   }
 
+  const [testing, setTesting] = useState(false)
+  const sendDiscordTest = async () => {
+    setTesting(true)
+    try {
+      const res = await fetch("/api/integrations/discord/test", { method: "POST" })
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail || "Test message failed")
+      toast.success("Test message sent to Discord")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Test message failed")
+    } finally {
+      setTesting(false)
+    }
+  }
+
   if (loading) return <Skeleton className="h-40 w-full" />
 
   return (
@@ -661,6 +675,11 @@ function IntegrationsTab() {
             <Button size="sm" onClick={() => save(it)} disabled={savingId === it.id} className="mt-1">
               {savingId === it.id ? "Saving…" : "Save"}
             </Button>
+            {it.id === "discord" && it.connected && (
+              <Button size="sm" variant="outline" onClick={sendDiscordTest} disabled={testing} className="mt-1 ml-2">
+                {testing && <Loader2 className="size-3 animate-spin" />} Send test message
+              </Button>
+            )}
           </fieldset>
         </SectionDisclosure>
       ))}

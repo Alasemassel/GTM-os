@@ -402,6 +402,8 @@ func replayIntegrationFixtures(t *testing.T, e settingsEnv) []string {
 		{"ws_list_other_workspace", "GET", "/api/settings/workspace-integrations?workspace_id=ws-missing", "", bh},
 		{"ws_put_other_workspace", "PUT", "/api/settings/workspace-integrations/hubspot?workspace_id=ws-missing", `{"values":{"HUBSPOT_TOKEN":"nope-token-0000"}}`, bh},
 		{"ws_list_no_auth", "GET", "/api/settings/workspace-integrations", "", nil},
+		{"discord_test_member_forbidden", "POST", "/api/integrations/discord/test" + q, "", bh},
+		{"discord_test_unset", "POST", "/api/integrations/discord/test" + q, "", ah},
 	}
 	var names []string
 	for _, s := range steps {

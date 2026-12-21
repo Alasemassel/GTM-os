@@ -20,6 +20,7 @@ import (
 	// The web_tech source resolves the "tech_stack" provider through the registry.
 	_ "github.com/debpalash/OpenGTM/apps/backend-go/internal/providers/firmo"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/queue"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/signalnotify"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/tenancy"
 )
 
@@ -37,6 +38,9 @@ type HandlerDeps struct {
 	Backfill bool
 	// Log defaults to slog.Default().
 	Log *slog.Logger
+	// Notify posts the signals a poll inserted to the workspace's Discord channel after their
+	// transactions commit (nil: off). Best-effort; it never fails the poll.
+	Notify func(ctx context.Context, ws string, items []signalnotify.Item)
 	// Fetch is a test seam: when it reports handled the real source fetch is skipped.
 	Fetch func(ctx context.Context, src string, w PyWatch, lead int64, backfill bool) (evs []DetectedEvent, patch map[string]any, handled bool, err error)
 }
@@ -173,7 +177,11 @@ func ResolveLeadID(ctx context.Context, tx pgx.Tx, w WatchRow) (lead int64, errT
 func containsStr(s, sub string) bool { return bytes.Contains([]byte(s), []byte(sub)) }
 
 // EmitCounts is the outcome of EmitEvents.
-type EmitCounts struct{ Inserted, Dupe int }
+type EmitCounts struct {
+	Inserted, Dupe int
+	// Items are the inserted signals (for the post-commit notification).
+	Items []signalnotify.Item
+}
 
 // EmitEvents is _emit_events + SignalStore.add_signal: every event becomes a
 // row under its deterministic signal_event_id (ON CONFLICT (id) DO NOTHING), and
@@ -215,7 +223,7 @@ func EmitEvents(ctx context.Context, tx pgx.Tx, hook automationhook.Hook, w Watc
 			}
 			// A watch linked to a company record is named after that record when the event names no
 			// company, not after its target (a feed URL for news watches).
-			err = tx.QueryRow(ctx, `INSERT INTO signals(id,workspace_id,lead_id,company_entity_id,person_entity_id,company,signal_type,title,description,source,source_url,weight,created_at,read) VALUES($1,$2,$3,nullif($4,''),nullif($5,''),COALESCE(NULLIF($14,''),(SELECT canonical_name FROM company_entities WHERE id=nullif($4,'') AND workspace_id=$2),$6),$7,$8,$9,$10,$11,$12,$13,false) ON CONFLICT(id) DO NOTHING RETURNING id`, id, w.WorkspaceID, legacy, w.CompanyID, w.PersonID, company, ev.SignalType, ev.Title, ev.Description, ev.Source, ev.SourceURL, int32(ev.Weight), created, ev.Company).Scan(&insertedID)
+			err = tx.QueryRow(ctx, `INSERT INTO signals(id,workspace_id,lead_id,company_entity_id,person_entity_id,company,signal_type,title,description,source,source_url,weight,created_at,read) VALUES($1,$2,$3,nullif($4,''),nullif($5,''),COALESCE(NULLIF($14,''),(SELECT canonical_name FROM company_entities WHERE id=nullif($4,'') AND workspace_id=$2),$6),$7,$8,$9,$10,$11,$12,$13,false) ON CONFLICT(id) DO NOTHING RETURNING id, company`, id, w.WorkspaceID, legacy, w.CompanyID, w.PersonID, company, ev.SignalType, ev.Title, ev.Description, ev.Source, ev.SourceURL, int32(ev.Weight), created, ev.Company).Scan(&insertedID, &company)
 		} else {
 			insertedID, err = q.ScanInsertSignal(ctx, gen.ScanInsertSignalParams{ID: id, WorkspaceID: w.WorkspaceID, LeadID: int32(l), Company: company, SignalType: ev.SignalType, Title: ev.Title, Description: ev.Description, Source: ev.Source, SourceUrl: ev.SourceURL, Weight: int32(ev.Weight), CreatedAt: created})
 		}
@@ -228,6 +236,7 @@ func EmitEvents(ctx context.Context, tx pgx.Tx, hook automationhook.Hook, w Watc
 			return out, fmt.Errorf("poller: insert signal: %w", err)
 		}
 		out.Inserted++
+		out.Items = append(out.Items, signalnotify.Item{Company: company, Type: ev.SignalType, Title: ev.Title, URL: ev.SourceURL})
 		ref := automationhook.SignalRef{PK: id, Type: ev.SignalType, CompanyID: w.CompanyID, PersonID: w.PersonID}
 		if l != 0 {
 			ll := l
@@ -259,6 +268,7 @@ func strOf(v any) string {
 type sourceOutcome struct {
 	failed         bool
 	inserted, dupe int
+	items          []signalnotify.Item
 }
 
 // Handle is handle_watch_poll. Flag off, no PG store, or a payload without
@@ -396,6 +406,15 @@ func Handle(ctx context.Context, d HandlerDeps, c *queue.Claim) error {
 	// ── per source, ONE transaction each ──
 	anyFailure := false
 	var emitted, dupe int
+	// Signals from committed sources only; posted once when the handler returns, even on a later error.
+	var notify []signalnotify.Item
+	if d.Notify != nil {
+		defer func() {
+			if len(notify) > 0 {
+				d.Notify(ctx, ws, notify)
+			}
+		}()
+	}
 	for _, src := range kinds {
 		if c != nil {
 			if cancelled, cerr := queue.IsCancelled(ctx, pool, c); cerr == nil && cancelled {
@@ -416,6 +435,7 @@ func Handle(ctx context.Context, d HandlerDeps, c *queue.Claim) error {
 			anyFailure = true
 		}
 		emitted += out.inserted
+		notify = append(notify, out.items...)
 		dupe += out.dupe
 	}
 
@@ -653,7 +673,7 @@ func (d HandlerDeps) applySource(ctx context.Context, tx pgx.Tx, row WatchRow, s
 		PollCursor: raw, ResolvedCik: resolved, LastError: lastErr}); err != nil {
 		return sourceOutcome{}, fmt.Errorf("poller: save source: %w", err)
 	}
-	return sourceOutcome{failed: len(failures) > 0, inserted: counts.Inserted, dupe: counts.Dupe}, nil
+	return sourceOutcome{failed: len(failures) > 0, inserted: counts.Inserted, dupe: counts.Dupe, items: counts.Items}, nil
 }
 
 func textOf(s *string) pgtype.Text {

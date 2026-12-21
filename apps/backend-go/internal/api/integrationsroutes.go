@@ -3,6 +3,8 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -12,6 +14,7 @@ import (
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/httpx"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/identity"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/settings"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/signalnotify"
 )
 
 // integrationRoutes serves /api/settings/integrations (global) and
@@ -24,6 +27,8 @@ type integrationRoutes struct {
 	integ *settings.Integrations
 	st    *identity.Store
 	pool  *pgxpool.Pool
+	// discord sends the Settings test message (workspace webhook only, Discord hosts only).
+	discord *signalnotify.Notifier
 }
 
 func (s integrationRoutes) list(w http.ResponseWriter, r *http.Request) {
@@ -222,4 +227,40 @@ func (s integrationRoutes) wsUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"status": "ok", "saved": saved, "workspace_id": ws, "integration": view})
+}
+
+// discordTest posts signalnotify.TestMessage to the workspace's Discord webhook (?workspace_id=,
+// integrations.manage like wsUpdate).
+func (s integrationRoutes) discordTest(w http.ResponseWriter, r *http.Request) {
+	ws, ok := s.resolveWorkspace(w, r)
+	if !ok {
+		return
+	}
+	p, _ := identity.PrincipalFrom(r.Context())
+	allowed, err := s.st.HasPermission(r.Context(), ws, p.User.ID, "integrations.manage", "admin", "editor")
+	if err != nil {
+		s.fail(w, "permission")
+		return
+	}
+	if !allowed {
+		httpx.Detail(w, http.StatusForbidden, "Insufficient workspace role")
+		return
+	}
+	writeDiscordTest(w, s.discord.Send(r.Context(), ws, signalnotify.TestMessage))
+}
+
+func writeDiscordTest(w http.ResponseWriter, err error) {
+	var se *signalnotify.StatusError
+	switch {
+	case err == nil:
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+	case errors.Is(err, signalnotify.ErrNoWebhook):
+		httpx.Detail(w, http.StatusConflict, "Save a Discord webhook first")
+	case errors.Is(err, signalnotify.ErrNotDiscord):
+		httpx.Detail(w, http.StatusBadGateway, "The saved webhook is not a Discord webhook URL")
+	case errors.As(err, &se) && se.Status != 0:
+		httpx.Detail(w, http.StatusBadGateway, fmt.Sprintf("Discord answered %d", se.Status))
+	default:
+		httpx.Detail(w, http.StatusBadGateway, "Discord could not be reached")
+	}
 }

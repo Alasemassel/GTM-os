@@ -210,7 +210,7 @@
         },
         {
           "connected": false,
-          "description": "Post GTM alerts and reports to a Discord channel. Use it as the webhook of a \"Slack or Discord\" destination (secret key DISCORD_WEBHOOK_URL).",
+          "description": "Post new signals and GTM alerts to a Discord channel. Paste the channel webhook; optionally list the signal types to post.",
           "fields": [
             {
               "key": "DISCORD_WEBHOOK_URL",
@@ -218,6 +218,15 @@
               "masked": "",
               "placeholder": "https://discord.com/api/webhooks/...",
               "secret": true,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "DISCORD_SIGNAL_TYPES",
+              "label": "Signal types to post (blank = all)",
+              "masked": "",
+              "placeholder": "e.g. competitor_news, event",
+              "secret": false,
               "set": false,
               "value": ""
             }

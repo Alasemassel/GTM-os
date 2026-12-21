@@ -17,6 +17,7 @@ import (
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/poller"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/queue"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/secrets"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/signalnotify"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/workbook"
 )
 
@@ -70,6 +71,9 @@ func buildAutomations(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, w
 	}
 	pollDeps := poller.HandlerDeps{PyDeps: py, Hook: emitter, Enabled: cfg.Flags.IntentPollerEnabled,
 		PGStore: cfg.Flags.PGLeadStore, Backfill: a.PollerBackfill, Log: log}
+	if local != nil { // Discord alerts: on for a workspace once it saves DISCORD_WEBHOOK_URL
+		pollDeps.Notify = (&signalnotify.Notifier{Secrets: local, Client: wbDeps.Client, Log: log}).Notify
+	}
 	queue.RegisterFailureHook(jobWatchPoll, func(ctx context.Context, n queue.FailureNotice) error {
 		return poller.Reconcile(ctx, core, n)
 	})
