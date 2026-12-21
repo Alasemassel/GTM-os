@@ -87,6 +87,11 @@ func (s *Service) PollNow(ctx context.Context, ws, id string) (PollResult, error
 		for _, j := range jobs {
 			if !strings.Contains(j.FireKey.String, ":pollnow:") {
 				jid := int64(j.ID)
+				// "Poll now" means now: bring the reused scheduled poll forward instead of
+				// leaving it at its next scheduled time (it reschedules itself after running).
+				if _, err := tx.Exec(ctx, `UPDATE jobs SET next_run_at = $2 WHERE id = $1 AND status = 'pending' AND next_run_at > $2`, jid, now.UTC()); err != nil {
+					return err
+				}
 				res = PollResult{Status: "already_queued", JobID: &jid, FireKey: j.FireKey.String}
 				return nil
 			}
