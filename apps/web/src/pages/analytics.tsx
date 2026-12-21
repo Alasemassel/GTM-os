@@ -24,6 +24,7 @@ import {
   ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area,
 
 } from "recharts"
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 
 // ── Shared ───────────────────────────────────────────────────────
 const TIER_COLORS: Record<string, string> = { hot: "var(--gtm-danger)", warm: "var(--gtm-warning)", cold: "var(--gtm-link)", unqualified: "var(--muted-foreground)" }
@@ -436,6 +437,11 @@ export default function AnalyticsPage() {
   )
 }
 
+const fillsConfig = {
+  filled: { label: "Filled", color: "var(--chart-1)" },
+  no_data: { label: "No data", color: "var(--chart-3)" },
+} satisfies ChartConfig
+
 const usd = (n: number) => (n > 0 && n < 0.01 ? "<$0.01" : `$${n.toFixed(2)}`)
 
 /** Shared records and workbook activity: the current data model. Reads only the overview response. */
@@ -466,18 +472,19 @@ function CurrentModelView({ overview }: { overview: AnalyticsOverview }) {
           <Link to="/workbooks" className="workbench-text-action">Open workbooks</Link>
         </div>
       ) : <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
-        <Panel title={`Daily fills · ${act?.window_days ?? 30}d`} icon={TrendingUp} className="lg:col-span-8" >
+        <Panel title={`Daily fills · ${act?.window_days ?? 30}d`} icon={TrendingUp} className="lg:col-span-8 lg:self-start" >
           {!act ? <Empty hint="Activity unavailable" /> : ran === 0 ? <Empty hint="No cells written" /> : (
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={days}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                <XAxis dataKey="day" tick={{ fontSize: 12, fill: "var(--color-muted-foreground)" }} tickFormatter={(v: string) => v.slice(5)} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "var(--color-muted-foreground)" }} />
-                <Tooltip {...tt} />
-                <Bar dataKey="filled" name="Filled" stackId="a" fill="var(--gtm-success)" />
-                <Bar dataKey="no_data" name="No data" stackId="a" fill="var(--gtm-warning)" radius={[3, 3, 0, 0]} />
+            <ChartContainer config={fillsConfig} className="aspect-auto h-[180px] w-full">
+              <BarChart data={days} accessibilityLayer>
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(v: string) => v.slice(5)} />
+                <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="filled" stackId="a" fill="var(--color-filled)" />
+                <Bar dataKey="no_data" stackId="a" fill="var(--color-no_data)" radius={[4, 4, 0, 0]} />
               </BarChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           )}
         </Panel>
         <Panel title="Providers" icon={Zap} className="lg:col-span-4" badge={providers.length ? `${providers.length}` : undefined}>

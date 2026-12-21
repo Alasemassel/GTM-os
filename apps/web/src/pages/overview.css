@@ -10,7 +10,7 @@
 }
 .overview-page .workbench-panel {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--gtm-radius-card);
   box-shadow: none;
 }
 .overview-page .workbench-section-heading h2 {
@@ -67,7 +67,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--gtm-radius-card);
   overflow: hidden;
   background: var(--gtm-surface);
 }

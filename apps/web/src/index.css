@@ -13,6 +13,8 @@
 
 /* Keep utility detection independent of the build command's working directory. */
 @source "../index.html";
+/* Streamdown (AI Elements MessageResponse) ships its own Tailwind classes. */
+@source "../node_modules/streamdown/dist/*.js";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -359,7 +361,7 @@
    width:32px;
    height:32px;
    border:8px solid transparent;
-   border-radius:12px;
+   border-radius: var(--gtm-radius-card);
    background-clip:padding-box;
    translate:none;
  }
@@ -391,3 +393,18 @@
 .section-disclosure[open] > summary .section-disclosure-chevron { transform: rotate(180deg); }
 .section-disclosure-content { padding: .5rem .75rem 1rem; }
 .section-disclosure:not([open]) > .section-disclosure-content { display: none; }
+
+/* AI Elements Shimmer: a background band swept across clipped text. */
+.ai-shimmer {
+  background-image: linear-gradient(90deg, transparent calc(50% - var(--spread)), var(--background), transparent calc(50% + var(--spread))),
+    linear-gradient(var(--muted-foreground), var(--muted-foreground));
+  background-size: 250% 100%, auto;
+  background-repeat: no-repeat, padding-box;
+  animation: ai-shimmer linear infinite;
+}
+@keyframes ai-shimmer { from { background-position: 100% center; } to { background-position: 0% center; } }
+
+/* Streamdown renders links as inline-block buttons (link-safety prompt); keep them flowing with list text. */
+.ai-chat [data-streamdown="link"] { display: inline; }
+/* Main chat surfaces at the full 16px radius (the vendored primitives default to rounded-md). */
+.ai-chat [data-slot="input-group"] { border-radius: var(--radius-lg); }

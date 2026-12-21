@@ -50,11 +50,11 @@
   --t-border-radius-xl: 16px;
   /* Radius scale: tag 6, control 8, card 12, pill. */
   --gtm-radius-tag: 6px;
-  --gtm-radius-control: 8px;
-  --gtm-radius-card: 12px;
+  --gtm-radius-control: 10px;
+  --gtm-radius-card: 16px;
   --gtm-radius-pill: 999px;
-  --gtm-radius-window: 12px;
-  --gtm-radius-tile: 12px;
+  --gtm-radius-window: 16px;
+  --gtm-radius-tile: 16px;
   --gtm-radius-frame: 16px;
   --gtm-icon-stroke: 1.75;
   --gtm-duration-fast: 120ms;
@@ -65,28 +65,33 @@
 
 /* Surfaces are separated by tone, never by a line. Four neutral steps:
    canvas (page and sidebar) < surface (cards) < well (tiles, table heads)
-   < raised (menus, dialogs). Border tokens are transparent on purpose; do not
-   reintroduce a visible border colour. Colour is reserved for links, focus
+   < raised (menus, dialogs). Borders are subtle but present (--gtm-border-subtle
+   for separators, --gtm-border-control >= 3:1 for control outlines). Colour is reserved for links, focus
    and status; the primary action is high-contrast neutral. */
 :root,
 .light {
-  --gtm-canvas: #f4f5f8;
+  --gtm-canvas: #f0f1f4;
   --gtm-surface: #ffffff;
-  --gtm-well: #edeef3;
+  --gtm-well: #e8e9ee;
   --gtm-raised: #ffffff;
   --gtm-text-primary: #17171a;
-  --gtm-text-secondary: #5c5c66;
-  --gtm-border-subtle: transparent;
-  --gtm-border-control: rgb(23 23 26 / 0.28);
+  --gtm-text-secondary: #52525b;
+  --gtm-border-subtle: #d9dae0;
+  --gtm-border-control: #85858f;
   --gtm-accent: #17171a;
   --gtm-accent-foreground: #ffffff;
   --gtm-accent-hover: #2e2e33;
   --gtm-accent-pressed: #000000;
-  --gtm-link: #2f55d4;
-  --gtm-focus-ring: #2f55d4;
+  --gtm-link: #17171a;
+  --gtm-focus-ring: oklch(0.708 0 0);
   --gtm-selection: rgb(23 23 26 / 0.07);
   /* Hairlines only where cells must line up (the workbook grid). */
   --gtm-grid-line: rgb(23 23 26 / 0.07);
+  --chart-1: #3a5bd9;
+  --chart-2: #0b7f75;
+  --chart-3: #c2570c;
+  --chart-4: #7c4dcc;
+  --chart-5: #c0266d;
   --gtm-chart-purple: #7150ba;
   --gtm-chart-teal: #167f87;
   --gtm-success: #157347;
@@ -109,21 +114,26 @@
 
 .dark {
   --gtm-canvas: #101115;
-  --gtm-surface: #191a20;
-  --gtm-well: #22242c;
-  --gtm-raised: #2b2d36;
+  --gtm-surface: #1a1b22;
+  --gtm-well: #25272f;
+  --gtm-raised: #2f313b;
   --gtm-text-primary: #ededf0;
-  --gtm-text-secondary: #a1a1ab;
-  --gtm-border-subtle: transparent;
-  --gtm-border-control: rgb(237 237 240 / 0.3);
+  --gtm-text-secondary: #b4b4bd;
+  --gtm-border-subtle: #353741;
+  --gtm-border-control: #7a7c88;
   --gtm-accent: #ededf0;
   --gtm-accent-foreground: #111114;
   --gtm-accent-hover: #ffffff;
   --gtm-accent-pressed: #d4d4d9;
-  --gtm-link: #a9bcff;
-  --gtm-focus-ring: #a9bcff;
+  --gtm-link: #ededf0;
+  --gtm-focus-ring: oklch(0.556 0 0);
   --gtm-selection: rgb(237 237 240 / 0.08);
   --gtm-grid-line: rgb(237 237 240 / 0.07);
+  --chart-1: #7f9cff;
+  --chart-2: #3cc8b4;
+  --chart-3: #f5a524;
+  --chart-4: #b79bff;
+  --chart-5: #f47ab0;
   --gtm-chart-purple: #c4afff;
   --gtm-chart-teal: #7dd4db;
   --gtm-success: #8ed8b0;
@@ -155,9 +165,9 @@
   --t-font-color-secondary: var(--gtm-text-secondary);
   --t-font-color-tertiary: var(--gtm-text-secondary);
   --t-font-color-light: var(--gtm-text-secondary);
-  --t-border-color-light: transparent;
-  --t-border-color-medium: transparent;
-  --t-border-color-strong: transparent;
+  --t-border-color-light: var(--gtm-border-subtle);
+  --t-border-color-medium: var(--gtm-border-subtle);
+  --t-border-color-strong: var(--gtm-border-control);
   --t-color-blue: var(--gtm-link);
   --gtm-material-sidebar: var(--gtm-canvas);
   --gtm-material-toolbar: var(--gtm-canvas);
@@ -191,21 +201,16 @@
   --accent: var(--t-background-transparent-light);
   --accent-foreground: var(--t-font-color-primary);
   --destructive: var(--gtm-danger);
-  --border: transparent;
-  --input: transparent;
+  --border: var(--gtm-border-subtle);
+  --input: var(--gtm-border-control);
   --ring: var(--gtm-focus-ring);
-  --chart-1: var(--t-color-blue9);
-  --chart-2: var(--t-color-turquoise9);
-  --chart-3: var(--t-color-orange9);
-  --chart-4: var(--t-color-purple9);
-  --chart-5: var(--t-color-red9);
-  --radius: 10px;
+  --radius: 16px;
   --sidebar: var(--gtm-material-sidebar);
   --sidebar-foreground: var(--t-font-color-primary);
   --sidebar-primary: var(--gtm-accent);
   --sidebar-primary-foreground: var(--gtm-accent-foreground);
   --sidebar-accent: var(--t-background-transparent-medium);
   --sidebar-accent-foreground: var(--t-font-color-primary);
-  --sidebar-border: transparent;
+  --sidebar-border: var(--gtm-border-subtle);
   --sidebar-ring: var(--gtm-focus-ring);
 }
