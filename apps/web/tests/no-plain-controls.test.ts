@@ -15,6 +15,12 @@ function files(dir: string): string[] {
     e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith(".tsx") ? [join(dir, e.name)] : [])
 }
 
+// Vendored third-party code kept verbatim: the Radix shadcn primitives and the Vercel AI Elements
+// (all of components/ai-elements except our own questionnaire). Fixing them would fork the originals.
+export function isVendored(rel: string) {
+  return rel.startsWith("components/ui-radix/") || (rel.startsWith("components/ai-elements/") && rel !== "components/ai-elements/questionnaire.tsx")
+}
+
 function stripComments(src: string) {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1")
 }
@@ -23,7 +29,7 @@ function counts() {
   const out: Record<string, number> = {}
   for (const file of files(SRC)) {
     const rel = relative(SRC, file).split("\\").join("/")
-    if (rel.startsWith("components/ui/")) continue
+    if (rel.startsWith("components/ui/") || isVendored(rel)) continue
     const n = stripComments(readFileSync(file, "utf8")).match(PLAIN)?.length ?? 0
     if (n) out[rel] = n
   }

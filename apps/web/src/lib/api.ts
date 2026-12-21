@@ -567,7 +567,7 @@ export class ClaudeTurnError extends Error {
 }
 
 export async function streamClaudeTurn(
-  body: { message: string; conversation_id?: string | null; model?: string; effort?: string },
+  body: { message: string; conversation_id?: string | null; model?: string; effort?: string; replace_from?: string },
   onEvent: (event: ChatStreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
@@ -744,6 +744,8 @@ export interface ApprovedToolCall {
 export interface ChatStreamEvent {
   conversation_id?: string
   content?: string
+  /** Claude Code mode only: the model's thinking text. */
+  reasoning?: string
   tool_call?: { name: string; args: Record<string, unknown> }
   tool_result?: { name: string; result: Record<string, unknown> }
   tool_denied?: { name: string }
@@ -767,6 +769,8 @@ export interface StreamChatOpts {
   signal?: AbortSignal
   approvedToolCalls?: ApprovedToolCall[]
   companyResearch?: boolean
+  /** Edit / regenerate: the saved message this turn replaces (it and later ones are dropped server side). */
+  replaceFrom?: string
 }
 
 export async function streamChat(
@@ -794,6 +798,7 @@ export async function streamChat(
       conversation_id: conversationId,
       ...(opts.companyResearch ? { company_research: true } : {}),
       ...(opts.approvedToolCalls?.length ? { approved_tool_calls: opts.approvedToolCalls } : {}),
+      ...(opts.replaceFrom ? { replace_from: opts.replaceFrom } : {}),
     }),
   })
   if (!res.ok || !res.body) throw new Error(`Chat failed: ${res.status}`)
