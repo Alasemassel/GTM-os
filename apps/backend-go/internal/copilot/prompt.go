@@ -23,12 +23,12 @@ var promptTemplate string
 //go:embed openui_system_prompt.txt
 var openUISpec string
 
-// icpText is the ICP block rendered from services/leadgen/config.py ICP (a constant).
-const icpText = "**Value Proposition:** Yupcha Superadmin Console — Unified multi-database CRM for candidate tracking, attendance, client management, and automated reporting\n" +
-	"**Target Industries:** HR Services, IT Staffing, Recruitment, Workforce Solutions, Payroll, Recruitment Process Outsourcing, Contract Staffing, Executive Search\n" +
-	"**Target Cities:** Bangalore, Mumbai, Delhi, Hyderabad, Pune, Chennai, Noida, Gurgaon\n" +
-	"**Preferred Size:** 10+ employees\n" +
-	"**Preferred Specializations:** IT Staffing, Workforce Management, Recruitment Process Outsourcing, HR SaaS, Staffing & Payroll"
+// icpText is the Hyko ICP block (gtm/ICP.md, condensed).
+const icpText = "**Value Proposition:** Hyko.ai (by Bigmama technology) — the natural no-code AI agent builder: teach an agent a task in plain language, then let it work; self-hostable (VPC, on-prem, air-gapped); white label for enterprises' own staff\n" +
+	"**Target Industries:** Finance, sales, HR and marketing teams; IT/CIO in regulated or data-sensitive sectors; consultancies and agencies; media\n" +
+	"**Target Markets:** France and the EU first, UK, US; Middle East and North Africa under consent rules\n" +
+	"**Preferred Size:** SMBs (10-500 employees) and enterprises\n" +
+	"**Rules:** facts only from hyko.ai; never promise outcomes; never invent customers; drafts only, a person sends"
 
 // PromptStats is the part of get_stats() the prompt reads. Nil means no store (Python's store=None).
 type PromptStats struct {

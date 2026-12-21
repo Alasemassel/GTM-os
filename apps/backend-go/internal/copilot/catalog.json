@@ -945,6 +945,39 @@
           }
         }
       }
+    },
+    {
+      "name": "search_records",
+      "executor": "go",
+      "dangerous": false,
+      "safe": true,
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "search_records",
+          "description": "Search the workspace's companies or people in Records (the CRM records the user sees in GTM OS). Use this first for any question about the user's companies, accounts or contacts. Returns the total count and matching records with their fields.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "record_type": {
+                "type": "string",
+                "description": "company or person",
+                "default": "company"
+              },
+              "query": {
+                "type": "string",
+                "description": "Optional search text (name, domain, keyword); empty lists all"
+              },
+              "limit": {
+                "type": "integer",
+                "description": "Max results to return",
+                "default": 20
+              }
+            },
+            "required": []
+          }
+        }
+      }
     }
   ],
   "dangerous_tools": {
@@ -1025,12 +1058,17 @@
     "get_lead_detail",
     "get_lead_stats",
     "search_leads",
+    "search_records",
     "suggest_outreach",
     "verify_people_at_company"
   ],
   "unlisted": [],
   "info_response": {
     "actions": [
+      {
+        "name": "search_records",
+        "description": "Search companies and people in Records"
+      },
       {
         "name": "search_leads",
         "description": "Search leads in the database"

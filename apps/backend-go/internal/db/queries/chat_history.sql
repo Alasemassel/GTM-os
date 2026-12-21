@@ -31,6 +31,14 @@ JOIN chat_conversations c ON c.id = m.conversation_id
 WHERE m.conversation_id = @conversation_id AND c.workspace_id = @workspace_id AND c.user_id = @user_id
 ORDER BY m.created_at ASC, m.id ASC;
 
+-- Edit / regenerate: drops a message and everything after it, only in a conversation of (workspace, user).
+-- name: ChatTruncateFrom :execrows
+DELETE FROM chat_messages m
+USING chat_conversations c, chat_messages f
+WHERE c.id = m.conversation_id AND c.id = @conversation_id AND c.workspace_id = @workspace_id AND c.user_id = @user_id
+  AND f.id = @message_id AND f.conversation_id = c.id
+  AND (m.created_at, m.id) >= (f.created_at, f.id);
+
 -- Inserts the message only while the conversation exists for (workspace, user)
 -- and bumps the conversation's updated_at in the same statement. No row back
 -- (pgx.ErrNoRows) means no such conversation (Python returns None).
