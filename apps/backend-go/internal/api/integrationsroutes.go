@@ -29,6 +29,8 @@ type integrationRoutes struct {
 	pool  *pgxpool.Pool
 	// discord sends the Settings test message (workspace webhook only, Discord hosts only).
 	discord *signalnotify.Notifier
+	// publicBase is the public origin OAuth redirect URIs are built on (PUBLIC_BASE_URL, else SSO_REDIRECT_BASE_URL).
+	publicBase string
 }
 
 func (s integrationRoutes) list(w http.ResponseWriter, r *http.Request) {
@@ -232,18 +234,8 @@ func (s integrationRoutes) wsUpdate(w http.ResponseWriter, r *http.Request) {
 // discordTest posts signalnotify.TestMessage to the workspace's Discord webhook (?workspace_id=,
 // integrations.manage like wsUpdate).
 func (s integrationRoutes) discordTest(w http.ResponseWriter, r *http.Request) {
-	ws, ok := s.resolveWorkspace(w, r)
+	ws, _, ok := s.requireManage(w, r)
 	if !ok {
-		return
-	}
-	p, _ := identity.PrincipalFrom(r.Context())
-	allowed, err := s.st.HasPermission(r.Context(), ws, p.User.ID, "integrations.manage", "admin", "editor")
-	if err != nil {
-		s.fail(w, "permission")
-		return
-	}
-	if !allowed {
-		httpx.Detail(w, http.StatusForbidden, "Insufficient workspace role")
 		return
 	}
 	writeDiscordTest(w, s.discord.Send(r.Context(), ws, signalnotify.TestMessage))

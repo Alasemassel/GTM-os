@@ -1,0 +1,52 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/integrations/oauth/providers?workspace_id=ws-alpha",
+    "headers": {
+      "Authorization": "<redacted>"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "workspace_id": "ws-alpha",
+      "providers": [
+        {
+          "id": "sheets",
+          "name": "Google",
+          "connectable": false,
+          "connected": false,
+          "account": "",
+          "env": "GOOGLE_OAUTH_CLIENT_ID/SECRET"
+        },
+        {
+          "id": "hubspot",
+          "name": "HubSpot",
+          "connectable": false,
+          "connected": false,
+          "account": "",
+          "env": "HUBSPOT_OAUTH_CLIENT_ID/SECRET"
+        },
+        {
+          "id": "airtable",
+          "name": "Airtable",
+          "connectable": false,
+          "connected": false,
+          "account": "",
+          "env": "AIRTABLE_OAUTH_CLIENT_ID/SECRET"
+        },
+        {
+          "id": "salesforce",
+          "name": "Salesforce",
+          "connectable": false,
+          "connected": false,
+          "account": "",
+          "env": "SALESFORCE_OAUTH_CLIENT_ID/SECRET"
+        }
+      ]
+    }
+  }
+}

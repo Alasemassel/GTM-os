@@ -48,7 +48,7 @@ func RegisterSettings(r *httpx.Router, d Deps) {
 	wsRes := secrets.NewResolver(d.Envelope, secrets.NewPgStore(d.Pool), d.getenv())
 	integ := integrationRoutes{settingsRoutes: s, st: d.Identity, pool: d.Pool, integ: &settings.Integrations{
 		List: reg.Integrations, App: app, WS: wsRes,
-	}, discord: &signalnotify.Notifier{Secrets: wsRes, Client: d.Egress, Log: d.Log}}
+	}, discord: &signalnotify.Notifier{Secrets: wsRes, Client: d.Egress, Log: d.Log}, publicBase: publicBaseURL(d)}
 	user := []httpx.Middleware{identity.Authenticate(d.Signer, d.Identity)}
 	admin := append(append([]httpx.Middleware{}, user...), identity.RequireGlobalAdmin())
 	r.Handle("GET /api/settings/providers", http.HandlerFunc(s.list), user...)
@@ -65,8 +65,20 @@ func RegisterSettings(r *httpx.Router, d Deps) {
 	r.Handle("GET /api/settings/workspace-integrations", http.HandlerFunc(integ.wsList), user...)
 	r.Handle("PUT /api/settings/workspace-integrations/{integration_id}", http.HandlerFunc(integ.wsUpdate), user...)
 	r.Handle("POST /api/integrations/discord/test", http.HandlerFunc(integ.discordTest), user...)
+	r.Handle("GET /api/integrations/oauth/providers", http.HandlerFunc(integ.oauthProviders), user...)
+	r.Handle("POST /api/integrations/{integration_id}/oauth/start", http.HandlerFunc(integ.oauthStart), user...)
+	r.Handle("DELETE /api/integrations/{integration_id}/oauth", http.HandlerFunc(integ.oauthDisconnect), user...)
+	r.Handle("GET /api/integrations/oauth/callback", http.HandlerFunc(integ.oauthCallback))
 	ws := append(append([]httpx.Middleware{}, user...), identity.Workspace(d.Identity))
 	r.Handle("GET /api/settings/llm-usage", http.HandlerFunc(s.llmUsage), ws...)
+}
+
+// publicBaseURL is PUBLIC_BASE_URL, else SSO_REDIRECT_BASE_URL: the public origin of this app.
+func publicBaseURL(d Deps) string {
+	if v := strings.TrimSpace(d.getenv()("PUBLIC_BASE_URL")); v != "" {
+		return v
+	}
+	return d.Flags.Governance.SSORedirectBaseURL
 }
 
 type settingsRoutes struct {
