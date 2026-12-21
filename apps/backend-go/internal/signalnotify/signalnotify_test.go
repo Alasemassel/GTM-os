@@ -20,7 +20,7 @@ func TestFormat(t *testing.T) {
 	}
 	long := make([]Item, 10)
 	for i := range long {
-		long[i] = Item{Company: strings.Repeat("C", 500), Type: "competitor_news", Title: strings.Repeat("x", 1000), URL: "https://e.com/" + strings.Repeat("p", 280)}
+		long[i] = Item{Company: strings.Repeat("C", 500), Type: "competitor_news", Title: strings.Repeat("x", 1000), URL: "https://e.com/" + strings.Repeat("p", 480)}
 	}
 	cases := []struct {
 		name  string
@@ -28,16 +28,18 @@ func TestFormat(t *testing.T) {
 		want  []string
 		not   []string
 	}{
-		{"basic", []Item{{Company: "Acme", Type: "competitor_news", Title: "Raised", URL: "https://x.com/a"}},
-			[]string{"New signals (1)\n• **Acme** · competitor news — Raised <https://x.com/a>"}, nil},
-		{"escape", []Item{{Company: "*Evil*_co", Type: "event", Title: "@everyone hi @here `x` ~y~ |z| >q <@123>"}},
-			[]string{`\*Evil\*\_co`, "everyone hi here", "\\`x\\`", `\~y\~`, `\|z\|`, `\>q`, `\<\@123\>`}, []string{"@everyone", "@here"}},
-		{"bad url dropped", []Item{{Company: "A", Type: "e", Title: "t", URL: "javascript:alert(1)"}}, nil, []string{"javascript"}},
+		{"basic", []Item{{Company: "Acme", Type: "competitor_news", Title: "Raised $5M - Reuters", URL: "https://x.com/a"}},
+			[]string{"**New signals (1)**\n\n`Industry news`  **Acme**\n```\nRaised $5M\n```\n-# [Reuters · Read article](<https://x.com/a>)"}, nil},
+		{"no source", []Item{{Company: "A", Type: "news", Title: "Plain", URL: "https://x.com/a"}}, []string{"-# [Read article](<https://x.com/a>)"}, nil},
+		{"escape", []Item{{Company: "*Evil*_co", Type: "event", Title: "@everyone `x`"}},
+			[]string{`\*Evil\*\_co`, "@everyone 'x'"}, []string{"`x`"}},
+		{"bad url dropped", []Item{{Company: "A", Type: "e", Title: "t", URL: "javascript:alert(1)"}}, nil, []string{"javascript", "Read article"}},
+		{"paren url dropped", []Item{{Company: "A", Type: "e", Title: "t", URL: "https://x.com/a)b"}}, nil, []string{"Read article"}},
 		{"cap 10", many, []string{"New signals (13)", "t9", "+3 more in GTM OS"}, []string{"t10"}},
-		{"newline flattened", []Item{{Company: "A", Type: "e", Title: "a\nb"}}, []string{"— a b"}, nil},
+		{"newline flattened", []Item{{Company: "A", Type: "e", Title: "a\nb"}}, []string{"```\na b\n```"}, nil},
 	}
 	for _, c := range cases {
-		got := Format(c.items)
+		got := strings.Join(Format(c.items), "\n")
 		for _, w := range c.want {
 			if !strings.Contains(got, w) {
 				t.Errorf("%s: missing %q in %q", c.name, w, got)
@@ -49,11 +51,31 @@ func TestFormat(t *testing.T) {
 			}
 		}
 	}
-	if got := Format(long); len([]rune(got)) > maxChars || !strings.Contains(got, "more in GTM OS") {
-		t.Errorf("long: %d chars, %q", len([]rune(got)), got[len(got)-30:])
+	msgs := Format(long)
+	if len(msgs) < 2 || !strings.Contains(msgs[len(msgs)-1], "Read article") {
+		t.Errorf("long: %d messages", len(msgs))
 	}
-	if Format(nil) != "" {
+	for _, m := range msgs {
+		if len([]rune(m)) > maxChars {
+			t.Errorf("message of %d chars", len([]rune(m)))
+		}
+	}
+	if Format(nil) != nil {
 		t.Error("empty")
+	}
+}
+
+func TestTopicLabel(t *testing.T) {
+	for _, c := range []struct{ title, company, want string }{
+		{"Is SPUS Worth Buying?", "SP Funds", "Competitor move"},
+		{"Islamic finance summit in Houston", "Wasat", "Event"},
+		{"Malaysia's first Shariah bitcoin ETF", "Wasat", "Crypto & Shariah"},
+		{"New auto-IRA deadline for employers", "Wasat", "Employers & retirement"},
+		{"Something else entirely", "Wasat", "Industry news"},
+	} {
+		if got := TopicLabel(c.title, c.company); got != c.want {
+			t.Errorf("%q: %q, want %q", c.title, got, c.want)
+		}
 	}
 }
 

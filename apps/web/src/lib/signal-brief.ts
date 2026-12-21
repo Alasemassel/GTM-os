@@ -37,7 +37,7 @@ export interface SignalBrief {
   next: string
 }
 
-const COMPETITORS = /\b(wahed|musaffa|zoya|amana|saturna|sp funds|spus|betterment|wealthfront|shariaportfolio)\b/i
+const COMPETITORS = /\b(wahed|musaffa|zoya|amana|saturna|sp funds|spus|betterment|wealthfront|shariaportfolio|manzil|islamicly|ethica)\b/i
 
 const TOPICS: { topic: SignalTopic; label: string; test: RegExp; why: string; next: string }[] = [
   { topic: "community", label: "Community climate",

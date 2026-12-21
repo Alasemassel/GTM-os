@@ -58,43 +58,88 @@ func cut(s string, n int) string {
 	return s
 }
 
-func line(it Item) string {
+// topics mirrors apps/web/src/lib/signal-brief.ts (TOPICS): the same label the
+// Signals page shows, picked from the headline and company. Keep the two in sync.
+var topics = []struct {
+	label string
+	re    *regexp.Regexp
+}{
+	{"Community climate", regexp.MustCompile(`(?i)islamophob|anti-muslim|\bban\b|censure|hate|attack|off (public )?campus`)},
+	{"Competitor move", regexp.MustCompile(`(?i)\b(wahed|musaffa|zoya|amana|saturna|sp funds|spus|betterment|wealthfront|shariaportfolio|manzil|islamicly|ethica)\b`)},
+	{"Event", regexp.MustCompile(`(?i)conference|summit|forum|expo|convention|symposium|gala`)},
+	{"Campus", regexp.MustCompile(`(?i)muslim student|\bmsa\b|students? association|university|college`)},
+	{"Employers & retirement", regexp.MustCompile(`(?i)auto-?ira|401\(?k\)?|retirement plan|employer|payroll`)},
+	{"Crypto & Shariah", regexp.MustCompile(`(?i)bitcoin|crypto|digital asset|token`)},
+	{"Market trend", regexp.MustCompile(`(?i)\betfs?\b|\bfunds?\b|sukuk|shariah|sharia|halal invest|islamic finance|zakat|purification`)},
+}
+
+// TopicLabel is the Signals page label for a signal ("Industry news" when no rule matches).
+func TopicLabel(title, company string) string {
+	h := title + " " + company
+	for _, t := range topics {
+		if t.re.MatchString(h) {
+			return t.label
+		}
+	}
+	return "Industry news"
+}
+
+// block renders one signal: company and type, the headline in a code box, then a
+// small clickable "source · Read article" link (Discord -# subtext; <url> keeps the
+// preview off). A code box cannot hold a clickable link, hence the separate line.
+func block(it Item) string {
 	company := it.Company
 	if company == "" {
 		company = "Unknown company"
 	}
-	l := "• **" + escape(cut(company, 60)) + "** · " + escape(strings.ReplaceAll(it.Type, "_", " ")) + " — " + escape(cut(it.Title, maxTitle))
+	title, source := splitSource(strings.Join(strings.Fields(it.Title), " "))
+	// Inside a code box only backticks matter; mentions never ping (allowed_mentions is empty).
+	title = strings.ReplaceAll(cut(title, maxTitle), "`", "'")
+	b := "`" + TopicLabel(title, it.Company) + "`  **" + escape(cut(company, 60)) + "**\n```\n" + title + "\n```"
 	if u, err := url.Parse(it.URL); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" &&
-		!strings.ContainsAny(it.URL, "<> \t\r\n") && len(it.URL) <= 300 {
-		l += " <" + it.URL + ">"
+		!strings.ContainsAny(it.URL, "<>() \t\r\n") && len(it.URL) <= 500 {
+		label := "Read article"
+		if source != "" {
+			label = escape(cut(source, 40)) + " · " + label
+		}
+		b += "\n-# [" + label + "](<" + it.URL + ">)"
 	}
-	return l
+	return b
 }
 
-// Format renders one message for the items: a header, at most 10 lines, then a
-// "+N more" line; the whole message stays within 1900 characters.
-func Format(items []Item) string {
-	if len(items) == 0 {
-		return ""
+// splitSource splits Google News' "Headline - Source" into its two parts.
+func splitSource(title string) (string, string) {
+	if i := strings.LastIndex(title, " - "); i > 0 && len([]rune(title[i+3:])) <= 40 {
+		return title[:i], title[i+3:]
 	}
-	msg := fmt.Sprintf("New signals (%d)", len(items))
+	return title, ""
+}
+
+// Format renders the items as one or more messages (each within 1900 characters):
+// a header, at most 10 signal blocks in total, then a "+N more" line.
+func Format(items []Item) []string {
+	if len(items) == 0 {
+		return nil
+	}
+	msgs := []string{fmt.Sprintf("**New signals (%d)**", len(items))}
 	shown := 0
 	for _, it := range items {
 		if shown == maxLines {
 			break
 		}
-		l := line(it)
-		// reserve room for the "+N more" tail
-		if len([]rune(msg))+1+len([]rune(l))+40 > maxChars {
-			break
+		blk := block(it)
+		last := &msgs[len(msgs)-1]
+		if len([]rune(*last))+2+len([]rune(blk)) > maxChars-40 {
+			msgs = append(msgs, blk)
+		} else {
+			*last += "\n\n" + blk
 		}
-		msg += "\n" + l
 		shown++
 	}
 	if rest := len(items) - shown; rest > 0 {
-		msg += fmt.Sprintf("\n+%d more in GTM OS", rest)
+		msgs[len(msgs)-1] += fmt.Sprintf("\n\n+%d more in GTM OS", rest)
 	}
-	return msg
+	return msgs
 }
 
 // Filter keeps the items whose type is listed in types (comma-separated; blank keeps all).
@@ -185,7 +230,11 @@ func (n *Notifier) Notify(ctx context.Context, ws string, items []Item) {
 	if items = Filter(items, types); len(items) == 0 {
 		return
 	}
-	err = n.Send(ctx, ws, Format(items))
+	for _, msg := range Format(items) {
+		if err = n.Send(ctx, ws, msg); err != nil {
+			break
+		}
+	}
 	var se *StatusError
 	switch {
 	case err == nil, errors.Is(err, ErrNoWebhook):
