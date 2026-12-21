@@ -124,7 +124,7 @@ export function AppSidebar() {
         <DropdownMenu>
           <DropdownMenuTrigger title="Switch workspace" aria-label={iconOnly ? "Switch workspace, " + (activeWorkspace?.name ?? "GTM OS") : undefined} disabled={switching} aria-busy={switching}
             render={<SidebarMenuButton size="lg" className="data-popup-open:bg-sidebar-accent" />}>
-            <span className="gtm-shell-logo"><img src="/opengtm-mark-v8.svg" alt="" /></span>
+            <span className="gtm-shell-logo"><img src="/hyko-mark-light.svg" alt="" className="dark:hidden" /><img src="/hyko-mark-dark.svg" alt="" className="hidden dark:block" /></span>
             <span className="grid min-w-0 flex-1 text-left leading-tight">
               <span className="truncate text-sm font-semibold">{serverLabel ? activeWorkspace?.name ?? "GTM OS" : "GTM OS"}</span>
               <span className="truncate text-xs text-muted-foreground" title={connection ?? undefined}>{serverLabel ?? activeWorkspace?.name ?? "No workspace"}</span>
@@ -203,7 +203,7 @@ export function AppSidebar() {
         {!iconOnly && tab === "agents" && <SidebarGroup><SidebarMenu>
           {AGENT_PAGES.map(item => <SidebarMenuItem key={item.to}>
             <SidebarMenuButton isActive={isNavigationActive(pathname, item.to)} render={<NavLink to={item.to} />} onClick={closeMobile}>
-              <item.icon aria-hidden="true" /><span>{item.label === "Agents" ? "Wasat agents" : item.label}</span>
+              <item.icon aria-hidden="true" /><span>{item.label === "Agents" ? "Hyko agents" : item.label}</span>
               {item.to === "/agents" && activeJobs > 0 && <span className="ml-auto text-xs text-muted-foreground">{activeJobs}</span>}
             </SidebarMenuButton>
           </SidebarMenuItem>)}

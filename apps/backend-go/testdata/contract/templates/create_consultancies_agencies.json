@@ -6,15 +6,15 @@
       "X-Workspace-Id": "\u003credacted\u003e"
     },
     "method": "POST",
-    "path": "/api/templates/msa-workshops/create"
+    "path": "/api/templates/consultancies-agencies/create"
   },
   "response": {
     "body": {
-      "columns_count": 12,
+      "columns_count": 14,
       "enrichment_columns_count": 3,
-      "id": "73edd495-b3fc-46b1-a0f1-6dee3cc559e9",
-      "name": "MSA campus workshops",
-      "template": "msa-workshops"
+      "id": "1786b235-7d09-4a8f-a0a2-b68793d29b8d",
+      "name": "Consultancies \u0026 agencies",
+      "template": "consultancies-agencies"
     },
     "headers": {
       "content-type": "application/json"

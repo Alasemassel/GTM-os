@@ -13,10 +13,10 @@
           "icon": "sparkles",
           "label": "Data hygiene"
         },
-        "partnerships": {
+        "outbound": {
           "color": "text-blue-400",
-          "icon": "handshake",
-          "label": "Partnerships"
+          "icon": "send",
+          "label": "Outbound"
         },
         "research": {
           "color": "text-amber-400",
@@ -38,10 +38,10 @@
             "waterfall": 1
           },
           "columns_count": 7,
-          "description": "Watch partner sites for new boards, event pages and news: a timely reason to reach out.",
-          "icon": "activity",
-          "name": "Partner signals",
-          "slug": "partner-signals"
+          "description": "Watch target accounts for ops/automation hiring, AI initiatives, a new CIO or COO, and data-sovereignty news: a timely reason to reach out.",
+          "icon": "radar",
+          "name": "Account signals",
+          "slug": "account-signals"
         }
       ],
       "total": 1

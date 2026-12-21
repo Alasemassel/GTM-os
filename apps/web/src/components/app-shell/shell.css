@@ -8,10 +8,9 @@
 .gtm-shell-logo {
   display: inline-flex; align-items: center; justify-content: center;
   width:32px; height:32px; flex-shrink:0;
-  border-radius: 9px; background: #16181d;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.18);
+  border-radius: 9px;
 }
-.gtm-shell-logo img { width: 20px; height: 20px; }
+.gtm-shell-logo img { width: 32px; height: 32px; }
 
 /* Search reads as a field, not a nav row. */
 .gtm-shell-search { background: var(--background); white-space: nowrap; }

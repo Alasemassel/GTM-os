@@ -19,7 +19,7 @@ describe("shared application navigation", () => {
     expect([...routes].sort()).toEqual([
       "/overview", "/companies", "/people", "/chat", "/leads", "/audiences", "/workbooks", "/templates", "/search",
       "/agents", "/outreach", "/automations", "/watches", "/signals", "/sources",
-      "/analytics", "/agency", "/campaigns", "/notifications", "/settings", "/wasat-agents",
+      "/analytics", "/agency", "/campaigns", "/notifications", "/settings", "/hyko-agents",
     ].sort())
   })
   test("keeps every single-key shortcut unique and unchanged", () => {
@@ -28,7 +28,7 @@ describe("shared application navigation", () => {
     expect(Object.fromEntries(ALL_NAVIGATION.map(item => [item.key, item.to]))).toMatchObject({
       d: "/overview", b: "/companies", e: "/people", w: "/workbooks", a: "/audiences", i: "/signals", o: "/outreach",
       h: "/chat", t: "/agents", u: "/automations", v: "/watches", p: "/campaigns", r: "/sources", m: "/templates",
-      y: "/analytics", f: "/search", l: "/leads", k: "/agency", n: "/notifications", s: "/settings", q: "/wasat-agents",
+      y: "/analytics", f: "/search", l: "/leads", k: "/agency", n: "/notifications", s: "/settings", q: "/hyko-agents",
     })
   })
   test("organises pages into the seven task areas plus Home and Assistant", () => {
@@ -36,7 +36,7 @@ describe("shared application navigation", () => {
       .toEqual(["Agents", "Find", "Records", "Enrich", "Engage", "Measure", "Admin"])
     expect(NAVIGATION_AREAS.filter(area => area.placement === "top").map(area => area.label)).toEqual(["Home", "Assistant"])
     const pages = (id: string) => NAVIGATION_AREAS.find(area => area.id === id)?.pages.map(page => page.to)
-    expect(pages("agents")).toEqual(["/wasat-agents"])
+    expect(pages("agents")).toEqual(["/hyko-agents"])
     expect(pages("find")).toEqual(["/search", "/sources", "/signals", "/watches"])
     expect(pages("records")).toEqual(["/companies", "/people", "/audiences", "/leads"])
     expect(pages("enrich")).toEqual(["/workbooks", "/templates", "/agents"])

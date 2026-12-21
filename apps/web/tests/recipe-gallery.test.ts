@@ -21,9 +21,9 @@ test("gallery distinguishes load errors and broken cards from empty results", as
 })
 
 test("a recipe link accepts only one catalog slug", () => {
-  const params = new URLSearchParams("recipe=msa-workshop-outreach&workspace=private&key=secret")
+  const params = new URLSearchParams("recipe=department-agent-outreach&workspace=private&key=secret")
   const slug = requestedRecipe(params)
-  expect(slug).toBe("msa-workshop-outreach")
+  expect(slug).toBe("department-agent-outreach")
   params.append("recipe", "another")
   expect(requestedRecipe(params)).toBeNull()
   for (const value of ["", "..", "../admin", "//example.com", "a?key=secret", "a#workspace", "a%2fb"]) {
@@ -32,7 +32,7 @@ test("a recipe link accepts only one catalog slug", () => {
 })
 
 test("sign-in preserves internal review links but not external or malformed destinations", () => {
-  const from = "/templates?recipe=msa-workshop-outreach"
+  const from = "/templates?recipe=department-agent-outreach"
   expect(loginReturnPath({ from })).toBe(from)
   for (const value of ["https://example.com", "//example.com", "/\\example.com", "/\t/example.com", "/a/..//example.com", { pathname: from }]) {
     expect(loginReturnPath({ from: value })).toBe("/overview")

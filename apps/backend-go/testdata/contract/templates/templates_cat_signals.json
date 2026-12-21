@@ -8,25 +8,30 @@
   "response": {
     "body": {
       "categories": {
-        "campus": {
+        "departments": {
           "color": "text-blue-400",
-          "icon": "graduation-cap",
-          "label": "Campus (MSAs)"
-        },
-        "community": {
-          "color": "text-emerald-400",
-          "icon": "users",
-          "label": "Community (mosques, schools)"
+          "icon": "building-2",
+          "label": "Department leaders"
         },
         "events": {
           "color": "text-amber-400",
           "icon": "calendar",
-          "label": "Events \u0026 creators"
+          "label": "Events"
         },
-        "professional": {
+        "experts": {
+          "color": "text-cyan-400",
+          "icon": "graduation-cap",
+          "label": "Experts \u0026 Starter Pack"
+        },
+        "it": {
+          "color": "text-emerald-400",
+          "icon": "shield",
+          "label": "IT \u0026 sovereignty"
+        },
+        "services": {
           "color": "text-purple-400",
-          "icon": "building-2",
-          "label": "Professionals \u0026 employers"
+          "icon": "briefcase",
+          "label": "Consultancies, agencies \u0026 media"
         },
         "signals": {
           "color": "text-rose-400",
@@ -40,12 +45,22 @@
           "columns": [
             {
               "key": "company",
-              "name": "Organization",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
               "type": "text"
             },
             {
               "key": "specialization",
-              "name": "Type",
+              "name": "Segment",
               "type": "text"
             },
             {
@@ -55,7 +70,7 @@
             },
             {
               "key": "state",
-              "name": "State",
+              "name": "Country / region",
               "type": "text"
             },
             {
@@ -65,8 +80,13 @@
             },
             {
               "key": "email",
-              "name": "General email",
+              "name": "Email",
               "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
             },
             {
               "key": "status",
@@ -79,12 +99,12 @@
               "type": "number"
             }
           ],
-          "description": "Partners already contacted: track replies and booked sessions; nothing is sent automatically.",
+          "description": "Accounts already contacted: track replies, demos booked and Starter Pack applications; nothing is sent automatically.",
           "enrichment_columns": [
             {
               "condition": "{email} == \"\"",
               "id": "enrich_email",
-              "name": "General email (waterfall)",
+              "name": "Email (waterfall)",
               "target_field": "email",
               "type": "waterfall",
               "verify": true,
@@ -112,8 +132,8 @@
           "filter": {
             "status": "contacted"
           },
-          "id": "partner-pipeline",
-          "name": "Partner pipeline follow-up"
+          "id": "pipeline-followup",
+          "name": "Pipeline follow-up"
         }
       ],
       "total": 1

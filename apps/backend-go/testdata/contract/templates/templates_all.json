@@ -7,45 +7,31 @@
   },
   "response": {
     "body": {
-      "categories": {
-        "campus": {
-          "color": "text-blue-400",
-          "icon": "graduation-cap",
-          "label": "Campus (MSAs)"
-        },
-        "community": {
-          "color": "text-emerald-400",
-          "icon": "users",
-          "label": "Community (mosques, schools)"
-        },
-        "events": {
-          "color": "text-amber-400",
-          "icon": "calendar",
-          "label": "Events \u0026 creators"
-        },
-        "professional": {
-          "color": "text-purple-400",
-          "icon": "building-2",
-          "label": "Professionals \u0026 employers"
-        },
-        "signals": {
-          "color": "text-rose-400",
-          "icon": "activity",
-          "label": "Pipeline \u0026 signals"
-        }
-      },
       "templates": [
         {
-          "category": "campus",
+          "id": "finance-ops-leaders",
+          "name": "Finance & ops leaders",
+          "description": "CFOs, finance and ops managers with invoice reconciliation, PO matching, exception triage or approval routing to automate.",
+          "category": "departments",
           "columns": [
             {
               "key": "company",
-              "name": "Organization",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
               "type": "text"
             },
             {
               "key": "specialization",
-              "name": "Type",
+              "name": "Segment",
               "type": "text"
             },
             {
@@ -55,7 +41,7 @@
             },
             {
               "key": "state",
-              "name": "State",
+              "name": "Country / region",
               "type": "text"
             },
             {
@@ -65,12 +51,12 @@
             },
             {
               "key": "email",
-              "name": "General email",
+              "name": "Email",
               "type": "email"
             },
             {
               "key": "linkedin_url",
-              "name": "Instagram / social",
+              "name": "LinkedIn",
               "type": "url"
             },
             {
@@ -84,28 +70,27 @@
               "type": "number"
             }
           ],
-          "description": "Muslim Student Associations to offer a free 'halal investing and your first 401(k)' workshop. G1.",
           "enrichment_columns": [
             {
-              "condition": "{email} == \"\"",
               "id": "enrich_email",
-              "name": "General email (waterfall)",
-              "target_field": "email",
+              "name": "Email (waterfall)",
               "type": "waterfall",
-              "verify": true,
+              "target_field": "email",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
                 "email_harvester",
                 "ddg_email"
               ],
+              "condition": "{email} == \"\"",
+              "verify": true,
               "width": 220
             },
             {
               "id": "enrich_about",
               "name": "About",
-              "target_field": "description",
               "type": "waterfall",
+              "target_field": "description",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
@@ -115,31 +100,42 @@
             },
             {
               "id": "enrich_brief",
-              "max_steps": 4,
-              "name": "Partner brief",
-              "output_format": "text",
-              "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+              "name": "Account brief",
               "type": "research",
+              "output_format": "text",
+              "max_steps": 4,
+              "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
               "width": 320
             }
           ],
           "filter": {
-            "specialization": "MSA"
-          },
-          "id": "msa-workshops",
-          "name": "MSA campus workshops"
+            "specialization": "Finance"
+          }
         },
         {
-          "category": "campus",
+          "id": "sales-leaders",
+          "name": "Sales leaders",
+          "description": "Heads of sales and RevOps whose teams follow up leads, draft replies and book calls by hand.",
+          "category": "departments",
           "columns": [
             {
               "key": "company",
-              "name": "Organization",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
               "type": "text"
             },
             {
               "key": "specialization",
-              "name": "Type",
+              "name": "Segment",
               "type": "text"
             },
             {
@@ -149,7 +145,7 @@
             },
             {
               "key": "state",
-              "name": "State",
+              "name": "Country / region",
               "type": "text"
             },
             {
@@ -159,12 +155,12 @@
             },
             {
               "key": "email",
-              "name": "General email",
+              "name": "Email",
               "type": "email"
             },
             {
               "key": "linkedin_url",
-              "name": "Instagram / social",
+              "name": "LinkedIn",
               "type": "url"
             },
             {
@@ -178,113 +174,27 @@
               "type": "number"
             }
           ],
-          "description": "MSA councils and regional networks: one contact that reaches many campuses. G1.",
           "enrichment_columns": [
             {
-              "condition": "{email} == \"\"",
               "id": "enrich_email",
-              "name": "General email (waterfall)",
-              "target_field": "email",
+              "name": "Email (waterfall)",
               "type": "waterfall",
-              "verify": true,
+              "target_field": "email",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
                 "email_harvester",
                 "ddg_email"
               ],
-              "width": 220
-            },
-            {
-              "id": "enrich_about",
-              "name": "About",
-              "target_field": "description",
-              "type": "waterfall",
-              "waterfall": [
-                "deep_scraper",
-                "jsonld_firmographics",
-                "ddg_company"
-              ],
-              "width": 280
-            }
-          ],
-          "filter": {
-            "specialization": "MSA council"
-          },
-          "id": "msa-councils",
-          "name": "Statewide MSA councils"
-        },
-        {
-          "category": "community",
-          "columns": [
-            {
-              "key": "company",
-              "name": "Organization",
-              "type": "text"
-            },
-            {
-              "key": "specialization",
-              "name": "Type",
-              "type": "text"
-            },
-            {
-              "key": "city",
-              "name": "City",
-              "type": "text"
-            },
-            {
-              "key": "state",
-              "name": "State",
-              "type": "text"
-            },
-            {
-              "key": "website",
-              "name": "Website",
-              "type": "url"
-            },
-            {
-              "key": "email",
-              "name": "General email",
-              "type": "email"
-            },
-            {
-              "key": "linkedin_url",
-              "name": "Instagram / social",
-              "type": "url"
-            },
-            {
-              "key": "status",
-              "name": "Status",
-              "type": "text"
-            },
-            {
-              "key": "score",
-              "name": "Fit",
-              "type": "number"
-            }
-          ],
-          "description": "Mosques and Islamic centers with youth, college or young-professional programs, for goal-based saving talks (Hajj, home, education). G1/G2.",
-          "enrichment_columns": [
-            {
               "condition": "{email} == \"\"",
-              "id": "enrich_email",
-              "name": "General email (waterfall)",
-              "target_field": "email",
-              "type": "waterfall",
               "verify": true,
-              "waterfall": [
-                "deep_scraper",
-                "jsonld_firmographics",
-                "email_harvester",
-                "ddg_email"
-              ],
               "width": 220
             },
             {
               "id": "enrich_about",
               "name": "About",
-              "target_field": "description",
               "type": "waterfall",
+              "target_field": "description",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
@@ -294,31 +204,42 @@
             },
             {
               "id": "enrich_brief",
-              "max_steps": 4,
-              "name": "Partner brief",
-              "output_format": "text",
-              "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+              "name": "Account brief",
               "type": "research",
+              "output_format": "text",
+              "max_steps": 4,
+              "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
               "width": 320
             }
           ],
           "filter": {
-            "specialization": "Mosque"
-          },
-          "id": "mosque-young-congregations",
-          "name": "Mosques with young congregations"
+            "specialization": "Sales"
+          }
         },
         {
-          "category": "community",
+          "id": "hr-marketing-leaders",
+          "name": "HR & marketing leaders",
+          "description": "HR leads (onboarding) and marketing leads (weekly campaign report) with repetitive multi-tool work.",
+          "category": "departments",
           "columns": [
             {
               "key": "company",
-              "name": "Organization",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
               "type": "text"
             },
             {
               "key": "specialization",
-              "name": "Type",
+              "name": "Segment",
               "type": "text"
             },
             {
@@ -328,7 +249,7 @@
             },
             {
               "key": "state",
-              "name": "State",
+              "name": "Country / region",
               "type": "text"
             },
             {
@@ -338,8 +259,13 @@
             },
             {
               "key": "email",
-              "name": "General email",
+              "name": "Email",
               "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
             },
             {
               "key": "status",
@@ -352,28 +278,27 @@
               "type": "number"
             }
           ],
-          "description": "Islamic schools for parent sessions on education and family goals (Fatima, Dina personas). G1/G2.",
           "enrichment_columns": [
             {
-              "condition": "{email} == \"\"",
               "id": "enrich_email",
-              "name": "General email (waterfall)",
-              "target_field": "email",
+              "name": "Email (waterfall)",
               "type": "waterfall",
-              "verify": true,
+              "target_field": "email",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
                 "email_harvester",
                 "ddg_email"
               ],
+              "condition": "{email} == \"\"",
+              "verify": true,
               "width": 220
             },
             {
               "id": "enrich_about",
               "name": "About",
-              "target_field": "description",
               "type": "waterfall",
+              "target_field": "description",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
@@ -383,22 +308,33 @@
             }
           ],
           "filter": {
-            "specialization": "Islamic school"
-          },
-          "id": "islamic-schools-parents",
-          "name": "Islamic schools (parent nights)"
+            "specialization": "HR / Marketing"
+          }
         },
         {
-          "category": "professional",
+          "id": "cio-sovereignty",
+          "name": "CIOs & IT leaders (sovereignty)",
+          "description": "CIOs and IT leaders who need AI agents on their own infrastructure: AWS, GCP, Azure, their VPC, on-prem or air-gapped.",
+          "category": "it",
           "columns": [
             {
               "key": "company",
-              "name": "Organization",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
               "type": "text"
             },
             {
               "key": "specialization",
-              "name": "Type",
+              "name": "Segment",
               "type": "text"
             },
             {
@@ -408,7 +344,7 @@
             },
             {
               "key": "state",
-              "name": "State",
+              "name": "Country / region",
               "type": "text"
             },
             {
@@ -418,12 +354,12 @@
             },
             {
               "key": "email",
-              "name": "General email",
+              "name": "Email",
               "type": "email"
             },
             {
               "key": "linkedin_url",
-              "name": "Instagram / social",
+              "name": "LinkedIn",
               "type": "url"
             },
             {
@@ -437,28 +373,337 @@
               "type": "number"
             }
           ],
-          "description": "Doctors, lawyers, tech and finance associations (IMANA, APPNA, NAML, Muppies...) for member sessions and sponsorships. G2/G3.",
           "enrichment_columns": [
             {
-              "condition": "{email} == \"\"",
               "id": "enrich_email",
-              "name": "General email (waterfall)",
-              "target_field": "email",
+              "name": "Email (waterfall)",
               "type": "waterfall",
-              "verify": true,
+              "target_field": "email",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
                 "email_harvester",
                 "ddg_email"
               ],
+              "condition": "{email} == \"\"",
+              "verify": true,
               "width": 220
             },
             {
               "id": "enrich_about",
               "name": "About",
-              "target_field": "description",
               "type": "waterfall",
+              "target_field": "description",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "ddg_company"
+              ],
+              "width": 280
+            },
+            {
+              "id": "enrich_sovereignty",
+              "name": "Sovereignty signals",
+              "type": "research",
+              "output_format": "text",
+              "max_steps": 4,
+              "prompt": "ROLE: You research data-sovereignty needs for Hyko.ai outreach.\nCONTEXT: Company: {company} ({specialization}). Website: {website}.\nTASK: Find public signs that data location or control matters to them (regulated sector, data-residency or on-prem mentions, security or AI-policy pages), then name the Hyko deployment option that fits: self-host on AWS, GCP, Azure or their VPC, on-prem, or air-gapped. Cite sources.\nFORMAT: 2 lines.\nFALLBACK: 'no public signal'.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+              "width": 320
+            }
+          ],
+          "filter": {
+            "specialization": "IT"
+          }
+        },
+        {
+          "id": "regulated-industries",
+          "name": "Regulated industries",
+          "description": "Companies in regulated or data-sensitive sectors where data residency, audit logs and SSO matter.",
+          "category": "it",
+          "columns": [
+            {
+              "key": "company",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
+              "type": "text"
+            },
+            {
+              "key": "specialization",
+              "name": "Segment",
+              "type": "text"
+            },
+            {
+              "key": "city",
+              "name": "City",
+              "type": "text"
+            },
+            {
+              "key": "state",
+              "name": "Country / region",
+              "type": "text"
+            },
+            {
+              "key": "website",
+              "name": "Website",
+              "type": "url"
+            },
+            {
+              "key": "email",
+              "name": "Email",
+              "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
+            },
+            {
+              "key": "status",
+              "name": "Status",
+              "type": "text"
+            },
+            {
+              "key": "score",
+              "name": "Fit",
+              "type": "number"
+            }
+          ],
+          "enrichment_columns": [
+            {
+              "id": "enrich_email",
+              "name": "Email (waterfall)",
+              "type": "waterfall",
+              "target_field": "email",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "condition": "{email} == \"\"",
+              "verify": true,
+              "width": 220
+            },
+            {
+              "id": "enrich_about",
+              "name": "About",
+              "type": "waterfall",
+              "target_field": "description",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "ddg_company"
+              ],
+              "width": 280
+            }
+          ],
+          "filter": {
+            "specialization": "Regulated"
+          }
+        },
+        {
+          "id": "white-label-prospects",
+          "name": "White label prospects (Enterprise)",
+          "description": "Large groups, banks, telcos, public bodies and IT integrators that could run Hyko under their own logo and brand colours, self-hosted in their own infrastructure.",
+          "category": "it",
+          "columns": [
+            {
+              "key": "company",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
+              "type": "text"
+            },
+            {
+              "key": "specialization",
+              "name": "Segment",
+              "type": "text"
+            },
+            {
+              "key": "city",
+              "name": "City",
+              "type": "text"
+            },
+            {
+              "key": "state",
+              "name": "Country / region",
+              "type": "text"
+            },
+            {
+              "key": "website",
+              "name": "Website",
+              "type": "url"
+            },
+            {
+              "key": "email",
+              "name": "Email",
+              "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
+            },
+            {
+              "key": "status",
+              "name": "Status",
+              "type": "text"
+            },
+            {
+              "key": "score",
+              "name": "Fit",
+              "type": "number"
+            }
+          ],
+          "enrichment_columns": [
+            {
+              "id": "enrich_email",
+              "name": "Email (waterfall)",
+              "type": "waterfall",
+              "target_field": "email",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "condition": "{email} == \"\"",
+              "verify": true,
+              "width": 220
+            },
+            {
+              "id": "enrich_about",
+              "name": "About",
+              "type": "waterfall",
+              "target_field": "description",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "ddg_company"
+              ],
+              "width": 280
+            },
+            {
+              "id": "enrich_white_label_fit",
+              "name": "White label fit (1-5)",
+              "type": "ai_formula",
+              "output_format": "number",
+              "prompt": "ROLE: You qualify enterprise accounts for Hyko.ai White label (Enterprise).\nCONTEXT: Company: {company}. Segment/department: {specialization}. Size: {company_size}. City/region: {city}, {state}. About: {description}.\nTASK: Score 1-5 how likely this enterprise is to want its own branded, self-hosted AI agent platform for its own staff, not for resale (5 = large group, bank, telco, public body or other large enterprise with data-sovereignty needs; 1 = small business with no sign of needing its own branded platform).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person. White label: say only that an enterprise can run Hyko under its own logo and brand colours, self-hosted in its own infrastructure; no price (it is 'Talk to sales'), delivery time, named white-label customers or reseller terms.",
+              "width": 120
+            },
+            {
+              "id": "enrich_white_label_opener",
+              "name": "White label opening line",
+              "type": "ai_formula",
+              "output_format": "text",
+              "prompt": "ROLE: You write the first line of a B2B email about Hyko.ai White label (Enterprise), for a human to review and send.\nCONTEXT: Company: {company} ({specialization}) in {city}. Contact title: {contact_title}. About: {description}.\nTASK: One opening sentence that ties running Hyko under their own logo and brand colours, self-hosted in their own infrastructure, to something this company actually does (for its own staff).\nFORMAT: One sentence, max 25 words, in English, or in French if the company's site is in French.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person. White label: say only that an enterprise can run Hyko under its own logo and brand colours, self-hosted in its own infrastructure; no price (it is 'Talk to sales'), delivery time, named white-label customers or reseller terms.",
+              "width": 300
+            }
+          ],
+          "filter": {
+            "specialization": "Enterprise"
+          }
+        },
+        {
+          "id": "consultancies-agencies",
+          "name": "Consultancies & agencies",
+          "description": "Consulting firms and agencies with client delivery, research and deck outlines to speed up.",
+          "category": "services",
+          "columns": [
+            {
+              "key": "company",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
+              "type": "text"
+            },
+            {
+              "key": "specialization",
+              "name": "Segment",
+              "type": "text"
+            },
+            {
+              "key": "city",
+              "name": "City",
+              "type": "text"
+            },
+            {
+              "key": "state",
+              "name": "Country / region",
+              "type": "text"
+            },
+            {
+              "key": "website",
+              "name": "Website",
+              "type": "url"
+            },
+            {
+              "key": "email",
+              "name": "Email",
+              "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
+            },
+            {
+              "key": "status",
+              "name": "Status",
+              "type": "text"
+            },
+            {
+              "key": "score",
+              "name": "Fit",
+              "type": "number"
+            }
+          ],
+          "enrichment_columns": [
+            {
+              "id": "enrich_email",
+              "name": "Email (waterfall)",
+              "type": "waterfall",
+              "target_field": "email",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "condition": "{email} == \"\"",
+              "verify": true,
+              "width": 220
+            },
+            {
+              "id": "enrich_about",
+              "name": "About",
+              "type": "waterfall",
+              "target_field": "description",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
@@ -468,31 +713,42 @@
             },
             {
               "id": "enrich_brief",
-              "max_steps": 4,
-              "name": "Partner brief",
-              "output_format": "text",
-              "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+              "name": "Account brief",
               "type": "research",
+              "output_format": "text",
+              "max_steps": 4,
+              "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
               "width": 320
             }
           ],
           "filter": {
-            "specialization": "Professional association"
-          },
-          "id": "professional-associations",
-          "name": "Muslim professional associations"
+            "specialization": "Consulting"
+          }
         },
         {
-          "category": "professional",
+          "id": "media-companies",
+          "name": "Media & content teams",
+          "description": "Media and content teams with episode cut-downs and captions to produce.",
+          "category": "services",
           "columns": [
             {
               "key": "company",
-              "name": "Organization",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
               "type": "text"
             },
             {
               "key": "specialization",
-              "name": "Type",
+              "name": "Segment",
               "type": "text"
             },
             {
@@ -502,7 +758,7 @@
             },
             {
               "key": "state",
-              "name": "State",
+              "name": "Country / region",
               "type": "text"
             },
             {
@@ -512,8 +768,13 @@
             },
             {
               "key": "email",
-              "name": "General email",
+              "name": "Email",
               "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
             },
             {
               "key": "status",
@@ -526,28 +787,27 @@
               "type": "number"
             }
           ],
-          "description": "Clinics, firms and founders who may need a halal 401(k) or face a state auto-IRA deadline (Hamza, Zayn personas). G3.",
           "enrichment_columns": [
             {
-              "condition": "{email} == \"\"",
               "id": "enrich_email",
-              "name": "General email (waterfall)",
-              "target_field": "email",
+              "name": "Email (waterfall)",
               "type": "waterfall",
-              "verify": true,
+              "target_field": "email",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
                 "email_harvester",
                 "ddg_email"
               ],
+              "condition": "{email} == \"\"",
+              "verify": true,
               "width": 220
             },
             {
               "id": "enrich_about",
               "name": "About",
-              "target_field": "description",
               "type": "waterfall",
+              "target_field": "description",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
@@ -557,17 +817,122 @@
             }
           ],
           "filter": {
-            "specialization": "Employer"
-          },
-          "id": "muslim-employers",
-          "name": "Muslim-owned employers"
+            "specialization": "Media"
+          }
         },
         {
+          "id": "independent-experts",
+          "name": "Independent experts (Starter Pack)",
+          "description": "Experts ready to change how they work, for the 6-month Starter Pack cohort (max 10 participants, no developer skills needed).",
+          "category": "experts",
+          "columns": [
+            {
+              "key": "company",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
+              "type": "text"
+            },
+            {
+              "key": "specialization",
+              "name": "Segment",
+              "type": "text"
+            },
+            {
+              "key": "city",
+              "name": "City",
+              "type": "text"
+            },
+            {
+              "key": "state",
+              "name": "Country / region",
+              "type": "text"
+            },
+            {
+              "key": "website",
+              "name": "Website",
+              "type": "url"
+            },
+            {
+              "key": "email",
+              "name": "Email",
+              "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
+            },
+            {
+              "key": "status",
+              "name": "Status",
+              "type": "text"
+            },
+            {
+              "key": "score",
+              "name": "Fit",
+              "type": "number"
+            }
+          ],
+          "enrichment_columns": [
+            {
+              "id": "enrich_email",
+              "name": "Email (waterfall)",
+              "type": "waterfall",
+              "target_field": "email",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "condition": "{email} == \"\"",
+              "verify": true,
+              "width": 220
+            },
+            {
+              "id": "enrich_about",
+              "name": "About",
+              "type": "waterfall",
+              "target_field": "description",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "ddg_company"
+              ],
+              "width": 280
+            },
+            {
+              "id": "enrich_fit",
+              "name": "Starter Pack fit",
+              "type": "research",
+              "output_format": "text",
+              "max_steps": 4,
+              "prompt": "ROLE: You qualify candidates for the Hyko Starter Pack.\nCONTEXT: Contact: {contact_person}, {contact_title} at {company}. About: {description}.\nTASK: Score 1-5 how good a candidate this is for the Starter Pack (a 6-month guided cohort of at most 10 participants for experts ready to change how they work; no developer skills needed; 45-min weekly or biweekly sessions plus 30 min a day). 5 = independent expert or small-team lead with clear repetitive work; 1 = no visible repetitive work.\nFORMAT: Output ONLY the integer.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+              "width": 320
+            }
+          ],
+          "filter": {
+            "specialization": "Independent expert"
+          }
+        },
+        {
+          "id": "ai-automation-events",
+          "name": "AI & automation events",
+          "description": "Conferences and meetups to speak at or exhibit (consent-required countries: official forms or introductions only).",
           "category": "events",
           "columns": [
             {
               "key": "company",
-              "name": "Organization",
+              "name": "Event",
               "type": "text"
             },
             {
@@ -582,7 +947,7 @@
             },
             {
               "key": "state",
-              "name": "State",
+              "name": "Country / region",
               "type": "text"
             },
             {
@@ -611,28 +976,27 @@
               "type": "number"
             }
           ],
-          "description": "Conferences and conventions to speak at or exhibit (US first; Gulf events need consent, no cold email).",
           "enrichment_columns": [
             {
-              "condition": "{email} == \"\"",
               "id": "enrich_email",
-              "name": "General email (waterfall)",
-              "target_field": "email",
+              "name": "Email (waterfall)",
               "type": "waterfall",
-              "verify": true,
+              "target_field": "email",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
                 "email_harvester",
                 "ddg_email"
               ],
+              "condition": "{email} == \"\"",
+              "verify": true,
               "width": 220
             },
             {
               "id": "enrich_about",
               "name": "About",
-              "target_field": "description",
               "type": "waterfall",
+              "target_field": "description",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
@@ -643,106 +1007,32 @@
           ],
           "filter": {
             "specialization": "Event"
-          },
-          "id": "islamic-finance-events",
-          "name": "Islamic finance \u0026 Muslim founder events"
+          }
         },
         {
-          "category": "events",
-          "columns": [
-            {
-              "key": "company",
-              "name": "Organization",
-              "type": "text"
-            },
-            {
-              "key": "specialization",
-              "name": "Type",
-              "type": "text"
-            },
-            {
-              "key": "city",
-              "name": "City",
-              "type": "text"
-            },
-            {
-              "key": "state",
-              "name": "State",
-              "type": "text"
-            },
-            {
-              "key": "website",
-              "name": "Website",
-              "type": "url"
-            },
-            {
-              "key": "email",
-              "name": "General email",
-              "type": "email"
-            },
-            {
-              "key": "linkedin_url",
-              "name": "Instagram / social",
-              "type": "url"
-            },
-            {
-              "key": "status",
-              "name": "Status",
-              "type": "text"
-            },
-            {
-              "key": "score",
-              "name": "Fit",
-              "type": "number"
-            }
-          ],
-          "description": "YouTubers, podcasters and newsletter writers for Wave 2/3 interviews and creator content.",
-          "enrichment_columns": [
-            {
-              "condition": "{email} == \"\"",
-              "id": "enrich_email",
-              "name": "General email (waterfall)",
-              "target_field": "email",
-              "type": "waterfall",
-              "verify": true,
-              "waterfall": [
-                "deep_scraper",
-                "jsonld_firmographics",
-                "email_harvester",
-                "ddg_email"
-              ],
-              "width": 220
-            },
-            {
-              "id": "enrich_about",
-              "name": "About",
-              "target_field": "description",
-              "type": "waterfall",
-              "waterfall": [
-                "deep_scraper",
-                "jsonld_firmographics",
-                "ddg_company"
-              ],
-              "width": 280
-            }
-          ],
-          "filter": {
-            "specialization": "Creator"
-          },
-          "id": "halal-finance-creators",
-          "name": "Halal-finance creators \u0026 podcasts"
-        },
-        {
+          "id": "pipeline-followup",
+          "name": "Pipeline follow-up",
+          "description": "Accounts already contacted: track replies, demos booked and Starter Pack applications; nothing is sent automatically.",
           "category": "signals",
           "columns": [
             {
               "key": "company",
-              "name": "Organization",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
               "type": "text"
             },
             {
               "key": "specialization",
-              "name": "Type",
+              "name": "Segment",
               "type": "text"
             },
             {
@@ -752,7 +1042,7 @@
             },
             {
               "key": "state",
-              "name": "State",
+              "name": "Country / region",
               "type": "text"
             },
             {
@@ -762,8 +1052,13 @@
             },
             {
               "key": "email",
-              "name": "General email",
+              "name": "Email",
               "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
             },
             {
               "key": "status",
@@ -776,28 +1071,27 @@
               "type": "number"
             }
           ],
-          "description": "Partners already contacted: track replies and booked sessions; nothing is sent automatically.",
           "enrichment_columns": [
             {
-              "condition": "{email} == \"\"",
               "id": "enrich_email",
-              "name": "General email (waterfall)",
-              "target_field": "email",
+              "name": "Email (waterfall)",
               "type": "waterfall",
-              "verify": true,
+              "target_field": "email",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
                 "email_harvester",
                 "ddg_email"
               ],
+              "condition": "{email} == \"\"",
+              "verify": true,
               "width": 220
             },
             {
               "id": "enrich_about",
               "name": "About",
-              "target_field": "description",
               "type": "waterfall",
+              "target_field": "description",
               "waterfall": [
                 "deep_scraper",
                 "jsonld_firmographics",
@@ -808,12 +1102,42 @@
           ],
           "filter": {
             "status": "contacted"
-          },
-          "id": "partner-pipeline",
-          "name": "Partner pipeline follow-up"
+          }
         }
       ],
-      "total": 9
+      "categories": {
+        "departments": {
+          "label": "Department leaders",
+          "icon": "building-2",
+          "color": "text-blue-400"
+        },
+        "it": {
+          "label": "IT & sovereignty",
+          "icon": "shield",
+          "color": "text-emerald-400"
+        },
+        "services": {
+          "label": "Consultancies, agencies & media",
+          "icon": "briefcase",
+          "color": "text-purple-400"
+        },
+        "experts": {
+          "label": "Experts & Starter Pack",
+          "icon": "graduation-cap",
+          "color": "text-cyan-400"
+        },
+        "events": {
+          "label": "Events",
+          "icon": "calendar",
+          "color": "text-amber-400"
+        },
+        "signals": {
+          "label": "Pipeline & signals",
+          "icon": "activity",
+          "color": "text-rose-400"
+        }
+      },
+      "total": 11
     },
     "headers": {
       "content-type": "application/json"

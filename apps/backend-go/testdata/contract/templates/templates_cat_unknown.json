@@ -8,25 +8,30 @@
   "response": {
     "body": {
       "categories": {
-        "campus": {
+        "departments": {
           "color": "text-blue-400",
-          "icon": "graduation-cap",
-          "label": "Campus (MSAs)"
-        },
-        "community": {
-          "color": "text-emerald-400",
-          "icon": "users",
-          "label": "Community (mosques, schools)"
+          "icon": "building-2",
+          "label": "Department leaders"
         },
         "events": {
           "color": "text-amber-400",
           "icon": "calendar",
-          "label": "Events \u0026 creators"
+          "label": "Events"
         },
-        "professional": {
+        "experts": {
+          "color": "text-cyan-400",
+          "icon": "graduation-cap",
+          "label": "Experts \u0026 Starter Pack"
+        },
+        "it": {
+          "color": "text-emerald-400",
+          "icon": "shield",
+          "label": "IT \u0026 sovereignty"
+        },
+        "services": {
           "color": "text-purple-400",
-          "icon": "building-2",
-          "label": "Professionals \u0026 employers"
+          "icon": "briefcase",
+          "label": "Consultancies, agencies \u0026 media"
         },
         "signals": {
           "color": "text-rose-400",

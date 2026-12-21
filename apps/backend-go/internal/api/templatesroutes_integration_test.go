@@ -83,7 +83,7 @@ func tplActor(name string) (who, ws string) {
 		return "bob", "ws-beta"
 	case "instantiate_foreign_ws", "create_foreign_ws":
 		return "erin", "ws-beta"
-	case "instantiate_name", "create_partner_pipeline":
+	case "instantiate_name", "create_pipeline_followup":
 		return "erin", "ws-alpha"
 	}
 	return "alice", "ws-alpha"
@@ -117,7 +117,7 @@ func TestTemplateWriteRoutesMatchFixtures(t *testing.T) {
 func TestInstantiateMatchesCreateResponse(t *testing.T) {
 	e := newTplEnv(t, nil)
 	reg, _ := wbregistry.Load()
-	rc, _ := reg.Recipe("msa-workshop-outreach")
+	rc, _ := reg.Recipe("department-agent-outreach")
 	var wb struct {
 		Description string          `json:"description"`
 		Columns     json.RawMessage `json:"columns"`
@@ -129,7 +129,7 @@ func TestInstantiateMatchesCreateResponse(t *testing.T) {
 	}
 	cb, _ := json.Marshal(map[string]any{"name": rc.Name, "description": desc, "source": "empty", "columns_config": wb.Columns})
 	c1, viaCreate := e.send("alice", "ws-alpha", "POST", "/api/workbooks/", string(cb))
-	c2, viaInst := e.send("alice", "ws-alpha", "POST", "/api/templates/gallery/msa-workshop-outreach/instantiate", "")
+	c2, viaInst := e.send("alice", "ws-alpha", "POST", "/api/templates/gallery/department-agent-outreach/instantiate", "")
 	if c1 != 201 || c2 != 201 {
 		t.Fatalf("create %d (%.200s) instantiate %d (%.200s)", c1, viaCreate, c2, viaInst)
 	}
@@ -139,12 +139,12 @@ func TestInstantiateMatchesCreateResponse(t *testing.T) {
 
 func TestInstantiateNameOverride(t *testing.T) {
 	e := newTplEnv(t, nil)
-	code, out := e.send("alice", "ws-alpha", "POST", "/api/templates/gallery/msa-workshop-outreach/instantiate", `{"name":"Custom name"}`)
+	code, out := e.send("alice", "ws-alpha", "POST", "/api/templates/gallery/department-agent-outreach/instantiate", `{"name":"Custom name"}`)
 	var wb struct{ Name string }
 	if code != 201 || json.Unmarshal([]byte(out), &wb) != nil || wb.Name != "Custom name" {
 		t.Fatalf("%d %.200s", code, out)
 	}
-	if code, out := e.send("alice", "ws-alpha", "POST", "/api/templates/gallery/msa-workshop-outreach/instantiate", `{"name":""}`); code != 422 {
+	if code, out := e.send("alice", "ws-alpha", "POST", "/api/templates/gallery/department-agent-outreach/instantiate", `{"name":""}`); code != 422 {
 		t.Fatalf("empty name: %d %s", code, out)
 	}
 }
@@ -152,11 +152,11 @@ func TestInstantiateNameOverride(t *testing.T) {
 func TestInstantiateViewerForbidden(t *testing.T) {
 	e := newTplEnv(t, nil)
 	before := e.count(t, "ws-alpha")
-	code, out := e.send("bob", "ws-alpha", "POST", "/api/templates/gallery/msa-workshop-outreach/instantiate", "")
+	code, out := e.send("bob", "ws-alpha", "POST", "/api/templates/gallery/department-agent-outreach/instantiate", "")
 	if code != 403 || !strings.Contains(out, "tables.write") {
 		t.Fatalf("%d %s", code, out)
 	}
-	code, _ = e.send("bob", "ws-alpha", "POST", "/api/templates/msa-workshops/create", "")
+	code, _ = e.send("bob", "ws-alpha", "POST", "/api/templates/finance-ops-leaders/create", "")
 	if code != 403 || e.count(t, "ws-alpha") != before {
 		t.Fatalf("viewer create: %d, count changed", code)
 	}
@@ -165,8 +165,8 @@ func TestInstantiateViewerForbidden(t *testing.T) {
 func TestCreateFromTemplateColumnsAndCounts(t *testing.T) {
 	e := newTplEnv(t, nil)
 	reg, _ := wbregistry.Load()
-	tp, _ := reg.Template("msa-workshops")
-	code, out := e.send("alice", "ws-alpha", "POST", "/api/templates/msa-workshops/create", "")
+	tp, _ := reg.Template("finance-ops-leaders")
+	code, out := e.send("alice", "ws-alpha", "POST", "/api/templates/finance-ops-leaders/create", "")
 	var resp struct {
 		ID                     string `json:"id"`
 		Name                   string `json:"name"`
@@ -180,7 +180,7 @@ func TestCreateFromTemplateColumnsAndCounts(t *testing.T) {
 	var fields, enrich []json.RawMessage
 	_ = json.Unmarshal(tp.Columns, &fields)
 	_ = json.Unmarshal(tp.EnrichmentColumns, &enrich)
-	if resp.Template != "msa-workshops" || resp.Name != tp.Name || resp.ColumnsCount != len(fields)+len(enrich) || resp.EnrichmentColumnsCount != len(enrich) {
+	if resp.Template != "finance-ops-leaders" || resp.Name != tp.Name || resp.ColumnsCount != len(fields)+len(enrich) || resp.EnrichmentColumnsCount != len(enrich) {
 		t.Fatalf("resp = %+v", resp)
 	}
 	var srcType, srcCfg, filter, cols string

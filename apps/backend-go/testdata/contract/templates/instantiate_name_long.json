@@ -8,7 +8,7 @@
       "X-Workspace-Id": "\u003credacted\u003e"
     },
     "method": "POST",
-    "path": "/api/templates/gallery/msa-workshop-outreach/instantiate"
+    "path": "/api/templates/gallery/department-agent-outreach/instantiate"
   },
   "response": {
     "body": {

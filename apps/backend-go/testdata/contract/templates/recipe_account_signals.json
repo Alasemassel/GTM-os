@@ -3,30 +3,30 @@
     "body": null,
     "headers": {},
     "method": "GET",
-    "path": "/api/templates/gallery/partner-signals"
+    "path": "/api/templates/gallery/account-signals"
   },
   "response": {
     "body": {
       "category": "signals",
-      "description": "Watch partner sites for new boards, event pages and news: a timely reason to reach out.",
-      "icon": "activity",
-      "name": "Partner signals",
-      "slug": "partner-signals",
+      "description": "Watch target accounts for ops/automation hiring, AI initiatives, a new CIO or COO, and data-sovereignty news: a timely reason to reach out.",
+      "icon": "radar",
+      "name": "Account signals",
+      "slug": "account-signals",
       "workbook": {
         "columns": [
           {
             "id": "company",
             "lead_field": "company",
-            "name": "Organization",
+            "name": "Company",
             "type": "lead_field",
             "width": 200
           },
           {
-            "id": "type",
+            "id": "segment",
             "lead_field": "specialization",
-            "name": "Type",
+            "name": "Department / segment",
             "type": "lead_field",
-            "width": 140
+            "width": 160
           },
           {
             "id": "city",
@@ -36,11 +36,11 @@
             "width": 140
           },
           {
-            "id": "state",
+            "id": "region",
             "lead_field": "state",
-            "name": "State",
+            "name": "Country / region",
             "type": "lead_field",
-            "width": 80
+            "width": 120
           },
           {
             "id": "website",
@@ -69,12 +69,12 @@
             "max_steps": 4,
             "name": "Recent change",
             "output_format": "text",
-            "prompt": "ROLE: You spot timely reasons to contact a partner.\nCONTEXT: {company}, {website}.\nTASK: One recent concrete change (new board, upcoming event, new youth program) with its date and source.\nFORMAT: One line.\nFALLBACK: 'nothing recent'.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+            "prompt": "ROLE: You spot timely reasons to contact an account about Hyko.ai.\nCONTEXT: {company}, {website}.\nTASK: One recent concrete change (hiring for ops or automation roles, an AI initiative, a new CIO or COO, data-sovereignty or regulatory news) with its date and source.\nFORMAT: One line.\nFALLBACK: 'nothing recent'.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
             "type": "research",
             "width": 320
           }
         ],
-        "description": "Use with Watches; alerts go to Slack, drafts wait for approval."
+        "description": "Use with Watches; alerts go to Slack or Discord, drafts wait for approval."
       }
     },
     "headers": {

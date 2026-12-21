@@ -26,12 +26,12 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 
 const TOPIC_TONE: Record<SignalTopic, string> = {
   competitor: "text-amber-500 bg-amber-500/10", event: "text-violet-400 bg-violet-400/10",
-  campus: "text-sky-400 bg-sky-400/10", community: "text-rose-400 bg-rose-400/10",
-  employers: "text-emerald-400 bg-emerald-400/10", crypto: "text-orange-400 bg-orange-400/10",
-  market: "text-teal-400 bg-teal-400/10", news: "text-muted-foreground bg-muted",
+  sovereignty: "text-sky-400 bg-sky-400/10", leadership: "text-rose-400 bg-rose-400/10",
+  hiring: "text-emerald-400 bg-emerald-400/10", ai: "text-teal-400 bg-teal-400/10",
+  news: "text-muted-foreground bg-muted",
 }
 
-/** The reading card: clean headline, topic, why it matters for Wasat and a next step. */
+/** The reading card: clean headline, topic, why it matters for Hyko and a next step. */
 function SignalCard({ signal, onClose }: { signal: WatchSignal | null; onClose: () => void }) {
   const brief = signal ? briefSignal(signal) : null
   const source = signal?.source_url ? safeExternalURL(signal.source_url) : null
@@ -46,12 +46,12 @@ function SignalCard({ signal, onClose }: { signal: WatchSignal | null; onClose: 
               <span>{formatSignalTime(signal.created_at)}</span>
             </div>
             <SheetTitle className="text-lg leading-snug">{brief.headline}</SheetTitle>
-            <SheetDescription>{brief.publisher ? `Reported by ${brief.publisher}` : "From a Wasat watch"}</SheetDescription>
+            <SheetDescription>{brief.publisher ? `Reported by ${brief.publisher}` : "From a Hyko watch"}</SheetDescription>
           </SheetHeader>
           <div className="grid gap-3 px-4 pb-6 text-sm">
             {brief.summary && <p className="text-muted-foreground">{brief.summary}</p>}
             <section className="grid gap-1 rounded-lg border p-3">
-              <h3 className="flex items-center gap-1.5 font-semibold"><Sparkles className="size-4" aria-hidden="true" />Why it matters for Wasat</h3>
+              <h3 className="flex items-center gap-1.5 font-semibold"><Sparkles className="size-4" aria-hidden="true" />Why it matters for Hyko</h3>
               <p>{brief.why}</p>
             </section>
             <section className="grid gap-1 rounded-lg border border-dashed p-3">

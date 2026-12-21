@@ -7,144 +7,157 @@
   },
   "response": {
     "body": {
-      "categories": {
-        "data-hygiene": {
-          "color": "text-emerald-400",
-          "icon": "sparkles",
-          "label": "Data hygiene"
-        },
-        "partnerships": {
-          "color": "text-blue-400",
-          "icon": "handshake",
-          "label": "Partnerships"
-        },
-        "research": {
-          "color": "text-amber-400",
-          "icon": "search",
-          "label": "Research"
-        },
-        "signals": {
-          "color": "text-rose-400",
-          "icon": "activity",
-          "label": "Signals"
-        }
-      },
       "recipes": [
         {
-          "category": "partnerships",
-          "column_types": {
-            "ai_formula": 2,
-            "lead_field": 5,
-            "waterfall": 3
-          },
+          "slug": "department-agent-outreach",
+          "name": "Department leader outreach",
+          "description": "Finance, sales, HR and marketing leaders: fill email and company info, score Hyko fit, match the best use case and draft an opening line.",
+          "category": "outbound",
+          "icon": "building-2",
           "columns_count": 10,
-          "description": "Take MSAs from a finder or CSV, fill their own general contact, score fit and draft a claims-safe opening line for a free workshop.",
-          "icon": "graduation-cap",
-          "name": "MSA workshop outreach",
-          "slug": "msa-workshop-outreach"
+          "column_types": {
+            "lead_field": 5,
+            "waterfall": 2,
+            "ai_formula": 3
+          }
         },
         {
-          "category": "partnerships",
-          "column_types": {
-            "ai_formula": 2,
-            "lead_field": 5,
-            "waterfall": 3
-          },
-          "columns_count": 10,
-          "description": "Mosques with young congregations: verify the office email, summarize programs and draft a goal-based saving talk offer (Hajj, home, education).",
-          "icon": "landmark",
-          "name": "Mosque community talk",
-          "slug": "mosque-talk-outreach"
-        },
-        {
-          "category": "partnerships",
-          "column_types": {
-            "ai_formula": 1,
-            "lead_field": 5,
-            "research": 1,
-            "waterfall": 2
-          },
+          "slug": "sovereign-ai-outreach",
+          "name": "IT / CIO sovereignty outreach",
+          "description": "CIOs and IT leaders in regulated or data-sensitive sectors: research data-residency signals and draft an opener about running Hyko on their own infrastructure.",
+          "category": "outbound",
+          "icon": "shield-check",
           "columns_count": 9,
-          "description": "Muslim professional associations: find partnership/sponsorship pages, next convention, and the audience group they reach.",
-          "icon": "briefcase",
-          "name": "Professional association partnerships",
-          "slug": "association-partnerships"
+          "column_types": {
+            "lead_field": 5,
+            "waterfall": 2,
+            "research": 1,
+            "ai_formula": 1
+          }
         },
         {
+          "slug": "white-label-outreach",
+          "name": "White label outreach (Enterprise)",
+          "description": "Large groups, banks, telcos, public bodies and IT integrators: fill email and company info, score White label fit and draft an opener about running Hyko under their own brand, self-hosted.",
+          "category": "outbound",
+          "icon": "building-2",
+          "columns_count": 9,
+          "column_types": {
+            "lead_field": 5,
+            "waterfall": 2,
+            "ai_formula": 2
+          }
+        },
+        {
+          "slug": "starter-pack-candidates",
+          "name": "Starter Pack candidates",
+          "description": "Independent experts and small-team leads: score fit for the 6-month Hyko Starter Pack cohort and draft an invitation to apply at hyko.ai/starter-pack.",
+          "category": "outbound",
+          "icon": "rocket",
+          "columns_count": 8,
+          "column_types": {
+            "lead_field": 5,
+            "waterfall": 1,
+            "ai_formula": 2
+          }
+        },
+        {
+          "slug": "account-brief",
+          "name": "Pre-call account brief",
+          "description": "A sourced 3-bullet brief on any account before a call or demo.",
           "category": "research",
+          "icon": "notebook-pen",
+          "columns_count": 6,
           "column_types": {
             "lead_field": 5,
             "research": 1
-          },
-          "columns_count": 6,
-          "description": "A sourced 3-bullet brief on any organization before a call or visit.",
-          "icon": "file-text",
-          "name": "Pre-call partner brief",
-          "slug": "partner-brief"
+          }
         },
         {
+          "slug": "event-finder",
+          "name": "AI & automation events",
+          "description": "Track AI, automation, finance-ops and data-sovereignty events with dates and calls for speakers.",
           "category": "research",
+          "icon": "calendar",
+          "columns_count": 7,
           "column_types": {
             "lead_field": 6,
             "research": 1
-          },
-          "columns_count": 7,
-          "description": "Track conferences, conventions and community events with dates and calls for speakers.",
-          "icon": "calendar",
-          "name": "Islamic finance \u0026 community events",
-          "slug": "event-finder"
+          }
         },
         {
+          "slug": "alternatives-research",
+          "name": "Alternatives landscape (neutral)",
+          "description": "Summarize how other AI agent and automation tools describe themselves (deployment, pricing page) from their own public pages. For positioning, never to attack.",
           "category": "research",
+          "icon": "cpu",
+          "columns_count": 4,
           "column_types": {
-            "lead_field": 5,
+            "lead_field": 3,
             "research": 1
-          },
-          "columns_count": 6,
-          "description": "Summarize public complaints about Wahed, Amana, Zoya, Musaffa, SP Funds, Betterment and Wealthfront to shape messaging (never to attack).",
-          "icon": "shield",
-          "name": "Competitor complaint tracker",
-          "slug": "competitor-complaints"
+          }
         },
         {
+          "slug": "account-list-cleanup",
+          "name": "Account list cleanup",
+          "description": "Fill missing website, email, LinkedIn URL and description on an imported account list without overwriting values someone typed.",
           "category": "data-hygiene",
+          "icon": "paintbrush",
+          "columns_count": 8,
           "column_types": {
             "lead_field": 5,
             "waterfall": 3
-          },
-          "columns_count": 8,
-          "description": "Fill missing website, email and social on an imported partner list without overwriting values someone typed.",
-          "icon": "paintbrush",
-          "name": "Partner list cleanup",
-          "slug": "partner-list-cleanup"
+          }
         },
         {
+          "slug": "email-verify-cleanup",
+          "name": "Verify partner emails",
+          "description": "Re-verify every email before a send batch so bounces don't hurt the sending domain.",
           "category": "data-hygiene",
+          "icon": "mail-check",
+          "columns_count": 3,
           "column_types": {
             "lead_field": 2,
             "waterfall": 1
-          },
-          "columns_count": 3,
-          "description": "Re-verify every general email before a send batch so bounces don't hurt the Wasat domain.",
-          "icon": "mail-check",
-          "name": "Verify partner emails",
-          "slug": "email-verify-cleanup"
+          }
         },
         {
+          "slug": "account-signals",
+          "name": "Account signals",
+          "description": "Watch target accounts for ops/automation hiring, AI initiatives, a new CIO or COO, and data-sovereignty news: a timely reason to reach out.",
           "category": "signals",
+          "icon": "radar",
+          "columns_count": 7,
           "column_types": {
             "lead_field": 5,
-            "research": 1,
-            "waterfall": 1
-          },
-          "columns_count": 7,
-          "description": "Watch partner sites for new boards, event pages and news: a timely reason to reach out.",
-          "icon": "activity",
-          "name": "Partner signals",
-          "slug": "partner-signals"
+            "waterfall": 1,
+            "research": 1
+          }
         }
       ],
-      "total": 9
+      "categories": {
+        "outbound": {
+          "label": "Outbound",
+          "icon": "send",
+          "color": "text-blue-400"
+        },
+        "research": {
+          "label": "Research",
+          "icon": "search",
+          "color": "text-amber-400"
+        },
+        "data-hygiene": {
+          "label": "Data hygiene",
+          "icon": "sparkles",
+          "color": "text-emerald-400"
+        },
+        "signals": {
+          "label": "Signals",
+          "icon": "activity",
+          "color": "text-rose-400"
+        }
+      },
+      "total": 10
     },
     "headers": {
       "content-type": "application/json"

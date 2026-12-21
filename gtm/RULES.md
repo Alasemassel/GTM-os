@@ -2,7 +2,7 @@
 
 Every GTM skill reads this file and `gtm/ICP.md` first. It says what an agent may
 do on our behalf. Scope: **United States, United Kingdom, France, the rest of the
-EU, and the Middle East.** Other countries are out of scope: refuse and ask.
+EU, the Middle East, and Algeria and North Africa.** Other countries are out of scope: refuse and ask.
 
 Not legal advice. Rows marked **unverified** were not confirmed against a primary
 source; treat them as "consent required" until a human checks them.
@@ -42,29 +42,27 @@ source; treat them as "consent required" until a human checks them.
   for the data (GDPR controller), whatever the vendor promises.
 - Creating automations, destinations, or anything that writes to a CRM.
 
-## Wasat claims (pre-launch, not SEC-registered)
+## Hyko claims
 
-Every draft, post, column prompt and brief about Wasat follows these. A compliance
-reviewer signs off before anything is published or sent.
+Every draft, post, column prompt and brief about Hyko.ai follows these. Product
+facts come only from hyko.ai, hyko.ai/starter-pack and `gtm/ICP.md`.
 
-- Say what Wasat is **designed to** do, and that it is **coming soon**. Never
-  say it manages money, has clients or is available today.
-- Never state or imply returns, performance, "beats the market", or use the
-  illustrative portfolio figures from getwasat.com outside their disclaimer.
-- Never say "guaranteed halal", "certified" or name a Shariah board unless
-  the website already does. The screening is "based on AAOIFI criteria".
-- No numbers about competitors unless sourced and dated (e.g. a Form ADV); no
-  attacks on competitors, only what Wasat is designed to do differently.
-- Where scholars differ (401(k)s, purification, crypto), say so; never give a
-  religious ruling.
-- Mention a holding or screening result only when the Issue Radar holdings
-  screen has a recorded ruling for it.
-- Reach individuals only through their own sign-up (waitlist, community,
-  events) or an organization's published general contact. Never a scraped
-  personal email or phone, and never minors.
-- Every email carries the sender's identity, Wasat's postal address and an
-  opt-out (CAN-SPAM), plus: "Wasat is not yet registered as an investment
-  adviser and does not currently provide investment advice."
+- Proof is limited to the three testimonials in `gtm/ICP.md` (first names only).
+  Attribute every figure as that person's individual result ("one CIO saved up
+  to €10K..."), never as what every customer will get.
+- Never promise outcomes. The Starter Pack's 4+ operational agents is "a goal,
+  not a guarantee"; say it that way.
+- No invented customers, logos, company names, case studies or usage numbers.
+- Never say Hyko holds SOC 2, ISO 27001, HDS or any other certification. Describe
+  what the site says (self-host, data residency, audit logs, SSO/SAML).
+- White label: say only that an enterprise can run Hyko under its own logo and
+  brand colours, self-hosted in its own infrastructure. No price, delivery time,
+  named white-label customers or reseller terms until the Hyko team publishes them.
+  It is for enterprises using Hyko themselves (their own staff), not for resale.
+- No attacks on competitors and no numbers about them unless sourced and dated;
+  say what Hyko does, not what others lack.
+- Every email carries the sender's identity, Bigmama technology's postal address
+  and an opt-out, as the region table below requires.
 
 ## Cold B2B email by region
 
@@ -77,7 +75,8 @@ reviewer signs off before anything is published or sent.
 | **Other EU countries** | **Unverified** per country (ePrivacy leaves B2B to each state): ask before the first send to a new country | As France at minimum | €20m or 4% (GDPR) |
 | **Saudi Arabia** | **Consent required** when there is no prior dealing with the recipient | Sender name shown clearly, opt-out as easy as opt-in, stop at once on request, keep proof of consent | SAR 5m, doubled on repeat |
 | **UAE** | **Treat as consent required** (law is consent-based; marketing exceptions unverified) | Sender identity, opt-out | Unverified |
-| **Qatar, Bahrain, Oman, Egypt, Israel, rest of Middle East** | **Unverified: treat as consent required** | — | — |
+| **Qatar, Bahrain, Oman, Israel, rest of Middle East** | **Unverified: treat as consent required** | — | — |
+| **Algeria, Morocco, Tunisia, Egypt, rest of North Africa** | **Unverified: treat as consent required** | — | Unverified |
 
 ### Notes per region
 

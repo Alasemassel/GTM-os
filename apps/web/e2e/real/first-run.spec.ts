@@ -173,13 +173,13 @@ async function journey(page: Page) {
   )
   await page.getByRole("button", { name: "Load sample workbook" }).click()
   await expect(page).toHaveURL(/\/workbooks\/[^/]+$/, { timeout: 30_000 })
-  await expect(page.getByText("IMANA", { exact: true }).first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText("Stripe", { exact: true }).first()).toBeVisible({ timeout: 20_000 })
   const elapsed = Date.now() - started
   note("info", `Automated setup to first visible sample company: ${elapsed} ms`)
   expect(elapsed, "First sample company should be visible within one minute").toBeLessThan(60_000)
   const workbookUrl = page.url()
   // Verify that the preview matches real seed data, in order, without starting a provider run.
-  await page.getByRole("button", { name: /^Preview IMANA\b/ }).click()
+  await page.getByRole("button", { name: /^Preview Stripe\b/ }).click()
   const details = page.getByRole("dialog")
   for (const [index, company] of companies.entries()) {
     if (index > 0) await details.getByRole("button", { name: "Next item" }).click()
@@ -191,7 +191,7 @@ async function journey(page: Page) {
   await expect(page.getByRole("region", { name: "Get started" }).getByText(/Export selected/)).toBeVisible()
   await page.getByRole("link", { name: "Continue sample workbook" }).click()
   await expect(page).toHaveURL(workbookUrl)
-  await expect(page.getByRole("button", { name: /^Preview IMANA\b/ })).toBeVisible()
+  await expect(page.getByRole("button", { name: /^Preview Stripe\b/ })).toBeVisible()
   const firstRow = page.getByRole("checkbox", { name: /^Select row / }).first()
   await firstRow.check()
   const download = page.waitForEvent("download")
@@ -200,8 +200,8 @@ async function journey(page: Page) {
   for await (const chunk of await (await download).createReadStream()) chunks.push(chunk)
   const exported = Buffer.concat(chunks).toString().trim().split(/\r?\n/)
   expect(exported).toHaveLength(2)
-  expect(exported[1]).toContain("IMANA")
-  expect(exported[1]).toContain("imana.org")
+  expect(exported[1]).toContain("Stripe")
+  expect(exported[1]).toContain("stripe.com")
   await firstRow.uncheck()
   note("info", "Resumed the same sample and exported one selected company without starting a run.")
   await settle(page)
@@ -216,19 +216,19 @@ async function journey(page: Page) {
     return `${w.status} ${w.completed_rows ?? 0}/${w.total_rows ?? 0}`
   }
   // A reactive column depends on Company. Neither editing nor pasting may queue it.
-  const companyCell = page.locator('[data-grid-row="0"][data-col-id]').filter({ hasText: /^IMANA$/ }).last()
+  const companyCell = page.locator('[data-grid-row="0"][data-col-id]').filter({ hasText: /^Stripe$/ }).last()
   await companyCell.press("Enter")
   const editor = page.getByRole("textbox", { name: "Edit Company" })
-  await editor.fill("IMANA Study")
+  await editor.fill("Stripe Study")
   await editor.press("Enter")
-  await expect(page.getByRole("button", { name: /^Preview IMANA Study\b/ })).toBeVisible()
+  await expect(page.getByRole("button", { name: /^Preview Stripe Study\b/ })).toBeVisible()
   expect(await state()).toMatch(/^draft 0\//)
-  await page.locator('[data-grid-row="0"][data-col-id]').filter({ hasText: /^IMANA Study$/ }).last().evaluate(el => {
+  await page.locator('[data-grid-row="0"][data-col-id]').filter({ hasText: /^Stripe Study$/ }).last().evaluate(el => {
     const clipboardData = new DataTransfer()
-    clipboardData.setData("text/plain", "IMANA")
+    clipboardData.setData("text/plain", "Stripe")
     el.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }))
   })
-  await expect(page.getByRole("button", { name: /^Preview IMANA(?! Study)\b/ })).toBeVisible()
+  await expect(page.getByRole("button", { name: /^Preview Stripe(?! Study)\b/ })).toBeVisible()
   expect(await state()).toMatch(/^draft 0\//)
   // The run goes through a review dialog (estimate), then "Start run".
   // OPENGTM_E2E_SKIP_RUN=1 skips it (no outbound provider traffic) when you only want the route sweep.

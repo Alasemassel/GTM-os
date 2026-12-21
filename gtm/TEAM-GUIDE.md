@@ -1,10 +1,11 @@
-# Wasat GTM OS: team guide
+# Hyko.ai GTM OS: team guide
 
-GTM OS is where the Wasat GTM and marketing team keeps its partner lists, research,
-drafts and signals. Open it at http://localhost:3100 (workspace **Wasat**).
+GTM OS is where the Hyko.ai GTM and marketing team keeps its account lists,
+research, drafts and signals. Open it at http://localhost:3100 (workspace name
+**to confirm**).
 
-Wasat is **pre-launch and not SEC-registered**. Read the "Wasat claims" section of
-[`RULES.md`](./RULES.md) before writing anything that leaves the building.
+Read the "Hyko claims" section of [`RULES.md`](./RULES.md) and the offer in
+[`ICP.md`](./ICP.md) before writing anything that leaves the building.
 
 ## Where things are
 
@@ -13,46 +14,47 @@ The sidebar has three tabs under the search bar.
 | Tab | Page | Use it for |
 |---|---|---|
 | Apps | Overview | Numbers at a glance and the setup checklist |
-| Apps | Find → Search | New lists from a description ("MSAs in New York"). Review the results: public search returns noise, so delete anything not Wasat-related |
-| Apps | Find → Data sources | Which public sources searches use (Wasat-relevant ones are on) |
-| Apps | Find → Signals / Watches | Daily news on competitors, Islamic finance events, MSAs, associations, auto-IRA deadlines |
-| Apps | Records → Companies / Audiences | Every partner organization, and saved groups such as "MSAs · fit 4–5" or "Texas partners" |
-| Apps | Enrich → Workbooks | The working lists: MSAs, Mosques, Professional associations, Personas, Competitors, Campaign plan, Leads (CRM) |
-| Apps | Enrich → Templates | Wasat templates and recipes (MSA workshop outreach, mosque talk, partner brief...) |
-| Apps | Engage → Outreach | Draft sequences: "MSA campus workshop" and "Mosque community talk" |
-| Agents | Wasat agents | Achref's research agents (Issue Radar): run them, watch progress, import MSAs and mosques |
+| Apps | Find → Search | New lists from a description ("finance leaders in France"). Review the results: public search returns noise, so delete anything off-target |
+| Apps | Find → Data sources | Which public sources searches use |
+| Apps | Find → Signals / Watches | Daily news on target accounts: ops and automation hiring, AI initiatives, new CIOs or COOs, data-sovereignty news, events |
+| Apps | Records → Companies / Audiences | Every account, and saved groups such as "Finance leaders · fit 4–5" |
+| Apps | Enrich → Workbooks | The working lists, one per template: department leaders, CIOs, consultancies and agencies, Starter Pack candidates, pipeline follow-up |
+| Apps | Enrich → Templates | Hyko templates and recipes (department leader outreach, IT/CIO sovereignty outreach, Starter Pack candidates, pre-call account brief...) |
+| Apps | Engage → Outreach | Draft sequences; they stay in draft until a person sends |
+| Agents | Hyko agents | Research agents from the earlier Hyko setup (Issue Radar); not part of the Hyko workflow |
 | Agents | Tasks | Search tasks and research playbooks |
-| Agents | Automations | Rules that fill partner emails and "about" automatically (free sources only) |
+| Agents | Automations | Rules that fill emails and "about" automatically (free sources only) |
 | Chat | Assistant | Questions about the data; past chats with a filter |
 
 ## Daily and weekly routine
 
-1. **Morning:** Find → Signals. Note anything about a competitor or an event in the
-   Campaign plan workbook.
-2. **Partners:** in the MSAs or Mosques workbook, pick rows with fit 4–5 and status
-   "Identified". The *Draft message* column has a reviewed first message.
-3. **Send (a person, never an automation):** send from Wasat Gmail or the Wasat
-   Instagram account, then set *Draft status* to `Sent <date>` and *Status* to
+1. **Morning:** Find → Signals. Note any account with a new leader, an AI
+   initiative or ops hiring, and run the *Pre-call account brief* on it.
+2. **Accounts:** in a department or CIO workbook, pick rows with fit 4–5 and
+   status "Identified". Check the recipient's country against `RULES.md`. The
+   *Opening line* column has a draft first line.
+3. **Send (a person, never an automation):** review, send, then set *Status* to
    `Contacted`.
-4. **Replies:** set *Status* to `Replied`, `Booked` or `Not for us`.
-5. **Weekly:** Agents → Wasat agents → run the MSA and mosque finders for new states,
-   then **Import**. Duplicates are skipped.
+4. **Replies:** set *Status* to `Replied`, `Demo booked`, `Starter Pack applied`
+   or `Not for us`.
+5. **Weekly:** refresh the *Starter Pack candidates* workbook and the weekly report.
 
 ## Rules that never bend
 
-- Organizations only: use an organization's own published contact (info@, board@,
-  contact page, its Instagram). Never a private person's email or phone, never minors.
-- Nothing is sent automatically. Outreach sequences stay in **draft**; starting one
-  needs the sender's name, Wasat's postal address and compliance sign-off.
-- Say what Wasat is *designed to* do. No returns, no performance, no "guaranteed halal".
-- Gulf events (UAE, Qatar, KSA): through official forms or introductions only.
-- Not Wasat-related? It does not go in this workspace.
+- Nothing is sent automatically. Agents draft; a person reviews and sends.
+- No LinkedIn automation of any kind; LinkedIn URLs are for a person to read.
+- Consent-required countries (Germany, Austria, the Gulf...): no cold email without
+  recorded consent or a prior relationship.
+- Only the proof in `ICP.md`, attributed as individual results. No promised
+  outcomes, no invented customers or logos, no certifications.
+- Not Hyko-related? It does not go in this workspace.
 
 ## Who owns what
 
+Owners to confirm.
+
 | Area | Owner |
 |---|---|
-| Partnerships, outreach, CRM, content | Achref |
-| Compliance review of copy | Kathryn |
-| Brand assets | Ala |
-| Agents (Issue Radar) | Achref |
+| Outreach, CRM, content | to confirm |
+| Review of copy and claims | to confirm |
+| Brand assets | to confirm |

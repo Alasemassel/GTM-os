@@ -1,0 +1,116 @@
+{
+  "request": {
+    "body": null,
+    "headers": {},
+    "method": "GET",
+    "path": "/api/templates/gallery/department-agent-outreach"
+  },
+  "response": {
+    "body": {
+      "category": "outbound",
+      "description": "Finance, sales, HR and marketing leaders: fill email and company info, score Hyko fit, match the best use case and draft an opening line.",
+      "icon": "building-2",
+      "name": "Department leader outreach",
+      "slug": "department-agent-outreach",
+      "workbook": {
+        "columns": [
+          {
+            "id": "company",
+            "lead_field": "company",
+            "name": "Company",
+            "type": "lead_field",
+            "width": 200
+          },
+          {
+            "id": "contact",
+            "lead_field": "contact_person",
+            "name": "Contact",
+            "type": "lead_field",
+            "width": 160
+          },
+          {
+            "id": "title",
+            "lead_field": "contact_title",
+            "name": "Title",
+            "type": "lead_field",
+            "width": 160
+          },
+          {
+            "id": "segment",
+            "lead_field": "specialization",
+            "name": "Department",
+            "type": "lead_field",
+            "width": 160
+          },
+          {
+            "id": "website",
+            "lead_field": "website",
+            "name": "Website",
+            "type": "lead_field",
+            "width": 200
+          },
+          {
+            "condition": "{email} == \"\"",
+            "id": "email",
+            "name": "Email (verified)",
+            "target_field": "email",
+            "type": "waterfall",
+            "verify": true,
+            "waterfall": [
+              "deep_scraper",
+              "jsonld_firmographics",
+              "website_scraper",
+              "email_harvester",
+              "ddg_email"
+            ],
+            "width": 220
+          },
+          {
+            "condition": "{description} == \"\"",
+            "id": "about",
+            "name": "About",
+            "target_field": "description",
+            "type": "waterfall",
+            "waterfall": [
+              "deep_scraper",
+              "jsonld_firmographics",
+              "website_scraper",
+              "ddg_company",
+              "wikidata"
+            ],
+            "width": 280
+          },
+          {
+            "id": "fit",
+            "name": "Fit (1-5)",
+            "output_format": "number",
+            "prompt": "ROLE: You qualify B2B accounts for Hyko.ai, the natural no-code AI agent builder.\nCONTEXT: Company: {company}. Segment/department: {specialization}. Size: {company_size}. City/region: {city}, {state}. About: {description}.\nTASK: Score 1-5 how well this account fits Hyko (5 = teams with repetitive, multi-tool knowledge work in finance, sales, HR, consulting, marketing or media, or a clear need to keep AI on their own infrastructure; 1 = no visible repetitive knowledge work).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+            "type": "ai_formula",
+            "width": 100
+          },
+          {
+            "id": "use_case",
+            "name": "Use case",
+            "output_format": "text",
+            "prompt": "ROLE: You map a company's work to Hyko.ai use cases.\nCONTEXT: Company: {company}. Segment/department: {specialization}. About: {description}.\nTASK: Pick the single best-matching Hyko use case from: Finance (invoice reconciliation, PO matching, exception triage, approval routing), Sales (lead follow-up, drafting replies, booking calls), HR (onboarding), Consulting (client delivery, research, deck outlines), Marketing (weekly campaign report), Media (episode cut-downs, captions).\nFORMAT: One line: 'Department: use case'.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+            "type": "ai_formula",
+            "width": 220
+          },
+          {
+            "id": "opener",
+            "name": "Opening line",
+            "output_format": "text",
+            "prompt": "ROLE: You write the first line of a B2B email about Hyko.ai, for a human to review and send.\nCONTEXT: Company: {company} ({specialization}) in {city}. Contact title: {contact_title}. About: {description}.\nTASK: One opening sentence that ties one concrete Hyko use case (Finance (invoice reconciliation, PO matching, exception triage, approval routing), Sales (lead follow-up, drafting replies, booking calls), HR (onboarding), Consulting (client delivery, research, deck outlines), Marketing (weekly campaign report), Media (episode cut-downs, captions)) to something this company actually does.\nFORMAT: One sentence, max 25 words, in English, or in French if the company's site is in French.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+            "type": "ai_formula",
+            "width": 300
+          }
+        ],
+        "description": "Drafts only: a person reviews and sends. Check the recipient's country against gtm/RULES.md before any cold email."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}

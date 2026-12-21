@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 
-import { orgKey, schoolKey } from "../src/pages/wasat-agents"
+import { orgKey, schoolKey } from "../src/pages/hyko-agents"
 
 test("org names match across punctuation and case", () => {
   expect(orgKey("Princeton Muslim Students' Association")).toBe(orgKey("Princeton Muslim Students Association"))

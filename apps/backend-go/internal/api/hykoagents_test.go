@@ -10,7 +10,7 @@ import (
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/httpx"
 )
 
-func TestWasatAgentsPassesOnlyAllowlistedPaths(t *testing.T) {
+func TestHykoAgentsPassesOnlyAllowlistedPaths(t *testing.T) {
 	var hits []string
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != "localhost" {
@@ -21,7 +21,7 @@ func TestWasatAgentsPassesOnlyAllowlistedPaths(t *testing.T) {
 		_, _ = w.Write([]byte(`{"ok":true}`))
 	}))
 	defer up.Close()
-	h := wasatAgents{base: up.URL, public: "http://localhost:8010", client: up.Client()}
+	h := hykoAgents{base: up.URL, public: "http://localhost:8010", client: up.Client()}
 
 	cases := []struct {
 		name, agent, kind string
@@ -41,7 +41,7 @@ func TestWasatAgentsPassesOnlyAllowlistedPaths(t *testing.T) {
 	}
 	for _, c := range cases {
 		hits = nil
-		req := httptest.NewRequest("GET", "/api/wasat-agents/x?extra=1", nil)
+		req := httptest.NewRequest("GET", "/api/hyko-agents/x?extra=1", nil)
 		req.SetPathValue("agent", c.agent)
 		req.SetPathValue("kind", c.kind)
 		rec := httptest.NewRecorder()
@@ -56,29 +56,29 @@ func TestWasatAgentsPassesOnlyAllowlistedPaths(t *testing.T) {
 	}
 }
 
-func TestWasatAgentsUpstreamDownIs502(t *testing.T) {
+func TestHykoAgentsUpstreamDownIs502(t *testing.T) {
 	up := httptest.NewServer(http.NotFoundHandler())
 	up.Close()
-	h := wasatAgents{base: up.URL, client: http.DefaultClient}
+	h := hykoAgents{base: up.URL, client: http.DefaultClient}
 	rec := httptest.NewRecorder()
-	h.status(rec, httptest.NewRequest("GET", "/api/wasat-agents/status", nil))
+	h.status(rec, httptest.NewRequest("GET", "/api/hyko-agents/status", nil))
 	if rec.Code != http.StatusBadGateway {
 		t.Fatalf("code %d", rec.Code)
 	}
 }
 
-func TestWasatAgentsUnsetURLRegistersNothing(t *testing.T) {
+func TestHykoAgentsUnsetURLRegistersNothing(t *testing.T) {
 	r := httpx.NewRouter()
-	RegisterWasatAgents(r, Deps{Config: config.APIConfig{}})
+	RegisterHykoAgents(r, Deps{Config: config.APIConfig{}})
 	rec := httptest.NewRecorder()
-	r.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/api/wasat-agents/status", nil))
+	r.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "/api/hyko-agents/status", nil))
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("code %d", rec.Code)
 	}
 }
 
 // Registering with a URL set must not panic on overlapping patterns (it did once: {agent}/runs vs orgs/{kind}).
-func TestWasatAgentsRoutesRegister(t *testing.T) {
+func TestHykoAgentsRoutesRegister(t *testing.T) {
 	r := httpx.NewRouter()
-	RegisterWasatAgents(r, Deps{Config: config.APIConfig{WasatAgentsURL: "http://wasat-agents:8000"}})
+	RegisterHykoAgents(r, Deps{Config: config.APIConfig{HykoAgentsURL: "http://hyko-agents:8000"}})
 }

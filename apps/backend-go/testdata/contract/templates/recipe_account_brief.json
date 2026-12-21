@@ -1,0 +1,70 @@
+{
+  "request": {
+    "body": null,
+    "headers": {},
+    "method": "GET",
+    "path": "/api/templates/gallery/account-brief"
+  },
+  "response": {
+    "body": {
+      "category": "research",
+      "description": "A sourced 3-bullet brief on any account before a call or demo.",
+      "icon": "notebook-pen",
+      "name": "Pre-call account brief",
+      "slug": "account-brief",
+      "workbook": {
+        "columns": [
+          {
+            "id": "company",
+            "lead_field": "company",
+            "name": "Company",
+            "type": "lead_field",
+            "width": 200
+          },
+          {
+            "id": "segment",
+            "lead_field": "specialization",
+            "name": "Department / segment",
+            "type": "lead_field",
+            "width": 160
+          },
+          {
+            "id": "city",
+            "lead_field": "city",
+            "name": "City",
+            "type": "lead_field",
+            "width": 140
+          },
+          {
+            "id": "region",
+            "lead_field": "state",
+            "name": "Country / region",
+            "type": "lead_field",
+            "width": 120
+          },
+          {
+            "id": "website",
+            "lead_field": "website",
+            "name": "Website",
+            "type": "lead_field",
+            "width": 200
+          },
+          {
+            "id": "brief",
+            "max_steps": 4,
+            "name": "Account brief",
+            "output_format": "text",
+            "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+            "type": "research",
+            "width": 320
+          }
+        ],
+        "description": "Run on any account list."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}

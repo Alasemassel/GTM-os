@@ -30,7 +30,7 @@ interface Session {
 
 function Notice({ message, retry }: { message: string; retry?: string }) {
   return <main className="demo-notice">
-    <img width="44" height="44" src="/opengtm-mark-v8.svg" alt="OpenGTM" />
+    <img width="44" height="44" src="/hyko-mark-light.svg" alt="Hyko" className="dark:hidden" /><img width="44" height="44" src="/hyko-mark-dark.svg" alt="Hyko" className="hidden dark:block" />
     <h1 role="status">{message}</h1>
     {retry && <a className="demo-button" href="/">{retry}</a>}
     <a href={project}>Self-host OpenGTM</a>
@@ -88,7 +88,7 @@ function Workspace({ session }: { session: Session }) {
   if (!user || activeWorkspaceId !== session.workspaceId) return <Notice message="Session unavailable." retry="Reopen demo" />
   return <div className="demo-shell">
     <header className="demo-bar">
-      <Link className="demo-brand" to="/companies"><img width="24" height="24" src="/opengtm-mark-v8.svg" alt="" />OpenGTM <span>Demo</span></Link>
+      <Link className="demo-brand" to="/companies"><img width="24" height="24" src="/hyko-mark-light.svg" alt="" className="dark:hidden" /><img width="24" height="24" src="/hyko-mark-dark.svg" alt="" className="hidden dark:block" />OpenGTM <span>Demo</span></Link>
       <nav aria-label="Workspace"><NavLink to="/companies">Companies</NavLink><NavLink to="/workbooks/global-100">Workbook</NavLink><NavLink to="/outreach">Drafts</NavLink></nav>
       <div className="demo-tools">
         <Timer session={session} />

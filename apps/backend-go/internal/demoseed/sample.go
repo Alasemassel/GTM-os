@@ -16,8 +16,8 @@ import (
 // per workspace: its id derives from the workspace id, so two workspaces never collide on the workbooks
 // primary key, and "Sample" leads its name so it is never mistaken for the user's own data.
 const (
-	SampleName        = "Sample: 25 partner organizations (safe to delete)"
-	SampleDescription = "Sample data loaded by the first-run checklist: 25 Muslim professional associations and mosques with free enrichment columns. Run it to watch the grid fill, then delete it when you are done."
+	SampleName        = "Sample: 25 companies (safe to delete)"
+	SampleDescription = "Sample data loaded by the first-run checklist: 25 well-known companies with free enrichment columns. Run it to watch the grid fill, then delete it when you are done."
 )
 
 // SampleWorkbookID is the stable per-workspace id of the sample workbook.

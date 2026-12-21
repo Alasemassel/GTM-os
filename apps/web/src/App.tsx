@@ -47,7 +47,7 @@ const SignalsPage = lazy(() => import("@/pages/signals"))
 const WorkspacesManagerPage = lazy(() => import("@/pages/workspaces-manager"))
 const AutomationsPage = lazy(() => import("@/pages/automations"))
 const WatchesPage = lazy(() => import("@/pages/watches"))
-const WasatAgentsPage = lazy(() => import("@/pages/wasat-agents"))
+const HykoAgentsPage = lazy(() => import("@/pages/hyko-agents"))
 const TemplatesPage = lazy(() => import("@/pages/templates"))
 const NotificationsPage = lazy(() => import("@/pages/notifications"))
 
@@ -179,7 +179,7 @@ function AppContent() {
             <Route path="/outreach/*" element={<OutreachPage />} />
             <Route path="/automations/*" element={<AutomationsPage />} />
             <Route path="/watches/*" element={<WatchesPage />} />
-            <Route path="/wasat-agents" element={<WasatAgentsPage />} />
+            <Route path="/hyko-agents" element={<HykoAgentsPage />} />
             <Route path="/signals/*" element={<SignalsPage />} />
             <Route path="/agency/*" element={<WorkspacesManagerPage />} />
             <Route path="/campaigns/*" element={<CampaignsPage />} />

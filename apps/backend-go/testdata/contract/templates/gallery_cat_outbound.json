@@ -1,0 +1,94 @@
+{
+  "request": {
+    "body": null,
+    "headers": {},
+    "method": "GET",
+    "path": "/api/templates/gallery?category=outbound"
+  },
+  "response": {
+    "body": {
+      "recipes": [
+        {
+          "slug": "department-agent-outreach",
+          "name": "Department leader outreach",
+          "description": "Finance, sales, HR and marketing leaders: fill email and company info, score Hyko fit, match the best use case and draft an opening line.",
+          "category": "outbound",
+          "icon": "building-2",
+          "columns_count": 10,
+          "column_types": {
+            "lead_field": 5,
+            "waterfall": 2,
+            "ai_formula": 3
+          }
+        },
+        {
+          "slug": "sovereign-ai-outreach",
+          "name": "IT / CIO sovereignty outreach",
+          "description": "CIOs and IT leaders in regulated or data-sensitive sectors: research data-residency signals and draft an opener about running Hyko on their own infrastructure.",
+          "category": "outbound",
+          "icon": "shield-check",
+          "columns_count": 9,
+          "column_types": {
+            "lead_field": 5,
+            "waterfall": 2,
+            "research": 1,
+            "ai_formula": 1
+          }
+        },
+        {
+          "slug": "white-label-outreach",
+          "name": "White label outreach (Enterprise)",
+          "description": "Large groups, banks, telcos, public bodies and IT integrators: fill email and company info, score White label fit and draft an opener about running Hyko under their own brand, self-hosted.",
+          "category": "outbound",
+          "icon": "building-2",
+          "columns_count": 9,
+          "column_types": {
+            "lead_field": 5,
+            "waterfall": 2,
+            "ai_formula": 2
+          }
+        },
+        {
+          "slug": "starter-pack-candidates",
+          "name": "Starter Pack candidates",
+          "description": "Independent experts and small-team leads: score fit for the 6-month Hyko Starter Pack cohort and draft an invitation to apply at hyko.ai/starter-pack.",
+          "category": "outbound",
+          "icon": "rocket",
+          "columns_count": 8,
+          "column_types": {
+            "lead_field": 5,
+            "waterfall": 1,
+            "ai_formula": 2
+          }
+        }
+      ],
+      "categories": {
+        "outbound": {
+          "label": "Outbound",
+          "icon": "send",
+          "color": "text-blue-400"
+        },
+        "research": {
+          "label": "Research",
+          "icon": "search",
+          "color": "text-amber-400"
+        },
+        "data-hygiene": {
+          "label": "Data hygiene",
+          "icon": "sparkles",
+          "color": "text-emerald-400"
+        },
+        "signals": {
+          "label": "Signals",
+          "icon": "activity",
+          "color": "text-rose-400"
+        }
+      },
+      "total": 4
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}

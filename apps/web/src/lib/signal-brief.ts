@@ -1,5 +1,5 @@
 // Turns a raw signal (often a Google News RSS item) into something a GTM person can read in five seconds:
-// a clean headline, its publisher, a topic, why it matters for Wasat and a next step. Rules only, no AI call,
+// a clean headline, its publisher, a topic, why it matters for Hyko and a next step. Rules only, no AI call,
 // so it is free, instant and the same for everyone.
 
 import type { WatchSignal } from "@/lib/api"
@@ -25,7 +25,7 @@ export function splitHeadline(title: string): { headline: string; publisher: str
   return { headline: title.slice(0, i).trim(), publisher: title.slice(i + 3).trim() }
 }
 
-export type SignalTopic = "competitor" | "event" | "campus" | "community" | "employers" | "crypto" | "market" | "news"
+export type SignalTopic = "competitor" | "sovereignty" | "leadership" | "hiring" | "event" | "ai" | "news"
 
 export interface SignalBrief {
   headline: string
@@ -37,31 +37,31 @@ export interface SignalBrief {
   next: string
 }
 
-const COMPETITORS = /\b(wahed|musaffa|zoya|amana|saturna|sp funds|spus|betterment|wealthfront|shariaportfolio)\b/i
+// Other AI agent and automation builders, for neutral tracking only (never to attack).
+const ALTERNATIVES = /\b(n8n|uipath|lindy|relevance ai|copilot studio|agentforce|dust\.tt)\b/i
 
 const TOPICS: { topic: SignalTopic; label: string; test: RegExp; why: string; next: string }[] = [
-  { topic: "community", label: "Community climate",
-    test: /islamophob|anti-muslim|\bban\b|censure|hate|attack|off (public )?campus/i,
-    why: "Something affecting Muslim students or communities. It shapes how partners feel right now.",
-    next: "No marketing around this story. If it involves a partner, check in kindly before any outreach." },
-  { topic: "competitor", label: "Competitor move", test: COMPETITORS,
-    why: "A competitor is in the news: a launch, a fee or fund change, or a review that customers will read.",
-    next: "Note what changed in the Competitors workbook. If it touches fees, screening or withdrawals, it can shape a comparison piece. Never attack, explain what Wasat is designed to do." },
-  { topic: "event", label: "Event", test: /conference|summit|forum|expo|convention|symposium|gala/i,
-    why: "An event where Muslim professionals, students or Islamic finance people gather.",
-    next: "Check dates and the call for speakers. If it is in the US, add it to the Campaign plan. Gulf events go through official forms only." },
-  { topic: "campus", label: "Campus", test: /muslim student|\bmsa\b|students? association|university|college/i,
-    why: "News from campus life: a possible partner, a new board or a moment to show up for students.",
-    next: "Is this MSA in the MSAs workbook? A new board or a big event is a good reason to offer the free workshop." },
-  { topic: "employers", label: "Employers & retirement", test: /auto-?ira|401\(?k\)?|retirement plan|employer|payroll/i,
-    why: "Retirement rules and employer plans. This is the G3 conversation: owners who must offer a plan.",
-    next: "Useful talk track for Muslim-owned employers and doctors' practices. Save the source for a short explainer." },
-  { topic: "crypto", label: "Crypto & Shariah", test: /bitcoin|crypto|digital asset|token/i,
-    why: "Shariah-compliant crypto is drawing attention. Expect questions from younger investors.",
-    next: "Content idea: where scholars differ on crypto, in plain words. Wasat does not offer crypto; do not imply it." },
-  { topic: "market", label: "Market trend", test: /\betfs?\b|\bfunds?\b|sukuk|shariah|sharia|halal invest|islamic finance|zakat|purification/i,
-    why: "Halal investing is moving: new products, flows or guidance that your audience reads about.",
-    next: "Content idea for the blog or social: explain it simply for G1/G2, with the source, no performance claims." },
+  { topic: "sovereignty", label: "Data sovereignty",
+    test: /sovereign|data residency|\bgdpr\b|\bnis ?2\b|\bdora\b|ai act|on-?prem|air-?gapped|cloud act/i,
+    why: "Data location and control are in the news. This is the self-hosting conversation: Hyko can run on AWS, GCP, Azure, a VPC, on-prem or air-gapped.",
+    next: "Relevant for CIOs and regulated sectors. Save the source for the account brief; never claim certifications." },
+  { topic: "competitor", label: "Alternatives", test: ALTERNATIVES,
+    why: "Another AI agent or automation tool is in the news: a launch, a pricing change or a review that buyers will read.",
+    next: "Note what changed, with source and date, in the alternatives workbook. Never attack; explain what Hyko does (Learning mode, Hyko Browser, self-hosting)." },
+  { topic: "leadership", label: "New leader",
+    test: /\bnew (cio|coo|cto|cfo|chief)\b|appoints?|appointed|named (cio|coo|cfo|chief)|joins as/i,
+    why: "A new CIO, COO or department head often reviews tools and processes in the first months.",
+    next: "Check the account is in a workbook and run the pre-call account brief before any outreach." },
+  { topic: "event", label: "Event", test: /conference|summit|forum|expo|meetup|symposium|salon|convention/i,
+    why: "An event where ops, IT and AI-curious leaders gather.",
+    next: "Check dates and the call for speakers. Events in consent-required countries go through official forms only." },
+  { topic: "hiring", label: "Ops & automation hiring",
+    test: /hiring|recruit|job opening|automation (engineer|specialist|lead)|operations manager|revops/i,
+    why: "Hiring for ops or automation roles points to repetitive work a team wants to scale.",
+    next: "Match the department use case (finance, sales, HR, marketing) and draft an opener for a person to review." },
+  { topic: "ai", label: "AI at work", test: /\bai\b|artificial intelligence|agentic|\bllms?\b|generative|automation/i,
+    why: "A company or sector is talking about AI initiatives or automation plans: a timely reason to talk about agents their own experts can build.",
+    next: "Tie it to one Hyko use case, with the source. No outcome promises." },
 ]
 
 /** A short, rule-based reading card for one signal. */
@@ -75,7 +75,7 @@ export function briefSignal(signal: Pick<WatchSignal, "title" | "description" | 
   if (hit) return { headline, publisher, summary, topic: hit.topic, topicLabel: hit.label, why: hit.why, next: hit.next }
   return {
     headline, publisher, summary, topic: "news", topicLabel: "Industry news",
-    why: "General news picked up by one of the Wasat watches.",
+    why: "General news picked up by one of the Hyko watches.",
     next: "Skim it. If it is not useful, mark it read; if it keeps showing up, tighten the watch.",
   }
 }

@@ -110,58 +110,76 @@
   "ai_presets": {
     "presets": [
       {
-        "id": "partner_fit_score",
-        "name": "Partner fit (1-5)",
+        "id": "account_fit_score",
+        "name": "Account fit (1-5)",
         "category": "qualification",
         "column_type": "ai_formula",
         "output_format": "number",
-        "description": "How good a workshop/talk partner this organization is. Number only.",
-        "prompt": "ROLE: You qualify partner organizations for Wasat's community outreach.\nCONTEXT: Organization: {company}. Type: {specialization}. City/state: {city}, {state}. About: {description}.\nTASK: Score 1-5 how good a partner this is for a free halal-investing workshop or talk (5 = large, active, young or professional audience, runs events; 1 = inactive or off-audience).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
+        "description": "How well this account fits Hyko. Number only.",
+        "prompt": "ROLE: You qualify B2B accounts for Hyko.ai, the natural no-code AI agent builder.\nCONTEXT: Company: {company}. Segment/department: {specialization}. Size: {company_size}. City/region: {city}, {state}. About: {description}.\nTASK: Score 1-5 how well this account fits Hyko (5 = teams with repetitive, multi-tool knowledge work in finance, sales, HR, consulting, marketing or media, or a clear need to keep AI on their own infrastructure; 1 = no visible repetitive knowledge work).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person."
       },
       {
-        "id": "audience_group",
-        "name": "Audience group (G1/G2/G3)",
+        "id": "use_case_match",
+        "name": "Department / use-case match",
         "category": "qualification",
         "column_type": "ai_formula",
         "output_format": "text",
-        "description": "Which Wasat audience group the organization mainly reaches.",
-        "prompt": "ROLE: You map an organization's audience to Wasat's audience groups.\nCONTEXT: Organization: {company}. Type: {specialization}. About: {description}.\nTASK: Output the main group it reaches: G1 (students, young professionals, late starters), G2 (active investors: 401(k), DIY halal ETFs, competitor users) or G3 (HNW, doctors, lawyers, business owners, employers).\nFORMAT: Output ONLY G1, G2 or G3.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
+        "description": "The Hyko department use case that best matches the account.",
+        "prompt": "ROLE: You map a company's work to Hyko.ai use cases.\nCONTEXT: Company: {company}. Segment/department: {specialization}. About: {description}.\nTASK: Pick the single best-matching Hyko use case from: Finance (invoice reconciliation, PO matching, exception triage, approval routing), Sales (lead follow-up, drafting replies, booking calls), HR (onboarding), Consulting (client delivery, research, deck outlines), Marketing (weekly campaign report), Media (episode cut-downs, captions).\nFORMAT: One line: 'Department: use case'.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person."
       },
       {
-        "id": "workshop_opening_line",
-        "name": "Workshop opening line",
+        "id": "starter_pack_fit",
+        "name": "Starter Pack candidate fit (1-5)",
+        "category": "qualification",
+        "column_type": "ai_formula",
+        "output_format": "number",
+        "description": "How good a candidate this expert is for the Hyko Starter Pack. Number only.",
+        "prompt": "ROLE: You qualify candidates for the Hyko Starter Pack.\nCONTEXT: Contact: {contact_person}, {contact_title} at {company}. About: {description}.\nTASK: Score 1-5 how good a candidate this is for the Starter Pack (a 6-month guided cohort of at most 10 participants for experts ready to change how they work; no developer skills needed; 45-min weekly or biweekly sessions plus 30 min a day). 5 = independent expert or small-team lead with clear repetitive work; 1 = no visible repetitive work.\nFORMAT: Output ONLY the integer.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person."
+      },
+      {
+        "id": "white_label_fit",
+        "name": "White label fit (1-5)",
+        "category": "qualification",
+        "column_type": "ai_formula",
+        "output_format": "number",
+        "description": "How likely this enterprise wants Hyko under its own brand, self-hosted. Number only.",
+        "prompt": "ROLE: You qualify enterprise accounts for Hyko.ai White label (Enterprise).\nCONTEXT: Company: {company}. Segment/department: {specialization}. Size: {company_size}. City/region: {city}, {state}. About: {description}.\nTASK: Score 1-5 how likely this enterprise is to want its own branded, self-hosted AI agent platform for its own staff, not for resale (5 = large group, bank, telco, public body or other large enterprise with data-sovereignty needs; 1 = small business with no sign of needing its own branded platform).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person. White label: say only that an enterprise can run Hyko under its own logo and brand colours, self-hosted in its own infrastructure; no price (it is 'Talk to sales'), delivery time, named white-label customers or reseller terms."
+      },
+      {
+        "id": "agent_opening_line",
+        "name": "Opening line",
         "category": "personalization",
         "column_type": "ai_formula",
         "output_format": "text",
-        "description": "Claims-safe first line for a partnership email to an organization's general inbox.",
-        "prompt": "ROLE: You write the first line of a partnership email from Wasat to an organization's general inbox.\nCONTEXT: Organization: {company} ({specialization}) in {city}. About: {description}.\nTASK: One opening sentence that ties a free halal-investing session (first 401(k), Hajj/home goals, purification) to something this organization actually does.\nFORMAT: One sentence, max 25 words.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
+        "description": "Claims-safe first line tying a Hyko use case to the account.",
+        "prompt": "ROLE: You write the first line of a B2B email about Hyko.ai, for a human to review and send.\nCONTEXT: Company: {company} ({specialization}) in {city}. Contact title: {contact_title}. About: {description}.\nTASK: One opening sentence that ties one concrete Hyko use case (Finance (invoice reconciliation, PO matching, exception triage, approval routing), Sales (lead follow-up, drafting replies, booking calls), HR (onboarding), Consulting (client delivery, research, deck outlines), Marketing (weekly campaign report), Media (episode cut-downs, captions)) to something this company actually does.\nFORMAT: One sentence, max 25 words, in English, or in French if the company's site is in French.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person."
       },
       {
-        "id": "org_one_liner",
-        "name": "Organization one-liner",
+        "id": "white_label_opening_line",
+        "name": "White label opening line",
+        "category": "personalization",
+        "column_type": "ai_formula",
+        "output_format": "text",
+        "description": "Claims-safe first line about running Hyko under the account's own brand, self-hosted.",
+        "prompt": "ROLE: You write the first line of a B2B email about Hyko.ai White label (Enterprise), for a human to review and send.\nCONTEXT: Company: {company} ({specialization}) in {city}. Contact title: {contact_title}. About: {description}.\nTASK: One opening sentence that ties running Hyko under their own logo and brand colours, self-hosted in their own infrastructure, to something this company actually does (for its own staff).\nFORMAT: One sentence, max 25 words, in English, or in French if the company's site is in French.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person. White label: say only that an enterprise can run Hyko under its own logo and brand colours, self-hosted in its own infrastructure; no price (it is 'Talk to sales'), delivery time, named white-label customers or reseller terms."
+      },
+      {
+        "id": "company_one_liner",
+        "name": "Company one-liner",
         "category": "research",
         "column_type": "ai_formula",
         "output_format": "text",
-        "description": "One sentence on who the organization serves.",
-        "prompt": "ROLE: You summarize organizations.\nCONTEXT: {company}. About: {description}. Website: {website}.\nTASK: One sentence on who they serve and what they run.\nFORMAT: Max 25 words.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
+        "description": "One sentence on what the company does.",
+        "prompt": "ROLE: You summarize companies.\nCONTEXT: {company}. About: {description}. Website: {website}.\nTASK: One sentence on what the company does and for whom.\nFORMAT: Max 25 words.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person."
       },
       {
-        "id": "partner_brief",
-        "name": "Partner brief",
+        "id": "account_brief",
+        "name": "Pre-call account brief",
         "category": "research",
         "column_type": "research",
         "output_format": "text",
-        "description": "Sourced 3-bullet brief before contacting an organization.",
-        "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
-      },
-      {
-        "id": "persona_match",
-        "name": "Likely persona needs",
-        "category": "research",
-        "column_type": "ai_formula",
-        "output_format": "text",
-        "description": "Which Wasat personas this audience resembles and their top objection.",
-        "prompt": "ROLE: You map audiences to Wasat personas.\nCONTEXT: Organization: {company}. About: {description}.\nTASK: Name the 1-2 closest personas (e.g. Ahmed: first job, thinks 401(k) is haram; Layla: Wahed fees; Dr. Malik: HNW cash) and the main objection to address.\nFORMAT: One line.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual."
+        "description": "Sourced 3-bullet brief before a call with an account.",
+        "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person."
       }
     ],
     "categories": [
@@ -1373,9 +1391,9 @@
   ],
   "recipes": {
     "categories": {
-      "partnerships": {
-        "label": "Partnerships",
-        "icon": "handshake",
+      "outbound": {
+        "label": "Outbound",
+        "icon": "send",
         "color": "text-blue-400"
       },
       "research": {
@@ -1396,257 +1414,41 @@
     },
     "items": [
       {
-        "slug": "msa-workshop-outreach",
-        "name": "MSA workshop outreach",
-        "description": "Take MSAs from a finder or CSV, fill their own general contact, score fit and draft a claims-safe opening line for a free workshop.",
-        "category": "partnerships",
-        "icon": "graduation-cap",
+        "slug": "department-agent-outreach",
+        "name": "Department leader outreach",
+        "description": "Finance, sales, HR and marketing leaders: fill email and company info, score Hyko fit, match the best use case and draft an opening line.",
+        "category": "outbound",
+        "icon": "building-2",
         "workbook": {
-          "description": "Contacts come only from the MSA's own site or channels. Drafts are reviewed and sent by a person from Wasat Gmail.",
+          "description": "Drafts only: a person reviews and sends. Check the recipient's country against gtm/RULES.md before any cold email.",
           "columns": [
             {
               "id": "company",
-              "name": "Organization",
+              "name": "Company",
               "type": "lead_field",
               "lead_field": "company",
               "width": 200
             },
             {
-              "id": "type",
-              "name": "Type",
+              "id": "contact",
+              "name": "Contact",
               "type": "lead_field",
-              "lead_field": "specialization",
-              "width": 140
-            },
-            {
-              "id": "city",
-              "name": "City",
-              "type": "lead_field",
-              "lead_field": "city",
-              "width": 140
-            },
-            {
-              "id": "state",
-              "name": "State",
-              "type": "lead_field",
-              "lead_field": "state",
-              "width": 80
-            },
-            {
-              "id": "website",
-              "name": "Website",
-              "type": "lead_field",
-              "lead_field": "website",
-              "width": 200
-            },
-            {
-              "id": "email",
-              "name": "General email (verified)",
-              "type": "waterfall",
-              "target_field": "email",
-              "waterfall": [
-                "deep_scraper",
-                "jsonld_firmographics",
-                "website_scraper",
-                "email_harvester",
-                "ddg_email"
-              ],
-              "verify": true,
-              "condition": "{email} == \"\"",
-              "width": 220
-            },
-            {
-              "id": "social",
-              "name": "Instagram / social",
-              "type": "waterfall",
-              "target_field": "linkedin_url",
-              "waterfall": [
-                "jsonld_firmographics",
-                "deep_scraper",
-                "website_scraper",
-                "social_finder"
-              ],
-              "condition": "{linkedin_url} == \"\"",
-              "width": 220
-            },
-            {
-              "id": "about",
-              "name": "About",
-              "type": "waterfall",
-              "target_field": "description",
-              "waterfall": [
-                "deep_scraper",
-                "jsonld_firmographics",
-                "website_scraper",
-                "ddg_company",
-                "wikidata"
-              ],
-              "condition": "{description} == \"\"",
-              "width": 280
-            },
-            {
-              "id": "fit",
-              "name": "Fit (1-5)",
-              "type": "ai_formula",
-              "output_format": "number",
-              "prompt": "ROLE: You qualify partner organizations for Wasat's community outreach.\nCONTEXT: Organization: {company}. Type: {specialization}. City/state: {city}, {state}. About: {description}.\nTASK: Score 1-5 how good a partner this is for a free halal-investing workshop or talk (5 = large, active, young or professional audience, runs events; 1 = inactive or off-audience).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
-              "width": 100
-            },
-            {
-              "id": "opener",
-              "name": "Opening line",
-              "type": "ai_formula",
-              "output_format": "text",
-              "prompt": "ROLE: You write the first line of a partnership email from Wasat to an organization's general inbox.\nCONTEXT: Organization: {company} ({specialization}) in {city}. About: {description}.\nTASK: One opening sentence that ties a free halal-investing session (first 401(k), Hajj/home goals, purification) to something this organization actually does.\nFORMAT: One sentence, max 25 words.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
-              "width": 300
-            }
-          ]
-        }
-      },
-      {
-        "slug": "mosque-talk-outreach",
-        "name": "Mosque community talk",
-        "description": "Mosques with young congregations: verify the office email, summarize programs and draft a goal-based saving talk offer (Hajj, home, education).",
-        "category": "partnerships",
-        "icon": "landmark",
-        "workbook": {
-          "description": "Office/contact emails only. Ramadan (from 8 Feb 2027) is a good moment; check the mosque's calendar first.",
-          "columns": [
-            {
-              "id": "company",
-              "name": "Organization",
-              "type": "lead_field",
-              "lead_field": "company",
-              "width": 200
-            },
-            {
-              "id": "type",
-              "name": "Type",
-              "type": "lead_field",
-              "lead_field": "specialization",
-              "width": 140
-            },
-            {
-              "id": "city",
-              "name": "City",
-              "type": "lead_field",
-              "lead_field": "city",
-              "width": 140
-            },
-            {
-              "id": "state",
-              "name": "State",
-              "type": "lead_field",
-              "lead_field": "state",
-              "width": 80
-            },
-            {
-              "id": "website",
-              "name": "Website",
-              "type": "lead_field",
-              "lead_field": "website",
-              "width": 200
-            },
-            {
-              "id": "email",
-              "name": "Office email (verified)",
-              "type": "waterfall",
-              "target_field": "email",
-              "waterfall": [
-                "deep_scraper",
-                "jsonld_firmographics",
-                "website_scraper",
-                "email_harvester",
-                "ddg_email"
-              ],
-              "verify": true,
-              "condition": "{email} == \"\"",
-              "width": 220
-            },
-            {
-              "id": "phone",
-              "name": "Office phone",
-              "type": "waterfall",
-              "target_field": "phone",
-              "waterfall": [
-                "deep_scraper",
-                "jsonld_firmographics",
-                "website_scraper",
-                "local_business"
-              ],
-              "condition": "{phone} == \"\"",
+              "lead_field": "contact_person",
               "width": 160
             },
             {
-              "id": "about",
-              "name": "Programs",
-              "type": "waterfall",
-              "target_field": "description",
-              "waterfall": [
-                "deep_scraper",
-                "jsonld_firmographics",
-                "website_scraper",
-                "ddg_company",
-                "wikidata"
-              ],
-              "condition": "{description} == \"\"",
-              "width": 280
-            },
-            {
-              "id": "fit",
-              "name": "Fit (1-5)",
-              "type": "ai_formula",
-              "output_format": "number",
-              "prompt": "ROLE: You qualify partner organizations for Wasat's community outreach.\nCONTEXT: Organization: {company}. Type: {specialization}. City/state: {city}, {state}. About: {description}.\nTASK: Score 1-5 how good a partner this is for a free halal-investing workshop or talk (5 = large, active, young or professional audience, runs events; 1 = inactive or off-audience).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
-              "width": 100
-            },
-            {
-              "id": "opener",
-              "name": "Opening line",
-              "type": "ai_formula",
-              "output_format": "text",
-              "prompt": "ROLE: You write the first line of a partnership email from Wasat to an organization's general inbox.\nCONTEXT: Organization: {company} ({specialization}) in {city}. About: {description}.\nTASK: One opening sentence that ties a free halal-investing session (first 401(k), Hajj/home goals, purification) to something this organization actually does.\nFORMAT: One sentence, max 25 words.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
-              "width": 300
-            }
-          ]
-        }
-      },
-      {
-        "slug": "association-partnerships",
-        "name": "Professional association partnerships",
-        "description": "Muslim professional associations: find partnership/sponsorship pages, next convention, and the audience group they reach.",
-        "category": "partnerships",
-        "icon": "briefcase",
-        "workbook": {
-          "description": "Aim: member webinars, convention booths, newsletter sponsorships. Organization-level contacts only.",
-          "columns": [
-            {
-              "id": "company",
-              "name": "Organization",
+              "id": "title",
+              "name": "Title",
               "type": "lead_field",
-              "lead_field": "company",
-              "width": 200
+              "lead_field": "contact_title",
+              "width": 160
             },
             {
-              "id": "type",
-              "name": "Type",
+              "id": "segment",
+              "name": "Department",
               "type": "lead_field",
               "lead_field": "specialization",
-              "width": 140
-            },
-            {
-              "id": "city",
-              "name": "City",
-              "type": "lead_field",
-              "lead_field": "city",
-              "width": 140
-            },
-            {
-              "id": "state",
-              "name": "State",
-              "type": "lead_field",
-              "lead_field": "state",
-              "width": 80
+              "width": 160
             },
             {
               "id": "website",
@@ -1657,7 +1459,7 @@
             },
             {
               "id": "email",
-              "name": "General email",
+              "name": "Email (verified)",
               "type": "waterfall",
               "target_field": "email",
               "waterfall": [
@@ -1687,47 +1489,321 @@
               "width": 280
             },
             {
-              "id": "group",
-              "name": "Audience group",
+              "id": "fit",
+              "name": "Fit (1-5)",
               "type": "ai_formula",
-              "output_format": "text",
-              "prompt": "ROLE: You map an organization's audience to Wasat's audience groups.\nCONTEXT: Organization: {company}. Type: {specialization}. About: {description}.\nTASK: Output the main group it reaches: G1 (students, young professionals, late starters), G2 (active investors: 401(k), DIY halal ETFs, competitor users) or G3 (HNW, doctors, lawyers, business owners, employers).\nFORMAT: Output ONLY G1, G2 or G3.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+              "output_format": "number",
+              "prompt": "ROLE: You qualify B2B accounts for Hyko.ai, the natural no-code AI agent builder.\nCONTEXT: Company: {company}. Segment/department: {specialization}. Size: {company_size}. City/region: {city}, {state}. About: {description}.\nTASK: Score 1-5 how well this account fits Hyko (5 = teams with repetitive, multi-tool knowledge work in finance, sales, HR, consulting, marketing or media, or a clear need to keep AI on their own infrastructure; 1 = no visible repetitive knowledge work).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
               "width": 100
             },
             {
-              "id": "event",
-              "name": "Next convention / sponsorship",
-              "type": "research",
+              "id": "use_case",
+              "name": "Use case",
+              "type": "ai_formula",
               "output_format": "text",
-              "max_steps": 4,
-              "prompt": "ROLE: You research partnership options.\nCONTEXT: {company}, {website}.\nTASK: Find the next published convention or event (name, date, city) and any partnership or sponsorship page. Cite sources.\nFORMAT: 2 lines.\nFALLBACK: 'none published'.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
-              "width": 320
+              "prompt": "ROLE: You map a company's work to Hyko.ai use cases.\nCONTEXT: Company: {company}. Segment/department: {specialization}. About: {description}.\nTASK: Pick the single best-matching Hyko use case from: Finance (invoice reconciliation, PO matching, exception triage, approval routing), Sales (lead follow-up, drafting replies, booking calls), HR (onboarding), Consulting (client delivery, research, deck outlines), Marketing (weekly campaign report), Media (episode cut-downs, captions).\nFORMAT: One line: 'Department: use case'.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+              "width": 220
+            },
+            {
+              "id": "opener",
+              "name": "Opening line",
+              "type": "ai_formula",
+              "output_format": "text",
+              "prompt": "ROLE: You write the first line of a B2B email about Hyko.ai, for a human to review and send.\nCONTEXT: Company: {company} ({specialization}) in {city}. Contact title: {contact_title}. About: {description}.\nTASK: One opening sentence that ties one concrete Hyko use case (Finance (invoice reconciliation, PO matching, exception triage, approval routing), Sales (lead follow-up, drafting replies, booking calls), HR (onboarding), Consulting (client delivery, research, deck outlines), Marketing (weekly campaign report), Media (episode cut-downs, captions)) to something this company actually does.\nFORMAT: One sentence, max 25 words, in English, or in French if the company's site is in French.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+              "width": 300
             }
           ]
         }
       },
       {
-        "slug": "partner-brief",
-        "name": "Pre-call partner brief",
-        "description": "A sourced 3-bullet brief on any organization before a call or visit.",
-        "category": "research",
-        "icon": "file-text",
+        "slug": "sovereign-ai-outreach",
+        "name": "IT / CIO sovereignty outreach",
+        "description": "CIOs and IT leaders in regulated or data-sensitive sectors: research data-residency signals and draft an opener about running Hyko on their own infrastructure.",
+        "category": "outbound",
+        "icon": "shield-check",
         "workbook": {
-          "description": "Run on any partner list.",
+          "description": "Drafts only: a person reviews and sends. Check the recipient's country against gtm/RULES.md before any cold email. Never claim certifications (SOC 2, ISO...).",
           "columns": [
             {
               "id": "company",
-              "name": "Organization",
+              "name": "Company",
               "type": "lead_field",
               "lead_field": "company",
               "width": 200
             },
             {
-              "id": "type",
-              "name": "Type",
+              "id": "contact",
+              "name": "Contact",
+              "type": "lead_field",
+              "lead_field": "contact_person",
+              "width": 160
+            },
+            {
+              "id": "title",
+              "name": "Title",
+              "type": "lead_field",
+              "lead_field": "contact_title",
+              "width": 160
+            },
+            {
+              "id": "segment",
+              "name": "Industry",
               "type": "lead_field",
               "lead_field": "specialization",
-              "width": 140
+              "width": 160
+            },
+            {
+              "id": "website",
+              "name": "Website",
+              "type": "lead_field",
+              "lead_field": "website",
+              "width": 200
+            },
+            {
+              "id": "email",
+              "name": "Email (verified)",
+              "type": "waterfall",
+              "target_field": "email",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "website_scraper",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "verify": true,
+              "condition": "{email} == \"\"",
+              "width": 220
+            },
+            {
+              "id": "about",
+              "name": "About",
+              "type": "waterfall",
+              "target_field": "description",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "website_scraper",
+                "ddg_company",
+                "wikidata"
+              ],
+              "condition": "{description} == \"\"",
+              "width": 280
+            },
+            {
+              "id": "sovereignty",
+              "name": "Sovereignty signals",
+              "type": "research",
+              "output_format": "text",
+              "max_steps": 4,
+              "prompt": "ROLE: You research data-sovereignty needs for Hyko.ai outreach.\nCONTEXT: Company: {company} ({specialization}). Website: {website}.\nTASK: Find public signs that data location or control matters to them (regulated sector, data-residency or on-prem mentions, security or AI-policy pages), then name the Hyko deployment option that fits: self-host on AWS, GCP, Azure or their VPC, on-prem, or air-gapped. Cite sources.\nFORMAT: 2 lines.\nFALLBACK: 'no public signal'.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+              "width": 320
+            },
+            {
+              "id": "opener",
+              "name": "Opening line",
+              "type": "ai_formula",
+              "output_format": "text",
+              "prompt": "ROLE: You write the first line of a B2B email about Hyko.ai, for a human to review and send.\nCONTEXT: Company: {company} ({specialization}) in {city}. Contact title: {contact_title}. About: {description}.\nTASK: One opening sentence that ties one concrete Hyko use case (Finance (invoice reconciliation, PO matching, exception triage, approval routing), Sales (lead follow-up, drafting replies, booking calls), HR (onboarding), Consulting (client delivery, research, deck outlines), Marketing (weekly campaign report), Media (episode cut-downs, captions)) to something this company actually does.\nFORMAT: One sentence, max 25 words, in English, or in French if the company's site is in French.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+              "width": 300
+            }
+          ]
+        }
+      },
+      {
+        "slug": "white-label-outreach",
+        "name": "White label outreach (Enterprise)",
+        "description": "Large groups, banks, telcos, public bodies and IT integrators: fill email and company info, score White label fit and draft an opener about running Hyko under their own brand, self-hosted.",
+        "category": "outbound",
+        "icon": "building-2",
+        "workbook": {
+          "description": "Drafts only: a person reviews and sends. Check the recipient's country against gtm/RULES.md before any cold email. White label has no published price: say 'Talk to sales', never a price, timeline, named customers or reseller terms.",
+          "columns": [
+            {
+              "id": "company",
+              "name": "Company",
+              "type": "lead_field",
+              "lead_field": "company",
+              "width": 200
+            },
+            {
+              "id": "contact",
+              "name": "Contact",
+              "type": "lead_field",
+              "lead_field": "contact_person",
+              "width": 160
+            },
+            {
+              "id": "title",
+              "name": "Title",
+              "type": "lead_field",
+              "lead_field": "contact_title",
+              "width": 160
+            },
+            {
+              "id": "segment",
+              "name": "Industry",
+              "type": "lead_field",
+              "lead_field": "specialization",
+              "width": 160
+            },
+            {
+              "id": "website",
+              "name": "Website",
+              "type": "lead_field",
+              "lead_field": "website",
+              "width": 200
+            },
+            {
+              "id": "email",
+              "name": "Email (verified)",
+              "type": "waterfall",
+              "target_field": "email",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "website_scraper",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "verify": true,
+              "condition": "{email} == \"\"",
+              "width": 220
+            },
+            {
+              "id": "about",
+              "name": "About",
+              "type": "waterfall",
+              "target_field": "description",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "website_scraper",
+                "ddg_company",
+                "wikidata"
+              ],
+              "condition": "{description} == \"\"",
+              "width": 280
+            },
+            {
+              "id": "white_label_fit",
+              "name": "White label fit (1-5)",
+              "type": "ai_formula",
+              "output_format": "number",
+              "prompt": "ROLE: You qualify enterprise accounts for Hyko.ai White label (Enterprise).\nCONTEXT: Company: {company}. Segment/department: {specialization}. Size: {company_size}. City/region: {city}, {state}. About: {description}.\nTASK: Score 1-5 how likely this enterprise is to want its own branded, self-hosted AI agent platform for its own staff, not for resale (5 = large group, bank, telco, public body or other large enterprise with data-sovereignty needs; 1 = small business with no sign of needing its own branded platform).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person. White label: say only that an enterprise can run Hyko under its own logo and brand colours, self-hosted in its own infrastructure; no price (it is 'Talk to sales'), delivery time, named white-label customers or reseller terms.",
+              "width": 120
+            },
+            {
+              "id": "opener",
+              "name": "Opening line",
+              "type": "ai_formula",
+              "output_format": "text",
+              "prompt": "ROLE: You write the first line of a B2B email about Hyko.ai White label (Enterprise), for a human to review and send.\nCONTEXT: Company: {company} ({specialization}) in {city}. Contact title: {contact_title}. About: {description}.\nTASK: One opening sentence that ties running Hyko under their own logo and brand colours, self-hosted in their own infrastructure, to something this company actually does (for its own staff).\nFORMAT: One sentence, max 25 words, in English, or in French if the company's site is in French.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person. White label: say only that an enterprise can run Hyko under its own logo and brand colours, self-hosted in its own infrastructure; no price (it is 'Talk to sales'), delivery time, named white-label customers or reseller terms.",
+              "width": 300
+            }
+          ]
+        }
+      },
+      {
+        "slug": "starter-pack-candidates",
+        "name": "Starter Pack candidates",
+        "description": "Independent experts and small-team leads: score fit for the 6-month Hyko Starter Pack cohort and draft an invitation to apply at hyko.ai/starter-pack.",
+        "category": "outbound",
+        "icon": "rocket",
+        "workbook": {
+          "description": "Drafts only: a person reviews and sends. Check the recipient's country against gtm/RULES.md before any cold email. LinkedIn URLs are for reading by a person only: no LinkedIn automation.",
+          "columns": [
+            {
+              "id": "company",
+              "name": "Company",
+              "type": "lead_field",
+              "lead_field": "company",
+              "width": 200
+            },
+            {
+              "id": "contact",
+              "name": "Contact",
+              "type": "lead_field",
+              "lead_field": "contact_person",
+              "width": 160
+            },
+            {
+              "id": "title",
+              "name": "Title",
+              "type": "lead_field",
+              "lead_field": "contact_title",
+              "width": 160
+            },
+            {
+              "id": "website",
+              "name": "Website",
+              "type": "lead_field",
+              "lead_field": "website",
+              "width": 200
+            },
+            {
+              "id": "linkedin",
+              "name": "LinkedIn",
+              "type": "lead_field",
+              "lead_field": "linkedin_url",
+              "width": 200
+            },
+            {
+              "id": "about",
+              "name": "About",
+              "type": "waterfall",
+              "target_field": "description",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "website_scraper",
+                "ddg_company",
+                "wikidata"
+              ],
+              "condition": "{description} == \"\"",
+              "width": 280
+            },
+            {
+              "id": "fit",
+              "name": "Starter Pack fit (1-5)",
+              "type": "ai_formula",
+              "output_format": "number",
+              "prompt": "ROLE: You qualify candidates for the Hyko Starter Pack.\nCONTEXT: Contact: {contact_person}, {contact_title} at {company}. About: {description}.\nTASK: Score 1-5 how good a candidate this is for the Starter Pack (a 6-month guided cohort of at most 10 participants for experts ready to change how they work; no developer skills needed; 45-min weekly or biweekly sessions plus 30 min a day). 5 = independent expert or small-team lead with clear repetitive work; 1 = no visible repetitive work.\nFORMAT: Output ONLY the integer.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+              "width": 100
+            },
+            {
+              "id": "invite",
+              "name": "Invitation line",
+              "type": "ai_formula",
+              "output_format": "text",
+              "prompt": "ROLE: You write a one-line invitation to apply to the Hyko Starter Pack, for a human to review and send.\nCONTEXT: Contact: {contact_person}, {contact_title} at {company}. About: {description}.\nTASK: One sentence built on the question 'What problem, if solved, would give you a major advantage in your work?', tied to something they actually do, pointing to the application form at hyko.ai/starter-pack.\nFORMAT: One sentence, max 30 words, English or French.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person. Four or more operational agents is a goal, not a guarantee: never promise a number of agents.",
+              "width": 300
+            }
+          ]
+        }
+      },
+      {
+        "slug": "account-brief",
+        "name": "Pre-call account brief",
+        "description": "A sourced 3-bullet brief on any account before a call or demo.",
+        "category": "research",
+        "icon": "notebook-pen",
+        "workbook": {
+          "description": "Run on any account list.",
+          "columns": [
+            {
+              "id": "company",
+              "name": "Company",
+              "type": "lead_field",
+              "lead_field": "company",
+              "width": 200
+            },
+            {
+              "id": "segment",
+              "name": "Department / segment",
+              "type": "lead_field",
+              "lead_field": "specialization",
+              "width": 160
             },
             {
               "id": "city",
@@ -1737,11 +1813,11 @@
               "width": 140
             },
             {
-              "id": "state",
-              "name": "State",
+              "id": "region",
+              "name": "Country / region",
               "type": "lead_field",
               "lead_field": "state",
-              "width": 80
+              "width": 120
             },
             {
               "id": "website",
@@ -1752,11 +1828,11 @@
             },
             {
               "id": "brief",
-              "name": "Partner brief",
+              "name": "Account brief",
               "type": "research",
               "output_format": "text",
               "max_steps": 4,
-              "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+              "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
               "width": 320
             }
           ]
@@ -1764,22 +1840,22 @@
       },
       {
         "slug": "event-finder",
-        "name": "Islamic finance & community events",
-        "description": "Track conferences, conventions and community events with dates and calls for speakers.",
+        "name": "AI & automation events",
+        "description": "Track AI, automation, finance-ops and data-sovereignty events with dates and calls for speakers.",
         "category": "research",
         "icon": "calendar",
         "workbook": {
-          "description": "US events can be pitched; UAE, Qatar and KSA events go through official forms or introductions (consent rules).",
+          "description": "Events in consent-required countries (Germany, Austria, the Gulf) go through official forms or introductions, not cold email.",
           "columns": [
             {
               "id": "company",
-              "name": "Organization",
+              "name": "Event",
               "type": "lead_field",
               "lead_field": "company",
               "width": 200
             },
             {
-              "id": "type",
+              "id": "segment",
               "name": "Type",
               "type": "lead_field",
               "lead_field": "specialization",
@@ -1793,11 +1869,11 @@
               "width": 140
             },
             {
-              "id": "state",
-              "name": "State",
+              "id": "region",
+              "name": "Country / region",
               "type": "lead_field",
               "lead_field": "state",
-              "width": 80
+              "width": 120
             },
             {
               "id": "website",
@@ -1808,10 +1884,10 @@
             },
             {
               "id": "dates",
-              "name": "Dates / CFP",
+              "name": "Dates / CFP notes",
               "type": "lead_field",
               "lead_field": "notes",
-              "width": 180
+              "width": 220
             },
             {
               "id": "cfp",
@@ -1819,48 +1895,34 @@
               "type": "research",
               "output_format": "text",
               "max_steps": 4,
-              "prompt": "ROLE: You research event participation.\nCONTEXT: Event: {company}, {website}.\nTASK: Dates, city, call-for-speakers or exhibitor deadline, and how to apply. Cite sources.\nFORMAT: 3 short lines.\nFALLBACK: 'not published'.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+              "prompt": "ROLE: You research event participation for Hyko.ai.\nCONTEXT: Event: {company}, {website}.\nTASK: Dates, city, call-for-speakers or exhibitor deadline, and how to apply. Cite sources.\nFORMAT: 3 short lines.\nFALLBACK: 'not published'.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
               "width": 320
             }
           ]
         }
       },
       {
-        "slug": "competitor-complaints",
-        "name": "Competitor complaint tracker",
-        "description": "Summarize public complaints about Wahed, Amana, Zoya, Musaffa, SP Funds, Betterment and Wealthfront to shape messaging (never to attack).",
+        "slug": "alternatives-research",
+        "name": "Alternatives landscape (neutral)",
+        "description": "Summarize how other AI agent and automation tools describe themselves (deployment, pricing page) from their own public pages. For positioning, never to attack.",
         "category": "research",
-        "icon": "shield",
+        "icon": "cpu",
         "workbook": {
-          "description": "Pairs with Issue Radar. Quote only public sources; verify any number before using it.",
+          "description": "Quote only public, dated sources; verify any number before using it.",
           "columns": [
             {
               "id": "company",
-              "name": "Organization",
+              "name": "Product",
               "type": "lead_field",
               "lead_field": "company",
               "width": 200
             },
             {
-              "id": "type",
-              "name": "Type",
+              "id": "segment",
+              "name": "Category",
               "type": "lead_field",
               "lead_field": "specialization",
-              "width": 140
-            },
-            {
-              "id": "city",
-              "name": "City",
-              "type": "lead_field",
-              "lead_field": "city",
-              "width": 140
-            },
-            {
-              "id": "state",
-              "name": "State",
-              "type": "lead_field",
-              "lead_field": "state",
-              "width": 80
+              "width": 160
             },
             {
               "id": "website",
@@ -1870,21 +1932,21 @@
               "width": 200
             },
             {
-              "id": "complaints",
-              "name": "Top complaints (sourced)",
+              "id": "positioning",
+              "name": "Public positioning (sourced)",
               "type": "research",
               "output_format": "text",
               "max_steps": 4,
-              "prompt": "ROLE: You analyze public feedback.\nCONTEXT: Product: {company} ({website}).\nTASK: List the 3 most repeated recent complaints (fees, withdrawals, support, Shariah transparency) with one source each.\nFORMAT: 3 bullets.\nFALLBACK: 'not enough public feedback'.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+              "prompt": "ROLE: You describe AI agent and automation tools neutrally, from their own public pages.\nCONTEXT: Product: {company} ({website}).\nTASK: 3 bullets: what it does in one line, its deployment options (cloud, self-host, on-prem) and its pricing page URL. Cite each source with the date read.\nFORMAT: 3 bullets.\nFALLBACK: 'not published'.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person. Neutral wording only: no ranking, no comparison claims.",
               "width": 320
             }
           ]
         }
       },
       {
-        "slug": "partner-list-cleanup",
-        "name": "Partner list cleanup",
-        "description": "Fill missing website, email and social on an imported partner list without overwriting values someone typed.",
+        "slug": "account-list-cleanup",
+        "name": "Account list cleanup",
+        "description": "Fill missing website, email, LinkedIn URL and description on an imported account list without overwriting values someone typed.",
         "category": "data-hygiene",
         "icon": "paintbrush",
         "workbook": {
@@ -1892,17 +1954,17 @@
           "columns": [
             {
               "id": "company",
-              "name": "Organization",
+              "name": "Company",
               "type": "lead_field",
               "lead_field": "company",
               "width": 200
             },
             {
-              "id": "type",
-              "name": "Type",
+              "id": "segment",
+              "name": "Department / segment",
               "type": "lead_field",
               "lead_field": "specialization",
-              "width": 140
+              "width": 160
             },
             {
               "id": "city",
@@ -1912,11 +1974,11 @@
               "width": 140
             },
             {
-              "id": "state",
-              "name": "State",
+              "id": "region",
+              "name": "Country / region",
               "type": "lead_field",
               "lead_field": "state",
-              "width": 80
+              "width": 120
             },
             {
               "id": "website",
@@ -1943,7 +2005,7 @@
             },
             {
               "id": "social",
-              "name": "Social (fill gaps)",
+              "name": "LinkedIn URL (fill gaps)",
               "type": "waterfall",
               "target_field": "linkedin_url",
               "waterfall": [
@@ -1976,7 +2038,7 @@
       {
         "slug": "email-verify-cleanup",
         "name": "Verify partner emails",
-        "description": "Re-verify every general email before a send batch so bounces don't hurt the Wasat domain.",
+        "description": "Re-verify every email before a send batch so bounces don't hurt the sending domain.",
         "category": "data-hygiene",
         "icon": "mail-check",
         "workbook": {
@@ -1984,7 +2046,7 @@
           "columns": [
             {
               "id": "company",
-              "name": "Organization",
+              "name": "Company",
               "type": "lead_field",
               "lead_field": "company",
               "width": 200
@@ -2011,27 +2073,27 @@
         }
       },
       {
-        "slug": "partner-signals",
-        "name": "Partner signals",
-        "description": "Watch partner sites for new boards, event pages and news: a timely reason to reach out.",
+        "slug": "account-signals",
+        "name": "Account signals",
+        "description": "Watch target accounts for ops/automation hiring, AI initiatives, a new CIO or COO, and data-sovereignty news: a timely reason to reach out.",
         "category": "signals",
-        "icon": "activity",
+        "icon": "radar",
         "workbook": {
-          "description": "Use with Watches; alerts go to Slack, drafts wait for approval.",
+          "description": "Use with Watches; alerts go to Slack or Discord, drafts wait for approval.",
           "columns": [
             {
               "id": "company",
-              "name": "Organization",
+              "name": "Company",
               "type": "lead_field",
               "lead_field": "company",
               "width": 200
             },
             {
-              "id": "type",
-              "name": "Type",
+              "id": "segment",
+              "name": "Department / segment",
               "type": "lead_field",
               "lead_field": "specialization",
-              "width": 140
+              "width": 160
             },
             {
               "id": "city",
@@ -2041,11 +2103,11 @@
               "width": 140
             },
             {
-              "id": "state",
-              "name": "State",
+              "id": "region",
+              "name": "Country / region",
               "type": "lead_field",
               "lead_field": "state",
-              "width": 80
+              "width": 120
             },
             {
               "id": "website",
@@ -2075,7 +2137,7 @@
               "type": "research",
               "output_format": "text",
               "max_steps": 4,
-              "prompt": "ROLE: You spot timely reasons to contact a partner.\nCONTEXT: {company}, {website}.\nTASK: One recent concrete change (new board, upcoming event, new youth program) with its date and source.\nFORMAT: One line.\nFALLBACK: 'nothing recent'.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+              "prompt": "ROLE: You spot timely reasons to contact an account about Hyko.ai.\nCONTEXT: {company}, {website}.\nTASK: One recent concrete change (hiring for ops or automation roles, an AI initiative, a new CIO or COO, data-sovereignty or regulatory news) with its date and source.\nFORMAT: One line.\nFALLBACK: 'nothing recent'.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
               "width": 320
             }
           ]
@@ -2085,23 +2147,28 @@
   },
   "templates": {
     "categories": {
-      "campus": {
-        "label": "Campus (MSAs)",
-        "icon": "graduation-cap",
+      "departments": {
+        "label": "Department leaders",
+        "icon": "building-2",
         "color": "text-blue-400"
       },
-      "community": {
-        "label": "Community (mosques, schools)",
-        "icon": "users",
+      "it": {
+        "label": "IT & sovereignty",
+        "icon": "shield",
         "color": "text-emerald-400"
       },
-      "professional": {
-        "label": "Professionals & employers",
-        "icon": "building-2",
+      "services": {
+        "label": "Consultancies, agencies & media",
+        "icon": "briefcase",
         "color": "text-purple-400"
       },
+      "experts": {
+        "label": "Experts & Starter Pack",
+        "icon": "graduation-cap",
+        "color": "text-cyan-400"
+      },
       "events": {
-        "label": "Events & creators",
+        "label": "Events",
         "icon": "calendar",
         "color": "text-amber-400"
       },
@@ -2113,19 +2180,29 @@
     },
     "items": [
       {
-        "id": "msa-workshops",
-        "name": "MSA campus workshops",
-        "description": "Muslim Student Associations to offer a free 'halal investing and your first 401(k)' workshop. G1.",
-        "category": "campus",
+        "id": "finance-ops-leaders",
+        "name": "Finance & ops leaders",
+        "description": "CFOs, finance and ops managers with invoice reconciliation, PO matching, exception triage or approval routing to automate.",
+        "category": "departments",
         "columns": [
           {
             "key": "company",
-            "name": "Organization",
+            "name": "Company",
+            "type": "text"
+          },
+          {
+            "key": "contact_person",
+            "name": "Contact",
+            "type": "text"
+          },
+          {
+            "key": "contact_title",
+            "name": "Title",
             "type": "text"
           },
           {
             "key": "specialization",
-            "name": "Type",
+            "name": "Segment",
             "type": "text"
           },
           {
@@ -2135,7 +2212,7 @@
           },
           {
             "key": "state",
-            "name": "State",
+            "name": "Country / region",
             "type": "text"
           },
           {
@@ -2145,12 +2222,12 @@
           },
           {
             "key": "email",
-            "name": "General email",
+            "name": "Email",
             "type": "email"
           },
           {
             "key": "linkedin_url",
-            "name": "Instagram / social",
+            "name": "LinkedIn",
             "type": "url"
           },
           {
@@ -2167,7 +2244,7 @@
         "enrichment_columns": [
           {
             "id": "enrich_email",
-            "name": "General email (waterfall)",
+            "name": "Email (waterfall)",
             "type": "waterfall",
             "target_field": "email",
             "waterfall": [
@@ -2194,32 +2271,42 @@
           },
           {
             "id": "enrich_brief",
-            "name": "Partner brief",
+            "name": "Account brief",
             "type": "research",
             "output_format": "text",
             "max_steps": 4,
-            "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+            "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
             "width": 320
           }
         ],
         "filter": {
-          "specialization": "MSA"
+          "specialization": "Finance"
         }
       },
       {
-        "id": "msa-councils",
-        "name": "Statewide MSA councils",
-        "description": "MSA councils and regional networks: one contact that reaches many campuses. G1.",
-        "category": "campus",
+        "id": "sales-leaders",
+        "name": "Sales leaders",
+        "description": "Heads of sales and RevOps whose teams follow up leads, draft replies and book calls by hand.",
+        "category": "departments",
         "columns": [
           {
             "key": "company",
-            "name": "Organization",
+            "name": "Company",
+            "type": "text"
+          },
+          {
+            "key": "contact_person",
+            "name": "Contact",
+            "type": "text"
+          },
+          {
+            "key": "contact_title",
+            "name": "Title",
             "type": "text"
           },
           {
             "key": "specialization",
-            "name": "Type",
+            "name": "Segment",
             "type": "text"
           },
           {
@@ -2229,7 +2316,7 @@
           },
           {
             "key": "state",
-            "name": "State",
+            "name": "Country / region",
             "type": "text"
           },
           {
@@ -2239,12 +2326,12 @@
           },
           {
             "key": "email",
-            "name": "General email",
+            "name": "Email",
             "type": "email"
           },
           {
             "key": "linkedin_url",
-            "name": "Instagram / social",
+            "name": "LinkedIn",
             "type": "url"
           },
           {
@@ -2261,92 +2348,7 @@
         "enrichment_columns": [
           {
             "id": "enrich_email",
-            "name": "General email (waterfall)",
-            "type": "waterfall",
-            "target_field": "email",
-            "waterfall": [
-              "deep_scraper",
-              "jsonld_firmographics",
-              "email_harvester",
-              "ddg_email"
-            ],
-            "condition": "{email} == \"\"",
-            "verify": true,
-            "width": 220
-          },
-          {
-            "id": "enrich_about",
-            "name": "About",
-            "type": "waterfall",
-            "target_field": "description",
-            "waterfall": [
-              "deep_scraper",
-              "jsonld_firmographics",
-              "ddg_company"
-            ],
-            "width": 280
-          }
-        ],
-        "filter": {
-          "specialization": "MSA council"
-        }
-      },
-      {
-        "id": "mosque-young-congregations",
-        "name": "Mosques with young congregations",
-        "description": "Mosques and Islamic centers with youth, college or young-professional programs, for goal-based saving talks (Hajj, home, education). G1/G2.",
-        "category": "community",
-        "columns": [
-          {
-            "key": "company",
-            "name": "Organization",
-            "type": "text"
-          },
-          {
-            "key": "specialization",
-            "name": "Type",
-            "type": "text"
-          },
-          {
-            "key": "city",
-            "name": "City",
-            "type": "text"
-          },
-          {
-            "key": "state",
-            "name": "State",
-            "type": "text"
-          },
-          {
-            "key": "website",
-            "name": "Website",
-            "type": "url"
-          },
-          {
-            "key": "email",
-            "name": "General email",
-            "type": "email"
-          },
-          {
-            "key": "linkedin_url",
-            "name": "Instagram / social",
-            "type": "url"
-          },
-          {
-            "key": "status",
-            "name": "Status",
-            "type": "text"
-          },
-          {
-            "key": "score",
-            "name": "Fit",
-            "type": "number"
-          }
-        ],
-        "enrichment_columns": [
-          {
-            "id": "enrich_email",
-            "name": "General email (waterfall)",
+            "name": "Email (waterfall)",
             "type": "waterfall",
             "target_field": "email",
             "waterfall": [
@@ -2373,32 +2375,42 @@
           },
           {
             "id": "enrich_brief",
-            "name": "Partner brief",
+            "name": "Account brief",
             "type": "research",
             "output_format": "text",
             "max_steps": 4,
-            "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+            "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
             "width": 320
           }
         ],
         "filter": {
-          "specialization": "Mosque"
+          "specialization": "Sales"
         }
       },
       {
-        "id": "islamic-schools-parents",
-        "name": "Islamic schools (parent nights)",
-        "description": "Islamic schools for parent sessions on education and family goals (Fatima, Dina personas). G1/G2.",
-        "category": "community",
+        "id": "hr-marketing-leaders",
+        "name": "HR & marketing leaders",
+        "description": "HR leads (onboarding) and marketing leads (weekly campaign report) with repetitive multi-tool work.",
+        "category": "departments",
         "columns": [
           {
             "key": "company",
-            "name": "Organization",
+            "name": "Company",
+            "type": "text"
+          },
+          {
+            "key": "contact_person",
+            "name": "Contact",
+            "type": "text"
+          },
+          {
+            "key": "contact_title",
+            "name": "Title",
             "type": "text"
           },
           {
             "key": "specialization",
-            "name": "Type",
+            "name": "Segment",
             "type": "text"
           },
           {
@@ -2408,7 +2420,7 @@
           },
           {
             "key": "state",
-            "name": "State",
+            "name": "Country / region",
             "type": "text"
           },
           {
@@ -2418,8 +2430,13 @@
           },
           {
             "key": "email",
-            "name": "General email",
+            "name": "Email",
             "type": "email"
+          },
+          {
+            "key": "linkedin_url",
+            "name": "LinkedIn",
+            "type": "url"
           },
           {
             "key": "status",
@@ -2435,7 +2452,7 @@
         "enrichment_columns": [
           {
             "id": "enrich_email",
-            "name": "General email (waterfall)",
+            "name": "Email (waterfall)",
             "type": "waterfall",
             "target_field": "email",
             "waterfall": [
@@ -2462,23 +2479,33 @@
           }
         ],
         "filter": {
-          "specialization": "Islamic school"
+          "specialization": "HR / Marketing"
         }
       },
       {
-        "id": "professional-associations",
-        "name": "Muslim professional associations",
-        "description": "Doctors, lawyers, tech and finance associations (IMANA, APPNA, NAML, Muppies...) for member sessions and sponsorships. G2/G3.",
-        "category": "professional",
+        "id": "cio-sovereignty",
+        "name": "CIOs & IT leaders (sovereignty)",
+        "description": "CIOs and IT leaders who need AI agents on their own infrastructure: AWS, GCP, Azure, their VPC, on-prem or air-gapped.",
+        "category": "it",
         "columns": [
           {
             "key": "company",
-            "name": "Organization",
+            "name": "Company",
+            "type": "text"
+          },
+          {
+            "key": "contact_person",
+            "name": "Contact",
+            "type": "text"
+          },
+          {
+            "key": "contact_title",
+            "name": "Title",
             "type": "text"
           },
           {
             "key": "specialization",
-            "name": "Type",
+            "name": "Segment",
             "type": "text"
           },
           {
@@ -2488,7 +2515,7 @@
           },
           {
             "key": "state",
-            "name": "State",
+            "name": "Country / region",
             "type": "text"
           },
           {
@@ -2498,12 +2525,12 @@
           },
           {
             "key": "email",
-            "name": "General email",
+            "name": "Email",
             "type": "email"
           },
           {
             "key": "linkedin_url",
-            "name": "Instagram / social",
+            "name": "LinkedIn",
             "type": "url"
           },
           {
@@ -2520,7 +2547,317 @@
         "enrichment_columns": [
           {
             "id": "enrich_email",
-            "name": "General email (waterfall)",
+            "name": "Email (waterfall)",
+            "type": "waterfall",
+            "target_field": "email",
+            "waterfall": [
+              "deep_scraper",
+              "jsonld_firmographics",
+              "email_harvester",
+              "ddg_email"
+            ],
+            "condition": "{email} == \"\"",
+            "verify": true,
+            "width": 220
+          },
+          {
+            "id": "enrich_about",
+            "name": "About",
+            "type": "waterfall",
+            "target_field": "description",
+            "waterfall": [
+              "deep_scraper",
+              "jsonld_firmographics",
+              "ddg_company"
+            ],
+            "width": 280
+          },
+          {
+            "id": "enrich_sovereignty",
+            "name": "Sovereignty signals",
+            "type": "research",
+            "output_format": "text",
+            "max_steps": 4,
+            "prompt": "ROLE: You research data-sovereignty needs for Hyko.ai outreach.\nCONTEXT: Company: {company} ({specialization}). Website: {website}.\nTASK: Find public signs that data location or control matters to them (regulated sector, data-residency or on-prem mentions, security or AI-policy pages), then name the Hyko deployment option that fits: self-host on AWS, GCP, Azure or their VPC, on-prem, or air-gapped. Cite sources.\nFORMAT: 2 lines.\nFALLBACK: 'no public signal'.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+            "width": 320
+          }
+        ],
+        "filter": {
+          "specialization": "IT"
+        }
+      },
+      {
+        "id": "regulated-industries",
+        "name": "Regulated industries",
+        "description": "Companies in regulated or data-sensitive sectors where data residency, audit logs and SSO matter.",
+        "category": "it",
+        "columns": [
+          {
+            "key": "company",
+            "name": "Company",
+            "type": "text"
+          },
+          {
+            "key": "contact_person",
+            "name": "Contact",
+            "type": "text"
+          },
+          {
+            "key": "contact_title",
+            "name": "Title",
+            "type": "text"
+          },
+          {
+            "key": "specialization",
+            "name": "Segment",
+            "type": "text"
+          },
+          {
+            "key": "city",
+            "name": "City",
+            "type": "text"
+          },
+          {
+            "key": "state",
+            "name": "Country / region",
+            "type": "text"
+          },
+          {
+            "key": "website",
+            "name": "Website",
+            "type": "url"
+          },
+          {
+            "key": "email",
+            "name": "Email",
+            "type": "email"
+          },
+          {
+            "key": "linkedin_url",
+            "name": "LinkedIn",
+            "type": "url"
+          },
+          {
+            "key": "status",
+            "name": "Status",
+            "type": "text"
+          },
+          {
+            "key": "score",
+            "name": "Fit",
+            "type": "number"
+          }
+        ],
+        "enrichment_columns": [
+          {
+            "id": "enrich_email",
+            "name": "Email (waterfall)",
+            "type": "waterfall",
+            "target_field": "email",
+            "waterfall": [
+              "deep_scraper",
+              "jsonld_firmographics",
+              "email_harvester",
+              "ddg_email"
+            ],
+            "condition": "{email} == \"\"",
+            "verify": true,
+            "width": 220
+          },
+          {
+            "id": "enrich_about",
+            "name": "About",
+            "type": "waterfall",
+            "target_field": "description",
+            "waterfall": [
+              "deep_scraper",
+              "jsonld_firmographics",
+              "ddg_company"
+            ],
+            "width": 280
+          }
+        ],
+        "filter": {
+          "specialization": "Regulated"
+        }
+      },
+      {
+        "id": "white-label-prospects",
+        "name": "White label prospects (Enterprise)",
+        "description": "Large groups, banks, telcos, public bodies and IT integrators that could run Hyko under their own logo and brand colours, self-hosted in their own infrastructure.",
+        "category": "it",
+        "columns": [
+          {
+            "key": "company",
+            "name": "Company",
+            "type": "text"
+          },
+          {
+            "key": "contact_person",
+            "name": "Contact",
+            "type": "text"
+          },
+          {
+            "key": "contact_title",
+            "name": "Title",
+            "type": "text"
+          },
+          {
+            "key": "specialization",
+            "name": "Segment",
+            "type": "text"
+          },
+          {
+            "key": "city",
+            "name": "City",
+            "type": "text"
+          },
+          {
+            "key": "state",
+            "name": "Country / region",
+            "type": "text"
+          },
+          {
+            "key": "website",
+            "name": "Website",
+            "type": "url"
+          },
+          {
+            "key": "email",
+            "name": "Email",
+            "type": "email"
+          },
+          {
+            "key": "linkedin_url",
+            "name": "LinkedIn",
+            "type": "url"
+          },
+          {
+            "key": "status",
+            "name": "Status",
+            "type": "text"
+          },
+          {
+            "key": "score",
+            "name": "Fit",
+            "type": "number"
+          }
+        ],
+        "enrichment_columns": [
+          {
+            "id": "enrich_email",
+            "name": "Email (waterfall)",
+            "type": "waterfall",
+            "target_field": "email",
+            "waterfall": [
+              "deep_scraper",
+              "jsonld_firmographics",
+              "email_harvester",
+              "ddg_email"
+            ],
+            "condition": "{email} == \"\"",
+            "verify": true,
+            "width": 220
+          },
+          {
+            "id": "enrich_about",
+            "name": "About",
+            "type": "waterfall",
+            "target_field": "description",
+            "waterfall": [
+              "deep_scraper",
+              "jsonld_firmographics",
+              "ddg_company"
+            ],
+            "width": 280
+          },
+          {
+            "id": "enrich_white_label_fit",
+            "name": "White label fit (1-5)",
+            "type": "ai_formula",
+            "output_format": "number",
+            "prompt": "ROLE: You qualify enterprise accounts for Hyko.ai White label (Enterprise).\nCONTEXT: Company: {company}. Segment/department: {specialization}. Size: {company_size}. City/region: {city}, {state}. About: {description}.\nTASK: Score 1-5 how likely this enterprise is to want its own branded, self-hosted AI agent platform for its own staff, not for resale (5 = large group, bank, telco, public body or other large enterprise with data-sovereignty needs; 1 = small business with no sign of needing its own branded platform).\nFORMAT: Output ONLY the integer.\nFALLBACK: If there is not enough data, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person. White label: say only that an enterprise can run Hyko under its own logo and brand colours, self-hosted in its own infrastructure; no price (it is 'Talk to sales'), delivery time, named white-label customers or reseller terms.",
+            "width": 120
+          },
+          {
+            "id": "enrich_white_label_opener",
+            "name": "White label opening line",
+            "type": "ai_formula",
+            "output_format": "text",
+            "prompt": "ROLE: You write the first line of a B2B email about Hyko.ai White label (Enterprise), for a human to review and send.\nCONTEXT: Company: {company} ({specialization}) in {city}. Contact title: {contact_title}. About: {description}.\nTASK: One opening sentence that ties running Hyko under their own logo and brand colours, self-hosted in their own infrastructure, to something this company actually does (for its own staff).\nFORMAT: One sentence, max 25 words, in English, or in French if the company's site is in French.\nFALLBACK: If nothing specific is known, output INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person. White label: say only that an enterprise can run Hyko under its own logo and brand colours, self-hosted in its own infrastructure; no price (it is 'Talk to sales'), delivery time, named white-label customers or reseller terms.",
+            "width": 300
+          }
+        ],
+        "filter": {
+          "specialization": "Enterprise"
+        }
+      },
+      {
+        "id": "consultancies-agencies",
+        "name": "Consultancies & agencies",
+        "description": "Consulting firms and agencies with client delivery, research and deck outlines to speed up.",
+        "category": "services",
+        "columns": [
+          {
+            "key": "company",
+            "name": "Company",
+            "type": "text"
+          },
+          {
+            "key": "contact_person",
+            "name": "Contact",
+            "type": "text"
+          },
+          {
+            "key": "contact_title",
+            "name": "Title",
+            "type": "text"
+          },
+          {
+            "key": "specialization",
+            "name": "Segment",
+            "type": "text"
+          },
+          {
+            "key": "city",
+            "name": "City",
+            "type": "text"
+          },
+          {
+            "key": "state",
+            "name": "Country / region",
+            "type": "text"
+          },
+          {
+            "key": "website",
+            "name": "Website",
+            "type": "url"
+          },
+          {
+            "key": "email",
+            "name": "Email",
+            "type": "email"
+          },
+          {
+            "key": "linkedin_url",
+            "name": "LinkedIn",
+            "type": "url"
+          },
+          {
+            "key": "status",
+            "name": "Status",
+            "type": "text"
+          },
+          {
+            "key": "score",
+            "name": "Fit",
+            "type": "number"
+          }
+        ],
+        "enrichment_columns": [
+          {
+            "id": "enrich_email",
+            "name": "Email (waterfall)",
             "type": "waterfall",
             "target_field": "email",
             "waterfall": [
@@ -2547,32 +2884,42 @@
           },
           {
             "id": "enrich_brief",
-            "name": "Partner brief",
+            "name": "Account brief",
             "type": "research",
             "output_format": "text",
             "max_steps": 4,
-            "prompt": "ROLE: You prep Wasat's community team before contacting an organization.\nCONTEXT: Organization: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) who they serve and how big/active they look, (2) one recent concrete event or program with its source, (3) the best Wasat session angle for them.\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent event found' for bullet 2 if none.\nRULES: Wasat is a pre-launch halal robo-advisor, not SEC-registered. Never promise returns, performance or 'guaranteed halal'; say what Wasat is 'designed to' do. Organizations only: never name or address a private individual.",
+            "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
             "width": 320
           }
         ],
         "filter": {
-          "specialization": "Professional association"
+          "specialization": "Consulting"
         }
       },
       {
-        "id": "muslim-employers",
-        "name": "Muslim-owned employers",
-        "description": "Clinics, firms and founders who may need a halal 401(k) or face a state auto-IRA deadline (Hamza, Zayn personas). G3.",
-        "category": "professional",
+        "id": "media-companies",
+        "name": "Media & content teams",
+        "description": "Media and content teams with episode cut-downs and captions to produce.",
+        "category": "services",
         "columns": [
           {
             "key": "company",
-            "name": "Organization",
+            "name": "Company",
+            "type": "text"
+          },
+          {
+            "key": "contact_person",
+            "name": "Contact",
+            "type": "text"
+          },
+          {
+            "key": "contact_title",
+            "name": "Title",
             "type": "text"
           },
           {
             "key": "specialization",
-            "name": "Type",
+            "name": "Segment",
             "type": "text"
           },
           {
@@ -2582,7 +2929,7 @@
           },
           {
             "key": "state",
-            "name": "State",
+            "name": "Country / region",
             "type": "text"
           },
           {
@@ -2592,8 +2939,13 @@
           },
           {
             "key": "email",
-            "name": "General email",
+            "name": "Email",
             "type": "email"
+          },
+          {
+            "key": "linkedin_url",
+            "name": "LinkedIn",
+            "type": "url"
           },
           {
             "key": "status",
@@ -2609,7 +2961,7 @@
         "enrichment_columns": [
           {
             "id": "enrich_email",
-            "name": "General email (waterfall)",
+            "name": "Email (waterfall)",
             "type": "waterfall",
             "target_field": "email",
             "waterfall": [
@@ -2636,18 +2988,122 @@
           }
         ],
         "filter": {
-          "specialization": "Employer"
+          "specialization": "Media"
         }
       },
       {
-        "id": "islamic-finance-events",
-        "name": "Islamic finance & Muslim founder events",
-        "description": "Conferences and conventions to speak at or exhibit (US first; Gulf events need consent, no cold email).",
+        "id": "independent-experts",
+        "name": "Independent experts (Starter Pack)",
+        "description": "Experts ready to change how they work, for the 6-month Starter Pack cohort (max 10 participants, no developer skills needed).",
+        "category": "experts",
+        "columns": [
+          {
+            "key": "company",
+            "name": "Company",
+            "type": "text"
+          },
+          {
+            "key": "contact_person",
+            "name": "Contact",
+            "type": "text"
+          },
+          {
+            "key": "contact_title",
+            "name": "Title",
+            "type": "text"
+          },
+          {
+            "key": "specialization",
+            "name": "Segment",
+            "type": "text"
+          },
+          {
+            "key": "city",
+            "name": "City",
+            "type": "text"
+          },
+          {
+            "key": "state",
+            "name": "Country / region",
+            "type": "text"
+          },
+          {
+            "key": "website",
+            "name": "Website",
+            "type": "url"
+          },
+          {
+            "key": "email",
+            "name": "Email",
+            "type": "email"
+          },
+          {
+            "key": "linkedin_url",
+            "name": "LinkedIn",
+            "type": "url"
+          },
+          {
+            "key": "status",
+            "name": "Status",
+            "type": "text"
+          },
+          {
+            "key": "score",
+            "name": "Fit",
+            "type": "number"
+          }
+        ],
+        "enrichment_columns": [
+          {
+            "id": "enrich_email",
+            "name": "Email (waterfall)",
+            "type": "waterfall",
+            "target_field": "email",
+            "waterfall": [
+              "deep_scraper",
+              "jsonld_firmographics",
+              "email_harvester",
+              "ddg_email"
+            ],
+            "condition": "{email} == \"\"",
+            "verify": true,
+            "width": 220
+          },
+          {
+            "id": "enrich_about",
+            "name": "About",
+            "type": "waterfall",
+            "target_field": "description",
+            "waterfall": [
+              "deep_scraper",
+              "jsonld_firmographics",
+              "ddg_company"
+            ],
+            "width": 280
+          },
+          {
+            "id": "enrich_fit",
+            "name": "Starter Pack fit",
+            "type": "research",
+            "output_format": "text",
+            "max_steps": 4,
+            "prompt": "ROLE: You qualify candidates for the Hyko Starter Pack.\nCONTEXT: Contact: {contact_person}, {contact_title} at {company}. About: {description}.\nTASK: Score 1-5 how good a candidate this is for the Starter Pack (a 6-month guided cohort of at most 10 participants for experts ready to change how they work; no developer skills needed; 45-min weekly or biweekly sessions plus 30 min a day). 5 = independent expert or small-team lead with clear repetitive work; 1 = no visible repetitive work.\nFORMAT: Output ONLY the integer.\nFALLBACK: INSUFFICIENT_DATA.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+            "width": 320
+          }
+        ],
+        "filter": {
+          "specialization": "Independent expert"
+        }
+      },
+      {
+        "id": "ai-automation-events",
+        "name": "AI & automation events",
+        "description": "Conferences and meetups to speak at or exhibit (consent-required countries: official forms or introductions only).",
         "category": "events",
         "columns": [
           {
             "key": "company",
-            "name": "Organization",
+            "name": "Event",
             "type": "text"
           },
           {
@@ -2662,7 +3118,7 @@
           },
           {
             "key": "state",
-            "name": "State",
+            "name": "Country / region",
             "type": "text"
           },
           {
@@ -2694,7 +3150,7 @@
         "enrichment_columns": [
           {
             "id": "enrich_email",
-            "name": "General email (waterfall)",
+            "name": "Email (waterfall)",
             "type": "waterfall",
             "target_field": "email",
             "waterfall": [
@@ -2725,104 +3181,29 @@
         }
       },
       {
-        "id": "halal-finance-creators",
-        "name": "Halal-finance creators & podcasts",
-        "description": "YouTubers, podcasters and newsletter writers for Wave 2/3 interviews and creator content.",
-        "category": "events",
-        "columns": [
-          {
-            "key": "company",
-            "name": "Organization",
-            "type": "text"
-          },
-          {
-            "key": "specialization",
-            "name": "Type",
-            "type": "text"
-          },
-          {
-            "key": "city",
-            "name": "City",
-            "type": "text"
-          },
-          {
-            "key": "state",
-            "name": "State",
-            "type": "text"
-          },
-          {
-            "key": "website",
-            "name": "Website",
-            "type": "url"
-          },
-          {
-            "key": "email",
-            "name": "General email",
-            "type": "email"
-          },
-          {
-            "key": "linkedin_url",
-            "name": "Instagram / social",
-            "type": "url"
-          },
-          {
-            "key": "status",
-            "name": "Status",
-            "type": "text"
-          },
-          {
-            "key": "score",
-            "name": "Fit",
-            "type": "number"
-          }
-        ],
-        "enrichment_columns": [
-          {
-            "id": "enrich_email",
-            "name": "General email (waterfall)",
-            "type": "waterfall",
-            "target_field": "email",
-            "waterfall": [
-              "deep_scraper",
-              "jsonld_firmographics",
-              "email_harvester",
-              "ddg_email"
-            ],
-            "condition": "{email} == \"\"",
-            "verify": true,
-            "width": 220
-          },
-          {
-            "id": "enrich_about",
-            "name": "About",
-            "type": "waterfall",
-            "target_field": "description",
-            "waterfall": [
-              "deep_scraper",
-              "jsonld_firmographics",
-              "ddg_company"
-            ],
-            "width": 280
-          }
-        ],
-        "filter": {
-          "specialization": "Creator"
-        }
-      },
-      {
-        "id": "partner-pipeline",
-        "name": "Partner pipeline follow-up",
-        "description": "Partners already contacted: track replies and booked sessions; nothing is sent automatically.",
+        "id": "pipeline-followup",
+        "name": "Pipeline follow-up",
+        "description": "Accounts already contacted: track replies, demos booked and Starter Pack applications; nothing is sent automatically.",
         "category": "signals",
         "columns": [
           {
             "key": "company",
-            "name": "Organization",
+            "name": "Company",
+            "type": "text"
+          },
+          {
+            "key": "contact_person",
+            "name": "Contact",
+            "type": "text"
+          },
+          {
+            "key": "contact_title",
+            "name": "Title",
             "type": "text"
           },
           {
             "key": "specialization",
-            "name": "Type",
+            "name": "Segment",
             "type": "text"
           },
           {
@@ -2832,7 +3213,7 @@
           },
           {
             "key": "state",
-            "name": "State",
+            "name": "Country / region",
             "type": "text"
           },
           {
@@ -2842,8 +3223,13 @@
           },
           {
             "key": "email",
-            "name": "General email",
+            "name": "Email",
             "type": "email"
+          },
+          {
+            "key": "linkedin_url",
+            "name": "LinkedIn",
+            "type": "url"
           },
           {
             "key": "status",
@@ -2859,7 +3245,7 @@
         "enrichment_columns": [
           {
             "id": "enrich_email",
-            "name": "General email (waterfall)",
+            "name": "Email (waterfall)",
             "type": "waterfall",
             "target_field": "email",
             "waterfall": [

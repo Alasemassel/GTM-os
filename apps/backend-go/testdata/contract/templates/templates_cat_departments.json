@@ -1,0 +1,354 @@
+{
+  "request": {
+    "body": null,
+    "headers": {},
+    "method": "GET",
+    "path": "/api/templates?category=departments"
+  },
+  "response": {
+    "body": {
+      "categories": {
+        "departments": {
+          "color": "text-blue-400",
+          "icon": "building-2",
+          "label": "Department leaders"
+        },
+        "events": {
+          "color": "text-amber-400",
+          "icon": "calendar",
+          "label": "Events"
+        },
+        "experts": {
+          "color": "text-cyan-400",
+          "icon": "graduation-cap",
+          "label": "Experts \u0026 Starter Pack"
+        },
+        "it": {
+          "color": "text-emerald-400",
+          "icon": "shield",
+          "label": "IT \u0026 sovereignty"
+        },
+        "services": {
+          "color": "text-purple-400",
+          "icon": "briefcase",
+          "label": "Consultancies, agencies \u0026 media"
+        },
+        "signals": {
+          "color": "text-rose-400",
+          "icon": "activity",
+          "label": "Pipeline \u0026 signals"
+        }
+      },
+      "templates": [
+        {
+          "category": "departments",
+          "columns": [
+            {
+              "key": "company",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
+              "type": "text"
+            },
+            {
+              "key": "specialization",
+              "name": "Segment",
+              "type": "text"
+            },
+            {
+              "key": "city",
+              "name": "City",
+              "type": "text"
+            },
+            {
+              "key": "state",
+              "name": "Country / region",
+              "type": "text"
+            },
+            {
+              "key": "website",
+              "name": "Website",
+              "type": "url"
+            },
+            {
+              "key": "email",
+              "name": "Email",
+              "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
+            },
+            {
+              "key": "status",
+              "name": "Status",
+              "type": "text"
+            },
+            {
+              "key": "score",
+              "name": "Fit",
+              "type": "number"
+            }
+          ],
+          "description": "CFOs, finance and ops managers with invoice reconciliation, PO matching, exception triage or approval routing to automate.",
+          "enrichment_columns": [
+            {
+              "condition": "{email} == \"\"",
+              "id": "enrich_email",
+              "name": "Email (waterfall)",
+              "target_field": "email",
+              "type": "waterfall",
+              "verify": true,
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "width": 220
+            },
+            {
+              "id": "enrich_about",
+              "name": "About",
+              "target_field": "description",
+              "type": "waterfall",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "ddg_company"
+              ],
+              "width": 280
+            },
+            {
+              "id": "enrich_brief",
+              "max_steps": 4,
+              "name": "Account brief",
+              "output_format": "text",
+              "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+              "type": "research",
+              "width": 320
+            }
+          ],
+          "filter": {
+            "specialization": "Finance"
+          },
+          "id": "finance-ops-leaders",
+          "name": "Finance \u0026 ops leaders"
+        },
+        {
+          "category": "departments",
+          "columns": [
+            {
+              "key": "company",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
+              "type": "text"
+            },
+            {
+              "key": "specialization",
+              "name": "Segment",
+              "type": "text"
+            },
+            {
+              "key": "city",
+              "name": "City",
+              "type": "text"
+            },
+            {
+              "key": "state",
+              "name": "Country / region",
+              "type": "text"
+            },
+            {
+              "key": "website",
+              "name": "Website",
+              "type": "url"
+            },
+            {
+              "key": "email",
+              "name": "Email",
+              "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
+            },
+            {
+              "key": "status",
+              "name": "Status",
+              "type": "text"
+            },
+            {
+              "key": "score",
+              "name": "Fit",
+              "type": "number"
+            }
+          ],
+          "description": "Heads of sales and RevOps whose teams follow up leads, draft replies and book calls by hand.",
+          "enrichment_columns": [
+            {
+              "condition": "{email} == \"\"",
+              "id": "enrich_email",
+              "name": "Email (waterfall)",
+              "target_field": "email",
+              "type": "waterfall",
+              "verify": true,
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "width": 220
+            },
+            {
+              "id": "enrich_about",
+              "name": "About",
+              "target_field": "description",
+              "type": "waterfall",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "ddg_company"
+              ],
+              "width": 280
+            },
+            {
+              "id": "enrich_brief",
+              "max_steps": 4,
+              "name": "Account brief",
+              "output_format": "text",
+              "prompt": "ROLE: You prep a Hyko.ai seller before a call with an account.\nCONTEXT: Company: {company}. Website: {website}. Notes: {description}.\nTASK: 3 bullets: (1) what they do, size, and which teams have repetitive multi-tool work, (2) one recent concrete signal (hiring for ops or automation roles, an AI initiative, a new CIO/COO, a data-residency or regulatory need) with its source, (3) the best Hyko angle for them (a department use case, the Starter Pack, or self-hosting).\nFORMAT: Exactly 3 bullets.\nFALLBACK: Write 'no recent signal found' for bullet 2 if none.\nRULES: Hyko.ai (by Bigmama technology) is a no-code AI agent builder. Use only facts published on hyko.ai: never promise outcomes (testimonial figures are individual results, not guarantees), never invent customers, logos or certifications, no attacks on or unsourced numbers about other tools. Say only what public sources say about the company or person.",
+              "type": "research",
+              "width": 320
+            }
+          ],
+          "filter": {
+            "specialization": "Sales"
+          },
+          "id": "sales-leaders",
+          "name": "Sales leaders"
+        },
+        {
+          "category": "departments",
+          "columns": [
+            {
+              "key": "company",
+              "name": "Company",
+              "type": "text"
+            },
+            {
+              "key": "contact_person",
+              "name": "Contact",
+              "type": "text"
+            },
+            {
+              "key": "contact_title",
+              "name": "Title",
+              "type": "text"
+            },
+            {
+              "key": "specialization",
+              "name": "Segment",
+              "type": "text"
+            },
+            {
+              "key": "city",
+              "name": "City",
+              "type": "text"
+            },
+            {
+              "key": "state",
+              "name": "Country / region",
+              "type": "text"
+            },
+            {
+              "key": "website",
+              "name": "Website",
+              "type": "url"
+            },
+            {
+              "key": "email",
+              "name": "Email",
+              "type": "email"
+            },
+            {
+              "key": "linkedin_url",
+              "name": "LinkedIn",
+              "type": "url"
+            },
+            {
+              "key": "status",
+              "name": "Status",
+              "type": "text"
+            },
+            {
+              "key": "score",
+              "name": "Fit",
+              "type": "number"
+            }
+          ],
+          "description": "HR leads (onboarding) and marketing leads (weekly campaign report) with repetitive multi-tool work.",
+          "enrichment_columns": [
+            {
+              "condition": "{email} == \"\"",
+              "id": "enrich_email",
+              "name": "Email (waterfall)",
+              "target_field": "email",
+              "type": "waterfall",
+              "verify": true,
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "email_harvester",
+                "ddg_email"
+              ],
+              "width": 220
+            },
+            {
+              "id": "enrich_about",
+              "name": "About",
+              "target_field": "description",
+              "type": "waterfall",
+              "waterfall": [
+                "deep_scraper",
+                "jsonld_firmographics",
+                "ddg_company"
+              ],
+              "width": 280
+            }
+          ],
+          "filter": {
+            "specialization": "HR / Marketing"
+          },
+          "id": "hr-marketing-leaders",
+          "name": "HR \u0026 marketing leaders"
+        }
+      ],
+      "total": 3
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  }
+}

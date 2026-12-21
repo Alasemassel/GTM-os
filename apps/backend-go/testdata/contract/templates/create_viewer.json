@@ -6,7 +6,7 @@
       "X-Workspace-Id": "\u003credacted\u003e"
     },
     "method": "POST",
-    "path": "/api/templates/msa-workshops/create"
+    "path": "/api/templates/finance-ops-leaders/create"
   },
   "response": {
     "body": {

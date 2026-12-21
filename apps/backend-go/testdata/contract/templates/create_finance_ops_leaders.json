@@ -6,15 +6,15 @@
       "X-Workspace-Id": "\u003credacted\u003e"
     },
     "method": "POST",
-    "path": "/api/templates/partner-pipeline/create"
+    "path": "/api/templates/finance-ops-leaders/create"
   },
   "response": {
     "body": {
-      "columns_count": 10,
-      "enrichment_columns_count": 2,
-      "id": "dc2dc912-4d6c-474f-aff1-b1c7cf5d18ef",
-      "name": "Partner pipeline follow-up",
-      "template": "partner-pipeline"
+      "columns_count": 14,
+      "enrichment_columns_count": 3,
+      "id": "73edd495-b3fc-46b1-a0f1-6dee3cc559e9",
+      "name": "Finance \u0026 ops leaders",
+      "template": "finance-ops-leaders"
     },
     "headers": {
       "content-type": "application/json"

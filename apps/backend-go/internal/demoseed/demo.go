@@ -1,5 +1,5 @@
-// Package demoseed is the opt-in first-run demo (apps/api/scripts/seed_demo.py): a workbook of 25 real Wasat partner
-// organizations (Muslim professional associations and mosques) wired to zero-key enrichment columns, and a first run so the grid fills while the user watches.
+// Package demoseed is the opt-in first-run demo (apps/api/scripts/seed_demo.py): a workbook of 25 well-known
+// companies wired to zero-key enrichment columns, and a first run so the grid fills while the user watches.
 //
 // Unlike the Python seed it never creates a user: the first admin comes from first-run setup in the UI
 // (POST /auth/setup), never from a default admin/admin. With no workspace yet, Seed returns ErrNoWorkspace and
@@ -11,7 +11,7 @@ import "encoding/json"
 // Demo workbook identity. The id is stable so a rerun never creates a second copy.
 const (
 	WorkbookID          = "demo-zero-key-firstrun"
-	WorkbookName        = "Demo — Wasat partners (zero-key enrichment)"
+	WorkbookName        = "Demo — Zero-Key Enrichment"
 	WorkbookDescription = "Auto-seeded first-run demo. Every column except HQ Location uses free providers that need no API key; HQ Location is an AI research column and stays empty until an LLM key is added in Settings. Click any cell to see the provider waterfall."
 )
 
@@ -19,15 +19,13 @@ const (
 type Company struct{ Name, Domain string }
 
 var companies = []Company{
-	{"IMANA", "imana.org"}, {"APPNA", "appna.org"}, {"NAML", "naml.info"},
-	{"AMHP", "amhp.us"}, {"Muppies", "muppies.org"}, {"MuBANY", "mubany.org"},
-	{"AMCOB", "amcob.org"}, {"American Muslim IT Association", "muslimitassociation.org"}, {"Muslim Professionals of the Americas", "muslimprofessionals.us"},
-	{"Muslim Chamber of Commerce USA", "mchamber.org"}, {"Muslim Women Professionals", "muslimwomenprofessionals.org"}, {"MAS Dallas", "masdfw.org"},
-	{"Islamic Center of Greater Austin", "austinmosque.org"}, {"Maryam Islamic Center", "maryammasjid.org"}, {"Islamic Association of North Texas", "iant.com"},
-	{"Muslim Community Center East Bay", "mcceastbay.org"}, {"Islamic Center of Irvine", "icoi.net"}, {"Islamic Center of San Diego", "icsd.org"},
-	{"Mosque Foundation", "mosquefoundation.org"}, {"Islamic Foundation North", "ifnonline.com"}, {"Muslim Community Center Chicago", "mccchicago.org"},
-	{"Muslim Unity Center", "muslimunitycenter.org"}, {"Islamic Association of Greater Detroit", "iagd.net"}, {"Islamic Society of Central Jersey", "iscj.org"},
-	{"Darul Islah", "darulislah.org"},
+	{"Stripe", "stripe.com"}, {"Notion", "notion.so"}, {"Figma", "figma.com"}, {"Vercel", "vercel.com"},
+	{"Linear", "linear.app"}, {"Supabase", "supabase.com"}, {"HashiCorp", "hashicorp.com"}, {"GitLab", "gitlab.com"},
+	{"Cloudflare", "cloudflare.com"}, {"MongoDB", "mongodb.com"}, {"Datadog", "datadoghq.com"}, {"Snowflake", "snowflake.com"},
+	{"Twilio", "twilio.com"}, {"Atlassian", "atlassian.com"}, {"Shopify", "shopify.com"}, {"DigitalOcean", "digitalocean.com"},
+	{"Elastic", "elastic.co"}, {"Confluent", "confluent.io"}, {"PagerDuty", "pagerduty.com"}, {"Auth0", "auth0.com"},
+	{"Segment", "segment.com"}, {"Algolia", "algolia.com"}, {"Sentry", "sentry.io"}, {"Postman", "postman.com"},
+	{"Asana", "asana.com"},
 }
 
 // Companies returns the demo rows in position order.

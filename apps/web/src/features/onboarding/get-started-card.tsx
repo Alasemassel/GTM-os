@@ -25,16 +25,16 @@ import "./get-started.css"
 // First four rows of demoseed. Keep this preview local so visiting Overview
 // never creates a workbook, contacts a company or needs provider credentials.
 const previewRows = [
-  ["IMANA", "imana.org"],
-  ["APPNA", "appna.org"],
-  ["NAML", "naml.info"],
-  ["AMHP", "amhp.us"]
+  ["Stripe", "stripe.com"],
+  ["Notion", "notion.so"],
+  ["Figma", "figma.com"],
+  ["Vercel", "vercel.com"]
 ] as const
 
 function SamplePreview() {
   return (
     <table className="getstarted-preview" aria-label="Sample workbook preview">
-      <thead><tr><th scope="col">Organization</th><th scope="col">Website</th></tr></thead>
+      <thead><tr><th scope="col">Company</th><th scope="col">Website</th></tr></thead>
       <tbody>
         {previewRows.map(([name, website]) => (
           <tr key={website}>
@@ -162,7 +162,7 @@ export function GetStartedCard({ overview, demo }: { overview?: RecordOverview; 
             <>
               <div className="getstarted-local">
                 <h3>This workspace</h3>
-                <p>25 sample partner organizations · No automatic run</p>
+                <p>25 sample companies · No automatic run</p>
               </div>
             </>
           )}

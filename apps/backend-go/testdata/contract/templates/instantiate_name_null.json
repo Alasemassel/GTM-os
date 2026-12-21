@@ -8,7 +8,7 @@
       "X-Workspace-Id": "\u003credacted\u003e"
     },
     "method": "POST",
-    "path": "/api/templates/gallery/partner-list-cleanup/instantiate"
+    "path": "/api/templates/gallery/account-list-cleanup/instantiate"
   },
   "response": {
     "body": {
@@ -16,16 +16,16 @@
         {
           "id": "company",
           "lead_field": "company",
-          "name": "Organization",
+          "name": "Company",
           "type": "lead_field",
           "width": 200
         },
         {
-          "id": "type",
+          "id": "segment",
           "lead_field": "specialization",
-          "name": "Type",
+          "name": "Department / segment",
           "type": "lead_field",
-          "width": 140
+          "width": 160
         },
         {
           "id": "city",
@@ -35,11 +35,11 @@
           "width": 140
         },
         {
-          "id": "state",
+          "id": "region",
           "lead_field": "state",
-          "name": "State",
+          "name": "Country / region",
           "type": "lead_field",
-          "width": 80
+          "width": 120
         },
         {
           "id": "website",
@@ -67,7 +67,7 @@
         {
           "condition": "{linkedin_url} == \"\"",
           "id": "social",
-          "name": "Social (fill gaps)",
+          "name": "LinkedIn URL (fill gaps)",
           "target_field": "linkedin_url",
           "type": "waterfall",
           "waterfall": [
@@ -100,7 +100,7 @@
       "filter_criteria": {},
       "id": "c65d091c-0eef-4e27-85cb-55ce76550eaa",
       "last_run_at": null,
-      "name": "Partner list cleanup",
+      "name": "Account list cleanup",
       "source_config": {
         "row_storage_version": 2
       },

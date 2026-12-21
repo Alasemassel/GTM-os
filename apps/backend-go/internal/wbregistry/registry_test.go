@@ -54,14 +54,14 @@ func TestRecipeOrderPreserved(t *testing.T) {
 		// python loads yaml files sorted by filename; slug order follows file order
 		t.Logf("slugs not alphabetical (file order): %v", slugs)
 	}
-	if len(slugs) != 9 {
-		t.Errorf("recipes = %d, want 9", len(slugs))
+	if len(slugs) != 10 {
+		t.Errorf("recipes = %d, want 10", len(slugs))
 	}
 	var cats []string
 	if err := orderedKeys(r.RecipeCategories(), &cats); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"partnerships", "research", "data-hygiene", "signals"}
+	want := []string{"outbound", "research", "data-hygiene", "signals"}
 	if !reflect.DeepEqual(cats, want) {
 		t.Errorf("recipe categories order = %v", cats)
 	}
@@ -180,9 +180,9 @@ func TestRecipeSummaryKeysMatchFixture(t *testing.T) {
 	if !ok || rc.Slug != all[0].Slug {
 		t.Error("Recipe by slug")
 	}
-	tpl := r.Templates("campus")
+	tpl := r.Templates("departments")
 	if len(tpl) == 0 {
-		t.Fatal("no campus templates")
+		t.Fatal("no departments templates")
 	}
 	if got, ok := r.Template(tpl[0].ID); !ok || got.ID != tpl[0].ID {
 		t.Error("Template by id")

@@ -22,7 +22,7 @@ a short map for agents.
 | Outreach (drafts, sends, IMAP replies) | `internal/outreachdraft/`, `internal/outreachsend/`, `internal/outreachinbound/` |
 | Destinations | `internal/deststore/`, `internal/destsync/`, `internal/destinbound/` |
 | Copilot and MCP server | `internal/copilot/`, `internal/mcp/` |
-| wasat-agents proxy (`WASAT_AGENTS_URL`) | `internal/api/wasatagents.go` |
+| hyko-agents proxy (`HYKO_AGENTS_URL`) | `internal/api/hykoagents.go` |
 | Claude Code chat and AI mode (`CLAUDE_RUNNER_URL`) | `internal/api/claudecode.go`, `apps/claude-runner/` |
 | Schema and migrations | `internal/db/schema.sql`, `internal/migrate/migrations/` |
 | Browser rendering (the only Python) | `apps/browser-service/` |

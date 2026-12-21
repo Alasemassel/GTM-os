@@ -11,8 +11,8 @@ import { PageHeader } from "@/design-system/patterns/workbench"
 import { toast } from "@/lib/notify"
 import { createWorkbook, fetchWorkbook, fetchWorkbooks, importLeads } from "@/lib/workbook-api"
 
-// wasat-agents (Issue Radar) runs Achref's research agents. GTM OS shows their status, starts runs and imports
-// the MSA and mosque finders' organizations into workbooks, all through /api/wasat-agents (an allowlisted proxy).
+// hyko-agents (Issue Radar) runs Achref's research agents. GTM OS shows their status, starts runs and imports
+// the MSA and mosque finders' organizations into workbooks, all through /api/hyko-agents (an allowlisted proxy).
 
 interface AgentStatus {
   agent: string
@@ -50,7 +50,7 @@ interface Run {
 }
 
 async function getRuns(agent: string): Promise<Run[]> {
-  const res = await fetch(`/api/wasat-agents/runs/${encodeURIComponent(agent)}`)
+  const res = await fetch(`/api/hyko-agents/runs/${encodeURIComponent(agent)}`)
   if (!res.ok) throw new Error("Could not load the runs")
   const data = await res.json()
   return Array.isArray(data) ? data : []
@@ -66,15 +66,15 @@ function runFound(r: Run) {
 
 function RunPanel({ agent, onClose }: { agent: AgentStatus | null; onClose: () => void }) {
   const runs = useQuery({
-    queryKey: ["wasat-agents", "runs", agent?.agent],
+    queryKey: ["hyko-agents", "runs", agent?.agent],
     queryFn: () => getRuns(agent!.agent),
     enabled: !!agent,
     // Poll fast while something runs, slowly otherwise.
     refetchInterval: q => (q.state.data ?? []).some(r => r.status === "running") ? 3_000 : 15_000,
   })
   const orgs = useQuery({
-    queryKey: ["wasat-agents", "orgs", agent?.agent],
-    queryFn: async () => ((await (await fetch(`/api/wasat-agents/orgs/${agent!.agent}`)).json())?.orgs ?? []) as Org[],
+    queryKey: ["hyko-agents", "orgs", agent?.agent],
+    queryFn: async () => ((await (await fetch(`/api/hyko-agents/orgs/${agent!.agent}`)).json())?.orgs ?? []) as Org[],
     enabled: !!agent && !!WORKBOOK[agent.agent],
     refetchInterval: 15_000,
   })
@@ -137,15 +137,15 @@ function RunPanel({ agent, onClose }: { agent: AgentStatus | null; onClose: () =
 }
 
 async function getStatus(): Promise<{ agents: AgentStatus[]; ui: string }> {
-  const res = await fetch("/api/wasat-agents/status")
+  const res = await fetch("/api/hyko-agents/status")
   if (res.status === 404) throw new Error("not-configured")
-  if (!res.ok) throw new Error("The agents service is unavailable. Check that wasat-agents is running.")
+  if (!res.ok) throw new Error("The agents service is unavailable. Check that hyko-agents is running.")
   const data = await res.json()
-  return { agents: Array.isArray(data?.agents) ? data.agents : [], ui: res.headers.get("X-Wasat-Agents-UI") ?? "" }
+  return { agents: Array.isArray(data?.agents) ? data.agents : [], ui: res.headers.get("X-Hyko-Agents-UI") ?? "" }
 }
 
 async function runAgent(agent: string) {
-  const res = await fetch(`/api/wasat-agents/${encodeURIComponent(agent)}/run`, { method: "POST" })
+  const res = await fetch(`/api/hyko-agents/${encodeURIComponent(agent)}/run`, { method: "POST" })
   if (!res.ok) {
     const body = await res.json().catch(() => null)
     throw new Error(typeof body?.detail === "string" ? body.detail : "Could not start the agent")
@@ -174,13 +174,13 @@ async function existingOrgKeys(id: string): Promise<Set<string>> {
 
 /** Imports a finder's organizations into its workbook (created if missing), skipping orgs already there by name. */
 async function importOrgs(kind: string): Promise<{ added: number; total: number; name: string }> {
-  const res = await fetch(`/api/wasat-agents/orgs/${kind}`)
+  const res = await fetch(`/api/hyko-agents/orgs/${kind}`)
   if (!res.ok) throw new Error("Could not read the organizations")
   const orgs: Org[] = (await res.json())?.orgs ?? []
   if (!orgs.length) return { added: 0, total: 0, name: WORKBOOK[kind]! }
   const name = WORKBOOK[kind]!
   const existing = (await fetchWorkbooks()).workbooks.find(w => w.name === name)
-  const id = existing?.id ?? (await createWorkbook({ name, description: `${name} found by the wasat-agents finder. Organization-level contacts only.`, source: "empty" })).id
+  const id = existing?.id ?? (await createWorkbook({ name, description: `${name} found by the hyko-agents finder. Organization-level contacts only.`, source: "empty" })).id
   const seen = existing ? await existingOrgKeys(id) : new Set<string>()
   const fresh = orgs.filter(o => !seen.has(orgKey(o.name)) && !seen.has(schoolKey(o.school, o.state)))
   if (!fresh.length) return { added: 0, total: orgs.length, name }
@@ -193,7 +193,7 @@ async function importOrgs(kind: string): Promise<{ added: number; total: number;
       Status: "Identified", "Source URL": o.url,
     }
   })
-  const out = await importLeads(id, { rows, create_columns: true, dedupe: true, file_name: `wasat-agents-${kind}.json` })
+  const out = await importLeads(id, { rows, create_columns: true, dedupe: true, file_name: `hyko-agents-${kind}.json` })
   return { added: out.added, total: orgs.length, name }
 }
 
@@ -201,13 +201,13 @@ function when(iso: string | null) {
   return iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never"
 }
 
-export default function WasatAgentsPage() {
+export default function HykoAgentsPage() {
   const qc = useQueryClient()
   const [openAgent, setOpenAgent] = useState<string | null>(null)
-  const status = useQuery({ queryKey: ["wasat-agents", "status"], queryFn: getStatus, refetchInterval: 10_000, retry: false })
+  const status = useQuery({ queryKey: ["hyko-agents", "status"], queryFn: getStatus, refetchInterval: 10_000, retry: false })
   const run = useMutation({
     mutationFn: runAgent,
-    onSuccess: (_, agent) => { toast.success("Agent started"); setOpenAgent(agent); void qc.invalidateQueries({ queryKey: ["wasat-agents"] }) },
+    onSuccess: (_, agent) => { toast.success("Agent started"); setOpenAgent(agent); void qc.invalidateQueries({ queryKey: ["hyko-agents"] }) },
     onError: (e: Error) => toast.error(e.message),
   })
   const imp = useMutation({
@@ -216,16 +216,16 @@ export default function WasatAgentsPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  const header = <PageHeader title="Wasat agents" description="Achref's research agents (Issue Radar): run them and bring their results into workbooks." />
+  const header = <PageHeader title="Hyko agents" description="Achref's research agents (Issue Radar): run them and bring their results into workbooks." />
   if (status.isLoading) return <div className="workbench-page">{header}<Loading rows={6} /></div>
   if (status.error?.message === "not-configured") return <div className="workbench-page">{header}
-    <Empty title="Agents are not connected" description="Set WASAT_AGENTS_URL (for example http://wasat-agents:8000) on the API and restart it." /></div>
+    <Empty title="Agents are not connected" description="Set HYKO_AGENTS_URL (for example http://hyko-agents:8000) on the API and restart it." /></div>
   if (status.isError) return <div className="workbench-page">{header}<ErrorState error={status.error} onRetry={() => void status.refetch()} /></div>
 
   const { agents, ui } = status.data!
   return (
     <div className="workbench-page">
-      <PageHeader title="Wasat agents" description="Achref's research agents (Issue Radar): run them and bring their results into workbooks."
+      <PageHeader title="Hyko agents" description="Achref's research agents (Issue Radar): run them and bring their results into workbooks."
         actions={ui ? <a className="inline-flex items-center gap-1 text-sm underline" href={ui} target="_blank" rel="noreferrer">Open Issue Radar <ExternalLink className="size-4" aria-hidden="true" /></a> : undefined} />
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Agents">
         {agents.map(a => (

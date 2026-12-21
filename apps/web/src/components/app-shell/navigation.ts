@@ -23,7 +23,7 @@ export const NAVIGATION_AREAS: NavigationArea[] = [
     { to: "/chat", key: "h", icon: MessageSquare, label: "Assistant" },
   ] },
   { id: "agents", label: "Agents", icon: BrainCircuit, placement: "main", pages: [
-    { to: "/wasat-agents", key: "q", icon: BrainCircuit, label: "Agents" },
+    { to: "/hyko-agents", key: "q", icon: BrainCircuit, label: "Agents" },
   ] },
   { id: "find", label: "Find", icon: Compass, placement: "main", pages: [
     { to: "/search", key: "f", icon: Search, label: "Search" },
@@ -82,7 +82,7 @@ export const OPEN_SHORTCUTS_EVENT = "opengtm:open-shortcuts"
 
 /** The sidebar's three tabs. Agents holds everything that runs on its own; Chat holds the Assistant and its history. */
 export type SidebarTab = "apps" | "agents" | "chat"
-export const AGENT_ROUTES = ["/wasat-agents", "/agents", "/automations"]
+export const AGENT_ROUTES = ["/hyko-agents", "/agents", "/automations"]
 export const tabForPath = (pathname: string): SidebarTab =>
   pathname === "/chat" || pathname.startsWith("/chat/") ? "chat"
     : AGENT_ROUTES.some(r => pathname === r || pathname.startsWith(`${r}/`)) ? "agents" : "apps"
