@@ -235,6 +235,21 @@ to the allowlist, a 30 s timeout and an 8 MiB body cap.
 `WASAT_AGENTS_PUBLIC_URL` is returned to the UI for links to Issue Radar's own
 screens.
 
+### Discord signal alerts
+
+`internal/signalnotify` posts one message per watch poll to the workspace's own
+Discord channel when the poll inserts new signals (rows the `ON CONFLICT` skips
+are not posted). The poller collects the inserted signals of each committed
+source transaction and calls `Notify` when the handler returns; it is
+best-effort and never fails the poll. It is on once a workspace saves
+`DISCORD_WEBHOOK_URL` (workspace value only, no global fallback); the optional
+non-secret `DISCORD_SIGNAL_TYPES` limits the posted types. Only `https` URLs on
+`discord.com` / `discordapp.com` under `/api/webhooks/` are used, through the
+egress client, with a 5 s timeout, mentions disabled and untrusted text
+escaped. The webhook URL is never logged. `POST /api/integrations/discord/test`
+(editor or admin, `integrations.manage`) sends a fixed test message from
+Settings.
+
 ### Claude Code chat and AI mode
 
 ```mermaid

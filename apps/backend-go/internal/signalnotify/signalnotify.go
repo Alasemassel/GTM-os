@@ -1,0 +1,234 @@
+// Package signalnotify posts a short alert to the workspace's own Discord channel
+// (workspace secret DISCORD_WEBHOOK_URL) when a watch poll inserts new signals.
+// It is best-effort: every failure is logged (status only, never the URL, which
+// carries a token) and swallowed.
+package signalnotify
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+)
+
+const (
+	// WebhookKey is the workspace secret holding the Discord webhook URL.
+	WebhookKey = "DISCORD_WEBHOOK_URL"
+	// TypesKey is the optional, non-secret comma-separated list of signal types to post.
+	TypesKey = "DISCORD_SIGNAL_TYPES"
+
+	maxLines    = 10
+	maxChars    = 1900
+	maxTitle    = 120
+	postTimeout = 5 * time.Second
+)
+
+// Item is one inserted signal.
+type Item struct {
+	Company, Type, Title, URL string
+}
+
+var massMention = regexp.MustCompile(`(?i)@(everyone|here)`)
+
+// escape neutralises Discord markdown and mentions in untrusted text.
+func escape(s string) string {
+	s = strings.Join(strings.Fields(s), " ") // no newlines: one line per signal
+	s = massMention.ReplaceAllString(s, "$1")
+	var b strings.Builder
+	for _, r := range s {
+		if strings.ContainsRune("\\*_~`|>@<[]", r) {
+			b.WriteByte('\\')
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+func cut(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n-1]) + "…"
+	}
+	return s
+}
+
+func line(it Item) string {
+	company := it.Company
+	if company == "" {
+		company = "Unknown company"
+	}
+	l := "• **" + escape(cut(company, 60)) + "** · " + escape(strings.ReplaceAll(it.Type, "_", " ")) + " — " + escape(cut(it.Title, maxTitle))
+	if u, err := url.Parse(it.URL); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" &&
+		!strings.ContainsAny(it.URL, "<> \t\r\n") && len(it.URL) <= 300 {
+		l += " <" + it.URL + ">"
+	}
+	return l
+}
+
+// Format renders one message for the items: a header, at most 10 lines, then a
+// "+N more" line; the whole message stays within 1900 characters.
+func Format(items []Item) string {
+	if len(items) == 0 {
+		return ""
+	}
+	msg := fmt.Sprintf("New signals (%d)", len(items))
+	shown := 0
+	for _, it := range items {
+		if shown == maxLines {
+			break
+		}
+		l := line(it)
+		// reserve room for the "+N more" tail
+		if len([]rune(msg))+1+len([]rune(l))+40 > maxChars {
+			break
+		}
+		msg += "\n" + l
+		shown++
+	}
+	if rest := len(items) - shown; rest > 0 {
+		msg += fmt.Sprintf("\n+%d more in GTM OS", rest)
+	}
+	return msg
+}
+
+// Filter keeps the items whose type is listed in types (comma-separated; blank keeps all).
+func Filter(items []Item, types string) []Item {
+	want := map[string]bool{}
+	for _, t := range strings.Split(types, ",") {
+		if t = strings.ToLower(strings.TrimSpace(t)); t != "" {
+			want[t] = true
+		}
+	}
+	if len(want) == 0 {
+		return items
+	}
+	var out []Item
+	for _, it := range items {
+		if want[strings.ToLower(it.Type)] {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// DiscordURL reports whether raw is an https Discord webhook URL.
+func DiscordURL(u *url.URL) bool {
+	host := strings.ToLower(u.Hostname())
+	ok := host == "discord.com" || host == "discordapp.com" ||
+		strings.HasSuffix(host, ".discord.com") || strings.HasSuffix(host, ".discordapp.com")
+	return ok && u.Scheme == "https" && u.User == nil && strings.HasPrefix(u.Path, "/api/webhooks/")
+}
+
+// SecretGetter is secrets.Resolver.Get: value plus its source ("workspace", "global", ...).
+type SecretGetter interface {
+	Get(ctx context.Context, ws, key string) (value, source string, err error)
+}
+
+// Notifier posts signal alerts. Client must be an egress-guarded client.
+type Notifier struct {
+	Secrets SecretGetter
+	Client  *http.Client
+	Log     *slog.Logger
+	// Allowed is a test seam for the URL check (nil: DiscordURL).
+	Allowed func(*url.URL) bool
+}
+
+func (n *Notifier) log() *slog.Logger {
+	if n.Log != nil {
+		return n.Log
+	}
+	return slog.Default()
+}
+
+// workspaceValue returns a workspace-level setting only (never a global fallback).
+func (n *Notifier) workspaceValue(ctx context.Context, ws, key string) (string, error) {
+	v, src, err := n.Secrets.Get(ctx, ws, key)
+	if err != nil || src != "workspace" {
+		return "", err
+	}
+	return strings.TrimSpace(v), nil
+}
+
+// TestMessage is the text of the Settings "Send test message" button.
+const TestMessage = "GTM OS test message: Discord alerts are connected for this workspace."
+
+// ErrNoWebhook means the workspace has no DISCORD_WEBHOOK_URL of its own.
+var ErrNoWebhook = errors.New("signalnotify: no Discord webhook saved")
+
+// ErrNotDiscord means the saved URL is not a Discord webhook URL.
+var ErrNotDiscord = errors.New("signalnotify: not a Discord webhook URL")
+
+// StatusError is a non-2xx answer (Status 0: the request itself failed).
+type StatusError struct{ Status int }
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("signalnotify: discord answered %d", e.Status)
+}
+
+// Notify posts one message for items to the workspace's Discord webhook. No
+// webhook saved: no-op. Never returns an error.
+func (n *Notifier) Notify(ctx context.Context, ws string, items []Item) {
+	if n == nil || n.Secrets == nil || n.Client == nil || len(items) == 0 {
+		return
+	}
+	types, err := n.workspaceValue(ctx, ws, TypesKey)
+	if err != nil {
+		n.log().Warn("signal notify: signal types lookup failed", "workspace_id", ws)
+		return
+	}
+	if items = Filter(items, types); len(items) == 0 {
+		return
+	}
+	err = n.Send(ctx, ws, Format(items))
+	var se *StatusError
+	switch {
+	case err == nil, errors.Is(err, ErrNoWebhook):
+	case errors.As(err, &se):
+		n.log().Warn("signal notify: post failed", "workspace_id", ws, "status", se.Status)
+	default:
+		n.log().Warn("signal notify: skipped", "workspace_id", ws, "reason", err.Error())
+	}
+}
+
+// Send posts content to the workspace's own Discord webhook (no global fallback).
+// Errors never contain the URL.
+func (n *Notifier) Send(ctx context.Context, ws, content string) error {
+	hook, err := n.workspaceValue(ctx, ws, WebhookKey)
+	if err != nil {
+		return errors.New("signalnotify: webhook lookup failed")
+	}
+	if hook == "" {
+		return ErrNoWebhook
+	}
+	u, err := url.Parse(hook)
+	allowed := n.Allowed
+	if allowed == nil {
+		allowed = DiscordURL
+	}
+	if err != nil || !allowed(u) {
+		return ErrNotDiscord
+	}
+	body, _ := json.Marshal(map[string]any{"content": content, "allowed_mentions": map[string]any{"parse": []string{}}})
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), postTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), bytes.NewReader(body))
+	if err != nil {
+		return &StatusError{}
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := n.Client.Do(req)
+	if err != nil {
+		return &StatusError{} // the transport error embeds the URL: drop it
+	}
+	resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return &StatusError{Status: resp.StatusCode}
+	}
+	return nil
+}

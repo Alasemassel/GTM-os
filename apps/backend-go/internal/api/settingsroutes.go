@@ -15,6 +15,7 @@ import (
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/llm"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/secrets"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/settings"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/signalnotify"
 )
 
 const maxSettingsBody = 1 << 20
@@ -44,9 +45,10 @@ func RegisterSettings(r *httpx.Router, d Deps) {
 		getenv: d.getenv(),
 		log:    d.Log,
 	}
+	wsRes := secrets.NewResolver(d.Envelope, secrets.NewPgStore(d.Pool), d.getenv())
 	integ := integrationRoutes{settingsRoutes: s, st: d.Identity, pool: d.Pool, integ: &settings.Integrations{
-		List: reg.Integrations, App: app, WS: secrets.NewResolver(d.Envelope, secrets.NewPgStore(d.Pool), d.getenv()),
-	}}
+		List: reg.Integrations, App: app, WS: wsRes,
+	}, discord: &signalnotify.Notifier{Secrets: wsRes, Client: d.Egress, Log: d.Log}}
 	user := []httpx.Middleware{identity.Authenticate(d.Signer, d.Identity)}
 	admin := append(append([]httpx.Middleware{}, user...), identity.RequireGlobalAdmin())
 	r.Handle("GET /api/settings/providers", http.HandlerFunc(s.list), user...)
@@ -62,6 +64,7 @@ func RegisterSettings(r *httpx.Router, d Deps) {
 	r.Handle("PUT /api/settings/integrations/{integration_id}", http.HandlerFunc(integ.update), admin...)
 	r.Handle("GET /api/settings/workspace-integrations", http.HandlerFunc(integ.wsList), user...)
 	r.Handle("PUT /api/settings/workspace-integrations/{integration_id}", http.HandlerFunc(integ.wsUpdate), user...)
+	r.Handle("POST /api/integrations/discord/test", http.HandlerFunc(integ.discordTest), user...)
 	ws := append(append([]httpx.Middleware{}, user...), identity.Workspace(d.Identity))
 	r.Handle("GET /api/settings/llm-usage", http.HandlerFunc(s.llmUsage), ws...)
 }
