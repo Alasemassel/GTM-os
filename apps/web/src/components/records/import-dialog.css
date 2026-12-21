@@ -61,7 +61,7 @@
   flex-direction: column;
   gap: 12px;
   border: 1px dashed var(--gtm-border-control);
-  border-radius: 12px;
+  border-radius: var(--gtm-radius-card);
   padding: 28px 20px;
   cursor: pointer;
   text-align: center;

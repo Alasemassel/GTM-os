@@ -13,7 +13,8 @@ import {
 } from "@openuidev/react-lang"
 import { z } from "zod"
 import { useNavigate } from "react-router-dom"
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from "recharts"
+import { BarChart, Bar, XAxis, YAxis, PieChart, Pie, Cell, CartesianGrid } from "recharts"
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { Building2, CircleCheck, Info, Lightbulb, Mail, TriangleAlert, User, Users } from "lucide-react"
 import { BoolMark, ChannelIcon, LinkedInIcon } from "@/components/semantic-icons"
 
@@ -22,22 +23,20 @@ const INLINE_META = { display: "inline-flex", alignItems: "center", gap: 4 } as 
 /**
  * Typed wrapper around `defineComponent`.
  *
- * The library's `ComponentRenderProps<P>` type does not surface the declared
- * prop fields (its underlying `@openuidev/lang-core` type erases the generic
- * payload), so the render function would otherwise receive an opaque wrapper
- * type instead of the schema's data shape. At runtime the evaluated props ARE
- * passed straight through as the inferred data shape, so we type the render
- * function as `(props: z.infer<T>) => ReactNode` — no runtime change, just an
- * accurate type for the props.
+ * The library renders a component with `{ props, renderNode }` (ComponentRenderProps). Our render
+ * functions take the schema's data shape directly, so this wrapper unwraps `props` and passes
+ * `renderNode` second, for components (Root) whose props hold nested elements.
  */
 function defineComponent<T extends z.ZodObject<z.ZodRawShape>>(config: {
   name: string
   description: string
   props: T
-  component: (props: z.infer<T>) => ReactNode
+  component: (props: z.infer<T>, renderNode: (value: unknown) => ReactNode) => ReactNode
 }): DefinedComponent<T> {
+  const render = ({ props, renderNode }: { props: z.infer<T>; renderNode: (value: unknown) => ReactNode }) =>
+    config.component(props, renderNode)
   return defineComponentBase(
-    config as unknown as Parameters<typeof defineComponentBase<T>>[0],
+    { ...config, component: render } as unknown as Parameters<typeof defineComponentBase<T>>[0],
   )
 }
 
@@ -140,7 +139,7 @@ const LeadCard = defineComponent({
         onClick={() => props.id && nav(`/leads/${props.id}`)}
         style={{
           padding: 16,
-          borderRadius: 12,
+          borderRadius: 16,
           border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)",
           background: "color-mix(in srgb, var(--card) 60%, transparent)",
           cursor: props.id ? "pointer" : "default",
@@ -222,12 +221,18 @@ const LeadTable = defineComponent({
   }),
   component: ({ leads }) => {
     const nav = useNavigate()
+    const has = {
+      Score: leads.some(l => l.tier || l.score != null), Email: leads.some(l => l.email),
+      Specialization: leads.some(l => l.specialization),
+    }
+    const cols = ["Company", "City", "Score", "Email", "Specialization"].filter(h => has[h as keyof typeof has] ?? true)
     return (
-      <div style={{ overflowX: "auto", borderRadius: 12, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 50%, transparent)" }}>
+      <div style={{ overflowX: "auto", borderRadius: 16, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 50%, transparent)" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
           <thead>
             <tr style={{ borderBottom: "1px solid color-mix(in srgb, var(--border) 30%, transparent)" }}>
-              {["Company", "City", "Score", "Email", "Specialization"].map((h) => (
+              {/* Columns every row leaves empty are hidden (a records search has no score or email). */}
+              {cols.map((h) => (
                 <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: "color-mix(in srgb, var(--muted-foreground) 70%, transparent)" }}>{h}</th>
               ))}
             </tr>
@@ -242,9 +247,9 @@ const LeadTable = defineComponent({
               >
                 <td style={{ padding: "10px 14px", fontWeight: 500, color: "var(--foreground)" }}>{l.company}</td>
                 <td style={{ padding: "10px 14px", color: "var(--muted-foreground)" }}>{l.city || "—"}</td>
-                <td style={{ padding: "10px 14px" }}>{l.tier ? <TierBadge tier={l.tier} /> : (l.score ?? "—")}</td>
-                <td style={{ padding: "10px 14px", color: l.email ? "var(--primary)" : "color-mix(in srgb, var(--muted-foreground) 40%, transparent)" }}>{l.email || "—"}</td>
-                <td style={{ padding: "10px 14px", color: "var(--muted-foreground)", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.specialization || "—"}</td>
+                {has.Score && <td style={{ padding: "10px 14px" }}>{l.tier ? <TierBadge tier={l.tier} /> : (l.score ?? "—")}</td>}
+                {has.Email && <td style={{ padding: "10px 14px", color: l.email ? "var(--primary)" : "color-mix(in srgb, var(--muted-foreground) 40%, transparent)" }}>{l.email || "—"}</td>}
+                {has.Specialization && <td style={{ padding: "10px 14px", color: "var(--muted-foreground)", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.specialization || "—"}</td>}
               </tr>
             ))}
           </tbody>
@@ -282,7 +287,7 @@ const StatsPanel = defineComponent({
         {metrics.map((m) => (
           <div key={m.label} style={{
             padding: "14px 16px",
-            borderRadius: 10,
+            borderRadius: 16,
             border: `1px solid ${m.color}20`,
             background: `${m.color}08`,
             textAlign: "center",
@@ -292,13 +297,13 @@ const StatsPanel = defineComponent({
           </div>
         ))}
         {props.avg_score != null && (
-          <div style={{ padding: "14px 16px", borderRadius: 10, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 50%, transparent)", textAlign: "center" }}>
+          <div style={{ padding: "14px 16px", borderRadius: 16, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 50%, transparent)", textAlign: "center" }}>
             <div style={{ fontSize: 22, fontWeight: 700, color: "var(--foreground)" }}>{props.avg_score}</div>
             <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>Avg Score</div>
           </div>
         )}
         {props.with_email != null && (
-          <div style={{ padding: "14px 16px", borderRadius: 10, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 50%, transparent)", textAlign: "center" }}>
+          <div style={{ padding: "14px 16px", borderRadius: 16, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 50%, transparent)", textAlign: "center" }}>
             <div style={{ fontSize: 22, fontWeight: 700, color: "var(--foreground)" }}>{props.with_email}</div>
             <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginTop: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>With Email</div>
           </div>
@@ -345,7 +350,7 @@ const CompareGrid = defineComponent({
     }
 
     return (
-      <div style={{ overflowX: "auto", borderRadius: 12, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 50%, transparent)" }}>
+      <div style={{ overflowX: "auto", borderRadius: 16, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 50%, transparent)" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
           <thead>
             <tr style={{ borderBottom: "1px solid color-mix(in srgb, var(--border) 30%, transparent)" }}>
@@ -415,7 +420,7 @@ const OutreachDraft = defineComponent({
   }),
   component: ({ channel, subject, body, to }) => {
     return (
-      <div style={{ borderRadius: 12, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 60%, transparent)", overflow: "hidden" }}>
+      <div style={{ borderRadius: 16, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 60%, transparent)", overflow: "hidden" }}>
         {/* Header */}
         <div style={{ padding: "10px 16px", borderBottom: "1px solid color-mix(in srgb, var(--border) 20%, transparent)", display: "flex", justifyContent: "space-between", alignItems: "center", background: "color-mix(in srgb, var(--muted) 30%, transparent)" }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: "var(--muted-foreground)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
@@ -448,25 +453,20 @@ const SimpleBarChart = defineComponent({
     color: z.string().optional().describe("Hex color code for bars"),
   }),
   component: ({ title, labels, values, color }) => {
-    const data = labels.map((name, i) => ({ name, value: values[i] || 0 }));
+    const data = labels.map((name, i) => ({ name, value: values[i] || 0 }))
+    const config = { value: { label: title, color: color || "var(--chart-1)" } } satisfies ChartConfig
     return (
-      <div style={{ padding: 16, borderRadius: 12, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 50%, transparent)" }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: "var(--foreground)", marginBottom: 16, textAlign: "center" }}>{title}</div>
-        <div style={{ height: 250, width: "100%" }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--border) 30%, transparent)" vertical={false} />
-              <XAxis dataKey="name" stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
-              <YAxis stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
-              <Tooltip
-                contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
-                itemStyle={{ color: "var(--foreground)" }}
-                cursor={{ fill: "color-mix(in srgb, var(--muted) 50%, transparent)" }}
-              />
-              <Bar dataKey="value" fill={color || "var(--primary)"} radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      <div className="rounded-2xl border bg-card p-4">
+        <div className="mb-3 text-center text-sm font-semibold text-foreground">{title}</div>
+        <ChartContainer config={config} className="aspect-auto h-[250px] w-full">
+          <BarChart data={data} accessibilityLayer>
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
+            <YAxis tickLine={false} axisLine={false} width={40} />
+            <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+            <Bar dataKey="value" fill="var(--color-value)" radius={[6, 6, 0, 0]} />
+          </BarChart>
+        </ChartContainer>
       </div>
     )
   },
@@ -481,34 +481,23 @@ const SimplePieChart = defineComponent({
     values: z.array(z.number()).describe("Values corresponding to the labels"),
   }),
   component: ({ title, labels, values }) => {
-    const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#6366f1"];
-    const data = labels.map((name, i) => ({ name, value: values[i] || 0 }));
+    const data = labels.map((name, i) => ({ name, value: values[i] || 0, fill: `var(--color-s${i})` }))
+    const config: ChartConfig = { value: { label: title } }
+    labels.forEach((label, i) => { config[`s${i}`] = { label, color: `var(--chart-${(i % 5) + 1})` } })
+    // Data keys are s0..sN so the legend and tooltip look labels up in config by slice.
+    const keyed = data.map((d, i) => ({ ...d, key: `s${i}` }))
     return (
-      <div style={{ padding: 16, borderRadius: 12, border: "1px solid color-mix(in srgb, var(--border) 30%, transparent)", background: "color-mix(in srgb, var(--card) 50%, transparent)" }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: "var(--foreground)", marginBottom: 8, textAlign: "center" }}>{title}</div>
-        <div style={{ height: 250, width: "100%" }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Tooltip
-                contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
-                itemStyle={{ color: "var(--foreground)" }}
-              />
-              <Pie data={data} innerRadius={60} outerRadius={90} paddingAngle={2} dataKey="value" nameKey="name" stroke="none">
-                {data.map((_, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 12, marginTop: 8 }}>
-          {data.map((entry, index) => (
-            <div key={`legend-${index}`} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--muted-foreground)" }}>
-              <span style={{ width: 8, height: 8, borderRadius: "50%", background: COLORS[index % COLORS.length] }} />
-              {entry.name}
-            </div>
-          ))}
-        </div>
+      <div className="rounded-2xl border bg-card p-4">
+        <div className="mb-2 text-center text-sm font-semibold text-foreground">{title}</div>
+        <ChartContainer config={config} className="mx-auto aspect-auto h-[290px] w-full">
+          <PieChart>
+            <ChartTooltip content={<ChartTooltipContent nameKey="key" hideLabel />} />
+            <Pie data={keyed} innerRadius={60} outerRadius={90} paddingAngle={2} dataKey="value" nameKey="key" stroke="var(--card)">
+              {keyed.map((d) => <Cell key={d.key} fill={d.fill} />)}
+            </Pie>
+            <ChartLegend content={<ChartLegendContent nameKey="key" className="flex-wrap gap-x-4 gap-y-1" />} />
+          </PieChart>
+        </ChartContainer>
       </div>
     )
   },
@@ -522,8 +511,8 @@ const Root = defineComponent({
   props: z.object({
     children: z.array(z.any()).describe("List of components to render"),
   }),
-  component: ({ children }) => {
-    return <div style={{ display: "flex", flexDirection: "column", gap: 16, margin: "12px 0" }}>{children}</div>
+  component: ({ children }, renderNode) => {
+    return <div style={{ display: "flex", flexDirection: "column", gap: 16, margin: "12px 0" }}>{renderNode(children)}</div>
   },
 })
 
