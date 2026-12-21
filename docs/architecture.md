@@ -213,26 +213,26 @@ destination-bound tokens that CRMs use to call back. CRM import and push are in
   capability, daily caps (`MCP_MAX_WRITES_PER_DAY`, `MCP_MAX_ENRICH_PER_DAY`),
   idempotency key and a `mcp_audit_log` row. Tools are listed in `catalog.go`.
 
-## Wasat additions (this branch)
+## Fork additions (this branch)
 
-### wasat-agents proxy
+### hyko-agents proxy (Issue Radar, from the earlier Hyko setup)
 
-`api/wasatagents.go` passes a fixed allowlist of endpoints through to the
-wasat-agents service (Issue Radar), so the browser never talks to it directly
+`api/hykoagents.go` passes a fixed allowlist of endpoints through to the
+hyko-agents service (Issue Radar), so the browser never talks to it directly
 and no request path or query reaches it:
 
 | Route | Role |
 |---|---|
-| `GET /api/wasat-agents/status` | member |
-| `POST /api/wasat-agents/{agent}/run` | editor or admin; agent in `radar`, `screen`, `conferences`, `content`, `msa`, `mosque` |
-| `GET /api/wasat-agents/runs/{agent}` | member |
-| `GET /api/wasat-agents/orgs/{kind}` | member; `msa` or `mosque` |
-| `GET /api/wasat-agents/events` | member |
+| `GET /api/hyko-agents/status` | member |
+| `POST /api/hyko-agents/{agent}/run` | editor or admin; agent in `radar`, `screen`, `conferences`, `content`, `msa`, `mosque` |
+| `GET /api/hyko-agents/runs/{agent}` | member |
+| `GET /api/hyko-agents/orgs/{kind}` | member; `msa` or `mosque` |
+| `GET /api/hyko-agents/events` | member |
 
-`WASAT_AGENTS_URL` is the internal base URL; unset leaves the routes
+`HYKO_AGENTS_URL` is the internal base URL; unset leaves the routes
 unregistered (404). Calls use `egress.NewOperatorClient` with that host added
 to the allowlist, a 30 s timeout and an 8 MiB body cap.
-`WASAT_AGENTS_PUBLIC_URL` is returned to the UI for links to Issue Radar's own
+`HYKO_AGENTS_PUBLIC_URL` is returned to the UI for links to Issue Radar's own
 screens.
 
 ### Claude Code chat and AI mode
@@ -261,7 +261,7 @@ sequenceDiagram
   `records:read`, `leads:read`, `workbooks:write`; turns time out after 15
   minutes.
 - `CLAUDE_RUNNER_URL` points at the sidecar; `CLAUDE_MCP_URL` (default
-  `http://mcp:3100/sse`) is the MCP endpoint the runner uses.
+  `http://mcp-http:3100/mcp`) is the MCP endpoint the runner uses.
 - `apps/claude-runner/server.mjs` exposes `POST /turn` and `/health`, checks
   `RUNNER_TOKEN` (Compose sets it to `INTERNAL_SERVICE_TOKEN`), and refuses
   turns without `ANTHROPIC_API_KEY`. Limits: `RUNNER_MAX_CONCURRENT`,

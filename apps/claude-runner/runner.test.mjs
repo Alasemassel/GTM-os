@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { decide, eventsFor, parseTurn, promptFrom, supportsEffort } from "./runner.mjs"
+import { decide, eventsFor, paragraphJoiner, parseTurn, promptFrom, supportsEffort } from "./runner.mjs"
 
 const ok = { messages: [{ role: "user", content: "hi" }], model: "claude-sonnet-5-5", effort: "medium", mcp: { url: "http://mcp:3100/sse", token: "ycp_x" } }
 
@@ -11,6 +11,8 @@ test("gated OpenGTM tools are refused, read tools and web research allowed, ever
   }
   for (const t of ["mcp__opengtm__search_companies", "mcp__opengtm__set_cells", "WebSearch", "WebFetch"]) assert.equal(decide(t).behavior, "allow", t)
   for (const t of ["Bash", "Write", "Edit", "Read", "mcp__other__thing"]) assert.equal(decide(t).behavior, "deny", t)
+  // A question ends the turn: GTM OS shows it as a form.
+  assert.match(decide("AskUserQuestion").message, /shown to the user as a form/)
 })
 
 test("turn validation", () => {
@@ -39,4 +41,12 @@ test("SDK messages become stream events", () => {
   assert.equal(r.cost_usd, 0.0123)
   assert.deepEqual(r.usage, { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 3, cache_creation_input_tokens: 0 })
   assert.equal(eventsFor({ type: "system" }).length, 0)
+  assert.deepEqual(eventsFor({ type: "assistant", message: { content: [{ type: "thinking", thinking: "Hmm" }, { type: "thinking", thinking: "" }] } }),
+    [{ type: "reasoning", text: "Hmm" }])
+})
+
+test("text split by a tool call becomes separate paragraphs", () => {
+  const join = paragraphJoiner()
+  assert.deepEqual(join([{ type: "text", text: "SMBs." }, { type: "tool", name: "x", input: {} }]), [{ type: "text", text: "SMBs." }, { type: "tool", name: "x", input: {} }])
+  assert.deepEqual(join([{ type: "text", text: "Pick" }]), [{ type: "text", text: "\n\nPick" }])
 })

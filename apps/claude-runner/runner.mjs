@@ -10,13 +10,16 @@ export const supportsEffort = model => model !== "claude-haiku-4-5"
 /** OpenGTM tools that reach people or remove data: a person does these in GTM OS, never the chat agent. */
 const GATED = /^mcp__opengtm__(send_email|enroll_leads|create_automation|delete_.*)$/
 /** Built-in Claude Code tools the agent gets: research only, no shell, no files. */
-export const BUILTIN_TOOLS = ["WebSearch", "WebFetch"]
+export const BUILTIN_TOOLS = ["WebSearch", "WebFetch", "AskUserQuestion"]
+/** A turn is one HTTP request, so a question ends it: GTM OS shows the form and the answers come back as the next message. */
+const QUESTION_HANDOFF = "Your questions are now shown to the user as a form below your reply. End your turn now with one short sentence that does not describe where the form is; do not answer them yourself. Their answers arrive as the next message."
 
 /** canUseTool decision: OpenGTM tools (minus gated ones) and web research only. */
 export function decide(toolName) {
   if (GATED.test(toolName)) {
     return { behavior: "deny", message: "This action needs a person: approve it in GTM OS (sends, enrolments, automations and deletes are never done by the chat agent)." }
   }
+  if (toolName === "AskUserQuestion") return { behavior: "deny", message: QUESTION_HANDOFF }
   if (toolName.startsWith("mcp__opengtm__") || BUILTIN_TOOLS.includes(toolName)) return { behavior: "allow" }
   return { behavior: "deny", message: `Tool ${toolName} is not available in GTM OS chat.` }
 }
@@ -45,12 +48,29 @@ export function promptFrom(messages) {
   return `Earlier in this conversation:\n\n${transcript}\n\nNow the user says:\n\n${last}`
 }
 
+/** Text blocks from separate assistant messages (split by tool calls) are separate paragraphs:
+ * returns a stateful mapper that prefixes "\n\n" to the first text of a later message. */
+export function paragraphJoiner() {
+  let wrote = false
+  return events => {
+    let first = true
+    return events.map(ev => {
+      if (ev.type !== "text") return ev
+      const out = wrote && first ? { ...ev, text: "\n\n" + ev.text } : ev
+      wrote = true
+      first = false
+      return out
+    })
+  }
+}
+
 /** Maps one SDK message to zero or more stream events for GTM OS. */
 export function eventsFor(msg) {
   if (msg?.type === "assistant") {
     const out = []
     for (const block of msg.message?.content ?? []) {
       if (block.type === "text" && block.text) out.push({ type: "text", text: block.text })
+      else if (block.type === "thinking" && block.thinking) out.push({ type: "reasoning", text: block.thinking })
       else if (block.type === "tool_use") out.push({ type: "tool", name: block.name, input: block.input ?? {} })
     }
     return out
@@ -74,11 +94,13 @@ export function eventsFor(msg) {
   return []
 }
 
-/** The system prompt: Wasat rules, then the workspace's own instructions. */
+/** The system prompt: Hyko rules, then the workspace's own instructions. */
 export function systemPrompt(extra) {
   return [
-    "You are the GTM OS assistant for Wasat, a pre-launch US halal robo-advisor. You work inside the GTM OS workspace through the opengtm tools and may research public web pages.",
-    "Rules: Wasat is pre-launch and not SEC-registered. Describe what Wasat is designed to do; never promise returns or performance, never say guaranteed halal. Work with organizations (MSAs, mosques, associations, employers, events); never look up or store a private person's email or phone. You never send, enroll, delete or create automations: draft and let a person act in GTM OS.",
+    "You are the GTM OS assistant for Hyko (hyko.ai), a no-code AI agent builder by Bigmama technology. You work inside the GTM OS workspace through the opengtm tools and may research public web pages.",
+    "White label (from the Hyko team, not yet on hyko.ai): an enterprise can run Hyko for its own staff, not for resale, under its own logo and brand colours, self-hosted in its own infrastructure. Say only that: no price, delivery time, named customers or reseller terms; the call to action is Talk to sales.",
+    "Rules: use only facts from hyko.ai and the white label line above. Testimonial figures are one person's result; never promise outcomes (the Starter Pack goal is a goal, not a guarantee); never invent customers, logos or certifications; never attack competitors. Never look up or store a private person's email or phone without a lawful basis under gtm/RULES.md. You never send, enroll, delete or create automations: draft and let a person act in GTM OS.",
+    "When you need the user to choose (segment, country, tone, which accounts…), ask with the AskUserQuestion tool (2-4 options per question) instead of writing questions in text, then stop.",
     "Cite the GTM OS record or the web page behind every fact. Be concise.",
     extra || "",
   ].filter(Boolean).join("\n\n")

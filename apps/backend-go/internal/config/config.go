@@ -372,16 +372,16 @@ type APIConfig struct {
 	// EgressAllowHosts is EGRESS_ALLOW_HOSTS: exact host[:port] operator entries that skip the private-address
 	// block on API-side outbound clients (copilot LLM, person intel, scrape stats), as on the worker.
 	EgressAllowHosts []string
-	// WasatAgentsURL is WASAT_AGENTS_URL, the internal base URL of the wasat-agents (Issue Radar) service,
-	// e.g. http://wasat-agents:8000. Empty disables the /api/wasat-agents routes.
-	WasatAgentsURL string
-	// WasatAgentsPublicURL is WASAT_AGENTS_PUBLIC_URL, where a browser opens Issue Radar's own screens.
-	WasatAgentsPublicURL string
+	// HykoAgentsURL is HYKO_AGENTS_URL, the internal base URL of the hyko-agents (Issue Radar) service,
+	// e.g. http://hyko-agents:8000. Empty disables the /api/hyko-agents routes.
+	HykoAgentsURL string
+	// HykoAgentsPublicURL is HYKO_AGENTS_PUBLIC_URL, where a browser opens Issue Radar's own screens.
+	HykoAgentsPublicURL string
 	// ClaudeRunnerURL is CLAUDE_RUNNER_URL, the internal claude-runner sidecar (e.g. http://claude-runner:8787).
 	// Empty turns Claude Code chat off. ClaudeRunnerToken is INTERNAL_SERVICE_TOKEN, sent as X-Runner-Token.
 	ClaudeRunnerURL   string
 	ClaudeRunnerToken Secret
-	// ClaudeMCPURL is CLAUDE_MCP_URL (default http://mcp:3100/sse): the MCP endpoint the runner connects to.
+	// ClaudeMCPURL is CLAUDE_MCP_URL (default http://mcp-http:3100/mcp, Streamable HTTP): the MCP endpoint the runner connects to.
 	ClaudeMCPURL string
 	// ClaudeMaxTurnUSD is CLAUDE_MAX_TURN_USD (default 1, matching the runner's RUNNER_MAX_TURN_USD): the amount
 	// each turn reserves against the monthly budget while it runs.
@@ -456,12 +456,12 @@ func loadAPI(get func(string) string) (APIConfig, error) {
 		AppEnv:      get("APP_ENV"),
 	}
 	c.EgressAllowHosts = parseHostList(get("EGRESS_ALLOW_HOSTS"))
-	c.WasatAgentsURL = strings.TrimRight(get("WASAT_AGENTS_URL"), "/")
-	c.WasatAgentsPublicURL = strings.TrimRight(get("WASAT_AGENTS_PUBLIC_URL"), "/")
+	c.HykoAgentsURL = strings.TrimRight(get("HYKO_AGENTS_URL"), "/")
+	c.HykoAgentsPublicURL = strings.TrimRight(get("HYKO_AGENTS_PUBLIC_URL"), "/")
 	c.ClaudeRunnerURL = strings.TrimRight(get("CLAUDE_RUNNER_URL"), "/")
 	c.ClaudeRunnerToken = Secret(get("INTERNAL_SERVICE_TOKEN"))
 	if c.ClaudeMCPURL = get("CLAUDE_MCP_URL"); c.ClaudeMCPURL == "" {
-		c.ClaudeMCPURL = "http://mcp:3100/sse"
+		c.ClaudeMCPURL = "http://mcp-http:3100/mcp"
 	}
 	c.ClaudeMaxTurnUSD = 1
 	if f, err := strconv.ParseFloat(strings.TrimSpace(get("CLAUDE_MAX_TURN_USD")), 64); err == nil && f > 0 && f <= 10000 {
