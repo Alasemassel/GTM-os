@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="70 77 530 530" role="img" aria-label="Wasat">
+  <rect x="70" y="77" width="530" height="530" rx="118" fill="#0c1b1c"/>
+  <defs>
+    <linearGradient id="wasat-shade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity=".22"/>
+      <stop offset=".6" stop-color="#000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-width="18">
+    <!-- middle bar (behind the mint stroke) -->
+    <polygon points="303,299 383,299 287,423 218,423" fill="#fff" stroke="#fff"/>
+    <polygon points="232,372 262,333 287,423 250,423" fill="url(#wasat-shade)" stroke="none"/>
+    <!-- mint stroke -->
+    <polygon points="107,336 190,336 272,423 172,423" fill="#adf0d4" stroke="#adf0d4"/>
+    <!-- right bar -->
+    <polygon points="476,262 562,262 432,423 350,423" fill="#fff" stroke="#fff"/>
+  </g>
+</svg>
