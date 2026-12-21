@@ -1,0 +1,18 @@
+{
+  "request": {
+    "headers": {
+      "Authorization": "<redacted>"
+    },
+    "method": "POST",
+    "path": "/api/integrations/discord/report?workspace_id=ws-alpha"
+  },
+  "response": {
+    "body": {
+      "detail": "Save a Discord webhook first"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 409
+  }
+}

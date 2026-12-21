@@ -642,17 +642,18 @@ function IntegrationsTab() {
     }
   }
 
-  const [testing, setTesting] = useState(false)
-  const sendDiscordTest = async () => {
-    setTesting(true)
+  const [sending, setSending] = useState<"test" | "report" | null>(null)
+  const sendDiscord = async (kind: "test" | "report") => {
+    const what = kind === "test" ? "Test message" : "Weekly report"
+    setSending(kind)
     try {
-      const res = await fetch("/api/integrations/discord/test", { method: "POST" })
-      if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail || "Test message failed")
-      toast.success("Test message sent to Discord")
+      const res = await fetch(`/api/integrations/discord/${kind}`, { method: "POST" })
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail || `${what} failed`)
+      toast.success(`${what} sent to Discord`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Test message failed")
+      toast.error(error instanceof Error ? error.message : `${what} failed`)
     } finally {
-      setTesting(false)
+      setSending(null)
     }
   }
 
@@ -739,11 +740,14 @@ function IntegrationsTab() {
               {savingId === it.id ? "Saving…" : "Save"}
             </Button>
             </details>
-            {it.id === "discord" && it.connected && (
-              <Button size="sm" variant="outline" onClick={sendDiscordTest} disabled={testing} className="mt-1 ml-2">
-                {testing && <Loader2 className="size-3 animate-spin" />} Send test message
+            {it.id === "discord" && it.connected && (<>
+              <Button size="sm" variant="outline" onClick={() => sendDiscord("test")} disabled={sending !== null} className="mt-1 ml-2">
+                {sending === "test" && <Loader2 className="size-3 animate-spin" />} Send test message
               </Button>
-            )}
+              <Button size="sm" variant="outline" onClick={() => sendDiscord("report")} disabled={sending !== null} className="mt-1 ml-2">
+                {sending === "report" && <Loader2 className="size-3 animate-spin" />} Send weekly report now
+              </Button>
+            </>)}
           </fieldset>
         </SectionDisclosure>
       ))}

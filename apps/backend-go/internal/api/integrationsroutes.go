@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -255,6 +256,21 @@ func (s integrationRoutes) discordTest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeDiscordTest(w, s.discord.Send(r.Context(), ws, msg))
+}
+
+// discordReport posts the weekly GTM report now (?workspace_id=, integrations.manage like discordTest).
+func (s integrationRoutes) discordReport(w http.ResponseWriter, r *http.Request) {
+	ws, _, ok := s.requireManage(w, r)
+	if !ok {
+		return
+	}
+	err := s.discord.SendReport(r.Context(), s.pool, ws, time.Now())
+	var se *signalnotify.StatusError
+	if err != nil && !errors.Is(err, signalnotify.ErrNoWebhook) && !errors.Is(err, signalnotify.ErrNotDiscord) && !errors.As(err, &se) {
+		s.fail(w, "discord weekly report")
+		return
+	}
+	writeDiscordTest(w, err)
 }
 
 func writeDiscordTest(w http.ResponseWriter, err error) {
