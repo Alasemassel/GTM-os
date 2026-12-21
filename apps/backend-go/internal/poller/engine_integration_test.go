@@ -1172,3 +1172,58 @@ func TestHandleRefusesPayloadWorkspaceMismatch(t *testing.T) {
 		t.Errorf("budget spent by a mismatched job")
 	}
 }
+
+// A feed watch linked to a company record (no lead) names its signals after
+// that company; this insert once failed with "inconsistent types deduced for parameter $2".
+func TestCompanyLinkedFeedWatchInsertsSignal(t *testing.T) {
+	pool, ctx := eSetup(t)
+	const cid = "p08t15-co1"
+	if err := tenancy.InWorkspace(ctx, pool, eWS, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO company_entities(id, workspace_id, canonical_name) VALUES ($1, $2, 'Wahed') ON CONFLICT (id) DO NOTHING`, cid, eWS); err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = tenancy.InWorkspace(ctx, pool, eWS, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `DELETE FROM company_entities WHERE id = $1`, cid)
+			return err
+		})
+	})
+	eWatch{Kind: "feed", Target: "https://news.example/rss", Types: `["news"]`, Cursor: `{"bootstrapped": true}`}.insert(t, ctx, pool)
+	if err := tenancy.InWorkspace(ctx, pool, eWS, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE watch_subscriptions SET company_entity_id = $1 WHERE id = $2`, cid, eW)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	stub := &eStub{results: map[string]func() ([]poller.DetectedEvent, map[string]any, error){
+		"feed": func() ([]poller.DetectedEvent, map[string]any, error) {
+			return []poller.DetectedEvent{ev("news", "a")}, map[string]any{"feed_seen": []any{"a"}}, nil
+		},
+	}}
+	run(t, ctx, eDeps(pool, stub, nil), eClaim(t, ctx, pool, eWS, ePayload(eWS, eW)))
+	var companies []string
+	if err := tenancy.InWorkspace(ctx, pool, eWS, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT company FROM signals`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var c string
+			if err := rows.Scan(&c); err != nil {
+				return err
+			}
+			companies = append(companies, c)
+		}
+		return rows.Err()
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(companies) != 1 || companies[0] != "Wahed" {
+		t.Fatalf("signal companies = %v", companies)
+	}
+}
