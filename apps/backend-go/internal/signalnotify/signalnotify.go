@@ -94,7 +94,7 @@ func block(it Item) string {
 	title, source := splitSource(strings.Join(strings.Fields(it.Title), " "))
 	// Inside a code box only backticks matter; mentions never ping (allowed_mentions is empty).
 	title = strings.ReplaceAll(cut(title, maxTitle), "`", "'")
-	b := "`" + TopicLabel(title, it.Company) + "`  **" + escape(cut(company, 60)) + "**\n```\n" + title + "\n```"
+	b := "**" + escape(cut(company, 60)) + "**  `" + TopicLabel(title, it.Company) + "`\n```\n" + title + "\n```"
 	if u, err := url.Parse(it.URL); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" &&
 		!strings.ContainsAny(it.URL, "<>() \t\r\n") && len(it.URL) <= 500 {
 		label := "Read article"

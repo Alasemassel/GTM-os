@@ -29,7 +29,7 @@ func TestFormat(t *testing.T) {
 		not   []string
 	}{
 		{"basic", []Item{{Company: "Acme", Type: "competitor_news", Title: "Raised $5M - Reuters", URL: "https://x.com/a"}},
-			[]string{"**New signals (1)**\n\n`Industry news`  **Acme**\n```\nRaised $5M\n```\n-# [Reuters · Read article](<https://x.com/a>)"}, nil},
+			[]string{"**New signals (1)**\n\n**Acme**  `Industry news`\n```\nRaised $5M\n```\n-# [Reuters · Read article](<https://x.com/a>)"}, nil},
 		{"no source", []Item{{Company: "A", Type: "news", Title: "Plain", URL: "https://x.com/a"}}, []string{"-# [Read article](<https://x.com/a>)"}, nil},
 		{"escape", []Item{{Company: "*Evil*_co", Type: "event", Title: "@everyone `x`"}},
 			[]string{`\*Evil\*\_co`, "@everyone 'x'"}, []string{"`x`"}},
