@@ -28,14 +28,14 @@ func TestFormat(t *testing.T) {
 		want  []string
 		not   []string
 	}{
-		{"basic", []Item{{Company: "Acme", Type: "competitor_news", Title: "Raised $5M - Reuters", URL: "https://x.com/a"}},
-			[]string{"**New signals (1)**\n\n**Acme**  `Industry news`\n```\nRaised $5M\n```\n-# [Reuters · Read article](<https://x.com/a>)"}, nil},
+		{"basic", []Item{{Company: "Acme", Type: "competitor_news", Title: "Raised $5M - Reuters", URL: "https://x.com/a", At: 1766300000}},
+			[]string{"**Acme**  `Industry news`\n-# <t:1766300000:f>\n```\nRaised $5M\n```\n-# [Reuters · Read article](<https://x.com/a>)"}, nil},
 		{"no source", []Item{{Company: "A", Type: "news", Title: "Plain", URL: "https://x.com/a"}}, []string{"-# [Read article](<https://x.com/a>)"}, nil},
 		{"escape", []Item{{Company: "*Evil*_co", Type: "event", Title: "@everyone `x`"}},
 			[]string{`\*Evil\*\_co`, "@everyone 'x'"}, []string{"`x`"}},
 		{"bad url dropped", []Item{{Company: "A", Type: "e", Title: "t", URL: "javascript:alert(1)"}}, nil, []string{"javascript", "Read article"}},
 		{"paren url dropped", []Item{{Company: "A", Type: "e", Title: "t", URL: "https://x.com/a)b"}}, nil, []string{"Read article"}},
-		{"cap 10", many, []string{"New signals (13)", "t9", "+3 more in GTM OS"}, []string{"t10"}},
+		{"cap 10", many, []string{"t9", "+3 more in GTM OS"}, []string{"t10"}},
 		{"newline flattened", []Item{{Company: "A", Type: "e", Title: "a\nb"}}, []string{"```\na b\n```"}, nil},
 	}
 	for _, c := range cases {
@@ -133,7 +133,7 @@ func TestNotify(t *testing.T) {
 	n := &Notifier{Client: srv.Client(), Allowed: allowAll, Secrets: fakeSecrets{
 		WebhookKey: {srv.URL, "workspace"}, TypesKey: {"event", "workspace"}}}
 	n.Notify(context.Background(), "ws", items)
-	if len(got) != 1 || !strings.Contains(got[0]["content"].(string), "New signals (1)") ||
+	if len(got) != 1 || !strings.Contains(got[0]["content"].(string), "**Acme**") || strings.Contains(got[0]["content"].(string), "**B**") ||
 		fmt.Sprint(got[0]["allowed_mentions"]) != "map[parse:[]]" {
 		t.Fatalf("got %v", got)
 	}
