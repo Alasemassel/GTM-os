@@ -5,7 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "@/lib/notify"
 import { useAuth } from "@/lib/auth-context"
 import { useRole } from "@/lib/automation-hooks"
-import type { WatchSignal } from "@/lib/api"
+import { listWatches, pollWatch, type WatchSignal } from "@/lib/api"
 import { SignalFeed } from "@/components/signal-feed"
 import { ErrorState } from "@/components/states"
 import { Activity, RefreshCw, Loader2, Filter, Bell, Check } from "lucide-react"
@@ -121,11 +121,18 @@ export default function SignalsPage() {
   })
   const analytics = trends.data
   const scan = useMutation({
+    // Signals mostly come from feed watches, which otherwise poll on their own schedule:
+    // Scan also polls every enabled watch now (each poll keeps its own rate limit and daily quota).
     mutationFn: async () => {
       const data = await request<{ status: string }>("/scan", { method: "POST" })
       if (data?.status !== "started") throw new Error("Could not confirm the scan started.")
+      const { watches } = await listWatches({ limit: 100 }).catch(() => ({ watches: [] }))
+      const polls = await Promise.allSettled(watches.filter(w => w.enabled).map(w => pollWatch(w.id)))
+      return { feeds: polls.filter(p => p.status === "fulfilled").length, skipped: polls.filter(p => p.status === "rejected").length }
     },
-    onSuccess: () => toast.success("Signal scan started"),
+    onSuccess: ({ feeds, skipped }) => toast.success(
+      feeds ? `Scan started: checking ${feeds} feed${feeds === 1 ? "" : "s"} now. New signals appear in a minute.`
+        : skipped ? "Scan started. Feeds were checked recently; try again later." : "Signal scan started"),
     onError: () => toast.error("Could not start the signal scan. Check your access and try again."),
   })
   useEffect(() => {
@@ -133,7 +140,7 @@ export default function SignalsPage() {
     const timer = window.setTimeout(() => {
       void client.invalidateQueries({ queryKey: ["signals", activeWorkspaceId] })
       void client.invalidateQueries({ queryKey: ["notifications", activeWorkspaceId] })
-    }, 8000)
+    }, 30000)
     return () => window.clearTimeout(timer)
   }, [scan.isSuccess, scan.submittedAt, activeWorkspaceId, client])
 
