@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { claudeTurnError, formatTokens, formatUsageLine, monthSpend, showsEffort, type AiModel } from "../src/lib/ai-usage"
+import { claudeTurnError, describeConnection, formatTokens, formatUsageLine, monthSpend, showsEffort, type AiModel } from "../src/lib/ai-usage"
 
 const models: AiModel[] = [
   { id: "sonnet", label: "Sonnet 5.5", input_per_mtok: 3, output_per_mtok: 15, supports_effort: true },
@@ -28,5 +28,17 @@ describe("ai usage helpers", () => {
     expect(monthSpend(0, 12.5)).toBe("$0.00 of $12.50")
     expect(claudeTurnError(402)).toContain("budget reached")
     expect(claudeTurnError(500, "boom")).toBe("boom")
+  })
+})
+
+describe("describeConnection", () => {
+  test("env credentials are managed by the server", () => {
+    expect(describeConnection({ connected: true, method: "api_key" })).toEqual({ text: "Connected with an Anthropic API key (set on the server)", envManaged: true })
+    expect(describeConnection({ connected: true, method: "oauth_token" }).envManaged).toBe(true)
+  })
+  test("login shows the account when known", () => {
+    expect(describeConnection({ connected: true, method: "login", account: "a@b.co" })).toEqual({ text: "Connected as a@b.co", envManaged: false })
+    expect(describeConnection({ connected: true, method: "login" }).text).toBe("Connected with a Claude login")
+    expect(describeConnection({ connected: false, method: null })).toEqual({ text: "Connect your Claude subscription so the chat can use it.", envManaged: false })
   })
 })

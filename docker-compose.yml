@@ -362,15 +362,14 @@ services:
       RUNNER_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
-      # The host's Claude Code login (`claude auth login`), used when no key is set. Read-write: the CLI
-      # refreshes its token there. The runner runs as the host user so it can read the 0600 credentials file.
+      # The Claude login an admin makes in Settings → AI mode → Connect Claude, used when no key is set.
+      # Kept in the claude-login volume; the CLI refreshes its token there.
       CLAUDE_CONFIG_DIR: /claude
       RUNNER_MAX_CONCURRENT: ${RUNNER_MAX_CONCURRENT:-2}
       RUNNER_TURN_TIMEOUT_SECONDS: ${RUNNER_TURN_TIMEOUT_SECONDS:-180}
       RUNNER_MAX_TURN_USD: ${RUNNER_MAX_TURN_USD:-1}
-    user: "${CLAUDE_RUNNER_USER:-1000:1000}"
     volumes:
-      - ${CLAUDE_LOGIN_DIR:-${HOME}/.claude}:/claude
+      - claude-login:/claude
     restart: unless-stopped
     networks:
       - lead_net
@@ -434,6 +433,7 @@ services:
 volumes:
   pgdata:
   redisdata:
+  claude-login:
 
 networks:
   # Go services <-> browser service only; internal = no route to the outside.

@@ -140,6 +140,16 @@ func TestClaudeSettingsPerWorkspace(t *testing.T) {
 	if code, _ = e.json(t, "PUT", "/api/settings/ai-mode", `{"mode":"provider"}`, ed); code != 403 {
 		t.Fatalf("editor put: %d want 403", code)
 	}
+	// Connect Claude is admin only; the fake runner has no /auth routes, so an admin gets its 404 passed through.
+	for _, c := range [][2]string{{"GET", "/api/claude/connection"}, {"POST", "/api/claude/connection/start"},
+		{"POST", "/api/claude/connection/code"}, {"DELETE", "/api/claude/connection"}} {
+		if code, _ := e.json(t, c[0], c[1], `{"code":"x"}`, ed); code != 403 {
+			t.Fatalf("editor %s %s: %d want 403", c[0], c[1], code)
+		}
+	}
+	if code, _ := e.json(t, "POST", "/api/claude/connection/start", "", a); code == 403 {
+		t.Fatal("admin must pass the role gate")
+	}
 }
 
 func sseEvents(t *testing.T, body string) []map[string]any {

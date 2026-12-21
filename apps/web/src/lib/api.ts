@@ -1,5 +1,5 @@
 import { validateDestinationCatalog } from "@/features/activation/destination-catalog"
-import { claudeTurnError, type AiModel, type ClaudeUsage, type Effort } from "@/lib/ai-usage"
+import { claudeTurnError, type AiModel, type ClaudeConnection, type ClaudeUsage, type Effort } from "@/lib/ai-usage"
 import { validateAnalytics } from "./analytics-contract"
 import { validateDestinationList } from "@/features/activation/destination-client"
 import { getToken, getActiveWorkspace } from "./auth"
@@ -559,6 +559,22 @@ export async function updateAiMode(body: Partial<Pick<AiModeSettings, "mode" | "
   }
   return res.json()
 }
+
+async function claudeConnection<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}/api/claude/connection${path}`, {
+    method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined,
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Claude connection request failed (${res.status})`)
+  }
+  return res.json()
+}
+
+export const fetchClaudeConnection = () => claudeConnection<ClaudeConnection>("", "GET")
+export const startClaudeConnection = () => claudeConnection<{ url: string }>("/start", "POST")
+export const finishClaudeConnection = (code: string) => claudeConnection<{ connected: boolean; account?: string }>("/code", "POST", { code })
+export const disconnectClaude = () => claudeConnection<ClaudeConnection>("", "DELETE")
 
 /** Thrown by streamClaudeTurn for a refusal before streaming (409/402/503/...). */
 export class ClaudeTurnError extends Error {

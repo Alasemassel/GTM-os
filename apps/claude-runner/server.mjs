@@ -1,13 +1,15 @@
 // Claude Code runner for GTM OS (roadmap A9). One HTTP endpoint, POST /turn, runs one chat turn with the
 // Claude Agent SDK and streams NDJSON events: {type:"text"}, {type:"tool"}, then {type:"result"} with usage
 // and cost. Only the GTM OS API calls it (shared X-Runner-Token). It needs a Claude credential: ANTHROPIC_API_KEY,
-// CLAUDE_CODE_OAUTH_TOKEN, or a Claude Code login (`claude auth login`) mounted at CLAUDE_CONFIG_DIR.
+// CLAUDE_CODE_OAUTH_TOKEN, or a Claude login saved in CLAUDE_CONFIG_DIR (made from GTM OS through /auth/*).
 
-import { existsSync } from "node:fs"
+import { execFile, spawn } from "node:child_process"
+import { existsSync, rmSync } from "node:fs"
 import http from "node:http"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { query } from "@anthropic-ai/claude-agent-sdk"
-import { BUILTIN_TOOLS, decide, eventsFor, paragraphJoiner, parseTurn, promptFrom, supportsEffort, systemPrompt } from "./runner.mjs"
+import { accountFrom, authMethod, authorizeURL, checkCode, cliMessage, BUILTIN_TOOLS, decide, eventsFor, paragraphJoiner, parseTurn, promptFrom, supportsEffort, systemPrompt } from "./runner.mjs"
 
 const PORT = Number(process.env.PORT || 8080)
 const TOKEN = process.env.RUNNER_TOKEN || ""
@@ -39,7 +41,7 @@ async function readJSON(req) {
 
 async function turn(req, res) {
   if (!TOKEN || req.headers["x-runner-token"] !== TOKEN) return send(res, 401, { error: "unauthorized" })
-  if (!configured()) return send(res, 503, { error: "Claude Code is not configured: run `claude auth login` on the host, or set ANTHROPIC_API_KEY." })
+  if (!configured()) return send(res, 503, { error: "Claude Code is not connected: an admin connects Claude in Settings → AI mode, or set ANTHROPIC_API_KEY." })
   if (running >= MAX_CONCURRENT) return send(res, 429, { error: "Claude Code is busy; try again in a moment." })
   let body
   try { body = await readJSON(req) } catch { return send(res, 400, { error: "invalid JSON" }) }
@@ -92,7 +94,99 @@ async function turn(req, res) {
   }
 }
 
+// ── Claude login from GTM OS: the admin opens the authorize URL, then pastes the code Claude shows. ──
+
+const LOGIN_DIR = process.env.CLAUDE_CONFIG_DIR || ""
+const CRED_FILE = LOGIN_DIR && join(LOGIN_DIR, ".credentials.json")
+const PKG_DIR = join(dirname(fileURLToPath(import.meta.url)), "node_modules", "@anthropic-ai")
+/** The CLI bundled with the Agent SDK for this platform (linux-arm64, linux-x64, their -musl builds, ...). */
+const CLAUDE_BIN = process.env.CLAUDE_BIN || [`${process.platform}-${process.arch}`, `${process.platform}-${process.arch}-musl`]
+  .map(p => join(PKG_DIR, `claude-agent-sdk-${p}`, "claude")).find(existsSync) || "claude"
+const cliEnv = () => ({ ...process.env, CLAUDE_CONFIG_DIR: LOGIN_DIR, BROWSER: "/bin/false" })
+/** One login at a time: { proc, out, busy, timer }. */
+let pending = null
+
+function endPending() {
+  if (!pending) return
+  clearTimeout(pending.timer)
+  pending.proc.kill("SIGKILL")
+  pending = null
+}
+
+const runCLI = (args, ms = 15000) => new Promise(resolve =>
+  execFile(CLAUDE_BIN, args, { env: cliEnv(), timeout: ms, maxBuffer: 1 << 20 }, (err, stdout) => resolve({ ok: !err, out: String(stdout || "") })))
+
+/** Resolves when out matches or the process exits; false on timeout or exit. */
+const waitFor = (p, ms, done) => new Promise(resolve => {
+  const finish = v => { clearInterval(iv); clearTimeout(t); p.proc.off("exit", onExit); resolve(v) }
+  const onExit = () => finish(done(true))
+  const iv = setInterval(() => { const v = done(false); if (v) finish(v) }, 100)
+  const t = setTimeout(() => finish(false), ms)
+  p.proc.once("exit", onExit)
+})
+
+async function authStart(res) {
+  endPending()
+  const proc = spawn(CLAUDE_BIN, ["auth", "login", "--claudeai"], { env: cliEnv(), stdio: ["pipe", "pipe", "pipe"] })
+  const p = pending = { proc, out: "", busy: false, exited: null }
+  const take = c => { p.out = (p.out + c).slice(-20000) }
+  proc.stdout.on("data", take)
+  proc.stderr.on("data", take)
+  proc.on("error", () => { p.exited = -1 })
+  proc.on("exit", code => { p.exited = code ?? -1; if (pending === p) { clearTimeout(p.timer); pending = null } })
+  p.timer = setTimeout(() => { if (pending === p) endPending() }, 10 * 60 * 1000)
+  const url = await waitFor(p, 20000, () => authorizeURL(p.out))
+  if (!url) {
+    if (pending === p) endPending()
+    return send(res, 502, { error: "Claude did not return a sign-in link" })
+  }
+  send(res, 200, { url })
+}
+
+async function authCode(req, res) {
+  let body
+  try { body = await readJSON(req) } catch { return send(res, 400, { error: "invalid JSON" }) }
+  const bad = checkCode(body?.code)
+  if (bad) return send(res, 400, { error: bad })
+  const p = pending
+  if (!p || p.busy) return send(res, 409, { error: "No Claude login in progress: start again." })
+  p.busy = true
+  const mark = p.out.length
+  p.proc.stdin.write(body.code.trim() + "\n")
+  const exited = await waitFor(p, 60000, ended => ended && true)
+  const code = p.exited
+  if (pending === p) endPending()
+  if (!exited || code !== 0) return send(res, 400, { error: exited ? cliMessage(p.out.slice(mark)) : "Claude login timed out: start again." })
+  const st = await runCLI(["auth", "status"])
+  send(res, 200, { connected: true, account: accountFrom(st.out) })
+}
+
+async function authStatus(res) {
+  const method = authMethod(process.env, !!CRED_FILE && existsSync(CRED_FILE))
+  const out = { connected: configured(), method }
+  if (method === "login") out.account = accountFrom((await runCLI(["auth", "status"], 5000)).out)
+  send(res, 200, out)
+}
+
+async function authLogout(res) {
+  endPending()
+  await runCLI(["auth", "logout"])
+  if (CRED_FILE) rmSync(CRED_FILE, { force: true })
+  send(res, 200, { connected: configured(), method: authMethod(process.env, false) })
+}
+
+function auth(req, res) {
+  if (!TOKEN || req.headers["x-runner-token"] !== TOKEN) return send(res, 401, { error: "unauthorized" })
+  if (!LOGIN_DIR) return send(res, 503, { error: "CLAUDE_CONFIG_DIR is not set on the runner" })
+  const route = `${req.method} ${req.url}`
+  const h = { "POST /auth/start": () => authStart(res), "POST /auth/code": () => authCode(req, res),
+    "GET /auth/status": () => authStatus(res), "POST /auth/logout": () => authLogout(res) }[route]
+  if (!h) return send(res, 404, { error: "not found" })
+  h().catch(() => { if (!res.headersSent) send(res, 500, { error: "Claude login failed" }) })
+}
+
 http.createServer((req, res) => {
+  if (req.url?.startsWith("/auth/")) return auth(req, res)
   if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true, configured: configured(), running })
   if (req.method === "POST" && req.url === "/turn") return void turn(req, res)
   send(res, 404, { error: "not found" })
