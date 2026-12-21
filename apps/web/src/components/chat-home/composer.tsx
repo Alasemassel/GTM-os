@@ -4,12 +4,19 @@
  */
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowUp, CornerDownLeft, Slash, Square } from "lucide-react"
+import { ChevronDown, CornerDownLeft, FolderTree, Slash } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
-import { NativeSelect } from "@/components/ui/native-select"
-import { EFFORTS, showsEffort, type AiModel, type Effort } from "@/lib/ai-usage"
-import { matchCommands, placeholderRange, type ChatAction, type SlashCommand } from "./commands"
+import {
+  PromptInput, PromptInputActionMenu, PromptInputActionMenuContent, PromptInputActionMenuItem, PromptInputActionMenuTrigger,
+  PromptInputButton, PromptInputFooter, PromptInputSubmit, PromptInputTextarea, PromptInputTools,
+} from "@/components/ai-elements/prompt-input"
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
+} from "@/components/ui-radix/dropdown-menu"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { EFFORTS, modelLabel, showsEffort, type AiModel, type Effort } from "@/lib/ai-usage"
+import { matchCommands, placeholderRange, SLASH_COMMANDS, type ChatAction, type SlashCommand } from "./commands"
+import { ContextTree } from "./context-tree"
 
 export interface ComposerHandle { focus: () => void; apply: (action: ChatAction) => void }
 
@@ -63,22 +70,20 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
 
   useImperativeHandle(ref, () => ({ focus: () => textarea.current?.focus(), apply }))
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (menuOpen) {
-      if (event.key === "ArrowDown") { event.preventDefault(); setActive(i => (i + 1) % matches.length); return }
-      if (event.key === "ArrowUp") { event.preventDefault(); setActive(i => (i - 1 + matches.length) % matches.length); return }
-      if (event.key === "Enter" || event.key === "Tab") { event.preventDefault(); pick(matches[active]); return }
-      if (event.key === "Escape") { event.preventDefault(); setDismissed(value); return }
-    }
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault()
-      onSend()
-    }
-  }
-
-  // Tab to the next [placeholder] while filling a template.
+  // Capture phase: runs before PromptInputTextarea's Enter-to-submit. While the menu is open the submit
+  // button is disabled, so its Enter handler does nothing and Enter picks the command instead.
   const onKeyDownCapture = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (menuOpen || event.key !== "Tab" || event.shiftKey) return
+    if (menuOpen) {
+      const handled = ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(event.key)
+      if (handled) { event.preventDefault(); event.stopPropagation() }
+      if (event.key === "ArrowDown") setActive(i => (i + 1) % matches.length)
+      if (event.key === "ArrowUp") setActive(i => (i - 1 + matches.length) % matches.length)
+      if (event.key === "Enter" || event.key === "Tab") pick(matches[active])
+      if (event.key === "Escape") setDismissed(value)
+      return
+    }
+    // Tab to the next [placeholder] while filling a template.
+    if (event.key !== "Tab" || event.shiftKey) return
     const el = event.currentTarget
     const rest = value.slice(el.selectionEnd)
     const range = placeholderRange(rest)
@@ -94,7 +99,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     <div className={cn("gtm-composer relative w-full", hero ? "max-w-2xl" : "max-w-3xl")}>
       {menuOpen && (
         <div id="gtm-slash-menu" role="listbox" aria-label="Commands"
-          className={cn("gtm-slash-menu absolute inset-x-0 z-30 max-h-[340px] overflow-y-auto rounded-2xl p-1.5",
+          className={cn("gtm-slash-menu absolute inset-x-0 z-30 max-h-[340px] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
             hero ? "top-full mt-2" : "bottom-full mb-2")}>
           {matches.map((command, i) => {
             const header = command.group !== lastGroup ? (lastGroup = command.group) : null
@@ -103,8 +108,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 {header && <div className="px-2.5 pt-2 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{header}</div>}
                 <button type="button" role="option" id={`gtm-slash-${command.name}`} aria-selected={i === active}
                   onMouseEnter={() => setActive(i)} onMouseDown={e => e.preventDefault()} onClick={() => pick(command)}
-                  className={cn("flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left", i === active && "bg-[var(--gtm-chat-hover)]")}>
-                  <span className="gtm-slash-icon flex size-8 shrink-0 items-center justify-center rounded-lg">
+                  className={cn("flex w-full items-center gap-3 rounded-sm px-2 py-1.5 text-left", i === active && "bg-[var(--gtm-chat-hover)]")}>
+                  <span className="gtm-slash-icon flex size-8 shrink-0 items-center justify-center rounded-md">
                     <command.icon className="size-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -122,51 +127,85 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         </div>
       )}
 
-      <div className="gtm-composer-box flex flex-col rounded-[26px]">
-        <textarea
+      <PromptInput onSubmit={() => { if (!menuOpen) onSend() }}
+        className="bg-background">
+        <PromptInputTextarea
           ref={textarea}
-          rows={1}
           value={value}
           onChange={e => { onChange(e.target.value); setDismissed(null) }}
-          onKeyDown={onKeyDown}
           onKeyDownCapture={onKeyDownCapture}
-          disabled={isLoading}
-          placeholder={hero ? "Message the assistant…" : "Reply…"}
+          placeholder={isLoading ? "Queue a follow-up…" : hero ? "Message the assistant…" : "Reply…"}
           aria-label="Message GTM OS"
           aria-controls={menuOpen ? "gtm-slash-menu" : undefined}
           aria-activedescendant={menuOpen ? `gtm-slash-${matches[active]?.name}` : undefined}
-          className={cn("w-full resize-none bg-transparent px-5 text-[15px] leading-6 text-foreground outline-none placeholder:text-muted-foreground/70",
-            hero ? "min-h-[76px] max-h-[240px] pt-4" : "min-h-[48px] max-h-[200px] pt-3.5")}
+          className={cn(hero ? "min-h-[76px] max-h-[240px]" : "min-h-12 max-h-[200px]")}
         />
-        <div className="flex items-center gap-2 px-3 pb-3">
-          <button type="button" onClick={() => { onChange("/"); setDismissed(null); textarea.current?.focus() }}
-            className="gtm-composer-tool inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium" aria-label="Commands">
-            <Slash className="size-3.5" aria-hidden="true" /> Commands
-          </button>
-          {claude && <>
-            <Badge variant="secondary" className="text-[11px]">Claude Code</Badge>
-            <NativeSelect size="sm" aria-label="Model" value={claude.model} disabled={isLoading}
-              onChange={e => claude.onModel(e.target.value)}>
-              {claude.models.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-            </NativeSelect>
-            {showsEffort(claude.model, claude.models) && <NativeSelect size="sm" aria-label="Effort" value={claude.effort} disabled={isLoading}
-              onChange={e => claude.onEffort(e.target.value as Effort)}>
-              {EFFORTS.map(e => <option key={e} value={e}>{e}</option>)}
-            </NativeSelect>}
-          </>}
-          {isLoading ? (
-            <button type="button" onClick={onStop} title="Stop generating" aria-label="Stop generating"
-              className="flex size-9 items-center justify-center rounded-full bg-foreground text-background transition-transform hover:scale-105 active:scale-95 ml-auto">
-              <Square className="size-3.5 fill-current" />
-            </button>
-          ) : (
-            <button type="button" onClick={() => onSend()} disabled={!value.trim() || menuOpen} aria-label="Send" aria-keyshortcuts="Enter" title="Send (Enter) · New line (Shift+Enter)"
-              className="gtm-send flex size-9 items-center justify-center rounded-full transition-transform enabled:hover:scale-105 enabled:active:scale-95 disabled:opacity-35 ml-auto">
-              <ArrowUp className="size-4" />
-            </button>
-          )}
-        </div>
-      </div>
+        <PromptInputFooter>
+          <PromptInputTools className="min-w-0 flex-wrap">
+            <PromptInputActionMenu>
+              <PromptInputActionMenuTrigger aria-label="Commands">
+                <Slash aria-hidden="true" /> Commands
+              </PromptInputActionMenuTrigger>
+              <PromptInputActionMenuContent>
+                <PromptInputActionMenuItem onClick={() => { onChange("/"); setDismissed(null); textarea.current?.focus() }}>
+                  <Slash aria-hidden="true" /> Type a command…
+                </PromptInputActionMenuItem>
+                {SLASH_COMMANDS.map(c => (
+                  <PromptInputActionMenuItem key={c.name} onClick={() => pick(c)}>
+                    <c.icon aria-hidden="true" /> {c.label}
+                  </PromptInputActionMenuItem>
+                ))}
+              </PromptInputActionMenuContent>
+            </PromptInputActionMenu>
+            <Popover>
+              <PopoverTrigger render={<PromptInputButton aria-label="Context the agent can see" />}>
+                <FolderTree aria-hidden="true" /> Context
+              </PopoverTrigger>
+              <PopoverContent side="top" align="start" className="w-72 max-w-[calc(100vw-2rem)]">
+                <div className="text-xs font-medium text-muted-foreground">What the agent can read this turn</div>
+                <ContextTree />
+              </PopoverContent>
+            </Popover>
+            {claude && <>
+              {/* Anchored dropdown menu (the AI Elements ModelSelector is a command-palette dialog). */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <PromptInputButton aria-label="Model" disabled={isLoading}>
+                    {modelLabel(claude.model, claude.models)} <ChevronDown aria-hidden="true" />
+                  </PromptInputButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top" className="min-w-64">
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">Model</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={claude.model} onValueChange={claude.onModel}>
+                    {claude.models.map(m => (
+                      <DropdownMenuRadioItem key={m.id} value={m.id} className="justify-between gap-4">
+                        <span>{m.label}</span>
+                        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">${m.input_per_mtok}/${m.output_per_mtok} MTok</span>
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              {showsEffort(claude.model, claude.models) && <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <PromptInputButton aria-label="Effort" disabled={isLoading}>
+                    {claude.effort} <ChevronDown aria-hidden="true" />
+                  </PromptInputButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top">
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">Effort</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={claude.effort} onValueChange={e => claude.onEffort(e as Effort)}>
+                    {EFFORTS.map(e => <DropdownMenuRadioItem key={e} value={e}>{e}</DropdownMenuRadioItem>)}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>}
+            </>}
+          </PromptInputTools>
+          {isLoading && !value.trim()
+            ? <PromptInputSubmit status="streaming" aria-label="Stop generating" onClick={e => { e.preventDefault(); onStop() }} />
+            : <PromptInputSubmit status="ready" disabled={!value.trim() || menuOpen} />}
+        </PromptInputFooter>
+      </PromptInput>
     </div>
   )
 })

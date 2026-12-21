@@ -1,7 +1,8 @@
 import { useMemo, useState, useEffect, useRef } from "react"
 import { Renderer } from "@openuidev/react-lang"
 import { yupchLibrary } from "@/lib/openui-library"
-import { MarkdownContent } from "@/components/markdown-content"
+import { MessageResponse } from "@/components/ai-elements/message"
+import { SAFE_MARKDOWN } from "@/components/markdown-content"
 
 /**
  * Detects if a response string is likely OpenUI Lang syntax.
@@ -129,10 +130,14 @@ export function HybridMessage({ content, isStreaming = false }: HybridMessagePro
   }, [content, isOpenUI, isStreaming, fellBack])
 
   if (isOpenUI && !fellBack) {
-    return (
+    // Prose before the DSL ("Here are 3…") renders as markdown; the Renderer gets only the DSL block.
+    const start = content.indexOf("root = Root")
+    const prose = start > 0 ? stripDslBlock(content) : ""
+    return (<>
+      {prose && <MessageResponse {...SAFE_MARKDOWN}>{prose}</MessageResponse>}
       <div className="openui-container" style={{ margin: "-8px 0" }} ref={containerRef}>
         <Renderer
-          response={content}
+          response={start > 0 ? content.slice(start) : content}
           library={yupchLibrary}
           isStreaming={isStreaming}
           onAction={(event) => {
@@ -141,10 +146,10 @@ export function HybridMessage({ content, isStreaming = false }: HybridMessagePro
           }}
         />
       </div>
-    )
+    </>)
   }
 
   // Fallback: the OpenUI block didn't render — show the clean prose answer
   // (or the readable sentences extracted from the DSL) instead of raw code.
-  return <MarkdownContent content={isOpenUI ? fallbackText(content) : content} />
+  return <MessageResponse {...SAFE_MARKDOWN}>{isOpenUI ? fallbackText(content) : content}</MessageResponse>
 }

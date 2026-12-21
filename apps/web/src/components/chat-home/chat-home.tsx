@@ -7,6 +7,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Building2, ChevronDown, MessageSquare } from "lucide-react"
 import { useConversations } from "@/lib/hooks"
+import { Suggestion } from "@/components/ai-elements/suggestion"
 import { ChatMascot } from "./chat-mascot"
 import { SUGGESTIONS, type ChatAction } from "./commands"
 import "./chat-home.css"
@@ -48,11 +49,11 @@ export function ChatHome({ composer, onAction, onCompanies }: {
           <Building2 aria-hidden="true" className="size-3.5" /> Saved companies
         </button>}
         {showAll && SUGGESTIONS.map(s => (
-          <button key={s.title} type="button" onClick={() => onAction(s.action)} title={s.body}
-            className="gtm-chat-card inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-foreground">
+          <Suggestion key={s.title} suggestion={s.title} onClick={() => onAction(s.action)} title={s.body}
+            className="gap-2">
             <s.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             {s.title}
-          </button>
+          </Suggestion>
         ))}
         <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}
           className="gtm-chat-card inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm text-muted-foreground">

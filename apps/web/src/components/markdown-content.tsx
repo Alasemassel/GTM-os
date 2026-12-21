@@ -19,6 +19,19 @@ export function isSafeImageSrc(src: string | undefined): boolean {
   }
 }
 
+/** Image-guard props for streamdown (AI Elements MessageResponse / ReasoningContent): same rule as MarkdownContent. */
+export const SAFE_MARKDOWN = {
+  urlTransform: (url: string, key: string) => (key === "src" ? (isSafeImageSrc(url) ? url : "") : defaultUrlTransform(url)),
+  components: {
+    img: ({ src, alt }: { src?: unknown; alt?: string }) => {
+      const url = typeof src === "string" ? src : undefined
+      return isSafeImageSrc(url)
+        ? <img src={url} alt={alt ?? ""} className="max-w-full rounded-lg" />
+        : <span className="text-muted-foreground italic">[image: {alt || "blocked"}]</span>
+    },
+  },
+}
+
 /**
  * Shared markdown renderer for chat messages, AI research content,
  * lead descriptions, and any other markdown-formatted text.

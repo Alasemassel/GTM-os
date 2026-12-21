@@ -6,12 +6,34 @@ import { fetchOnboarding } from "@/features/onboarding/onboarding-client"
 import { isCompanySearch } from "@/components/chat-home/company-search"
 import { SavedCompanies } from "@/components/chat-home/saved-companies"
 import {
-  Send, Loader2, Bot, Pencil, RotateCcw, Copy, Check, X,
-  Sparkles, Search, Building2, Zap, Globe, BarChart3, Database,
-  ShieldAlert, ShieldCheck, AlertTriangle, ChevronDown, ChevronRight
+  Send, Bot, Pencil, RotateCcw, Copy, Check, X,
+  Sparkles, Search, Globe, Database,
+  ShieldAlert, ShieldCheck, AlertTriangle, ChevronDown, Wrench, type LucideIcon
 } from "lucide-react"
+import type { ToolUIPart } from "ai"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
+import { Message, MessageAction, MessageActions, MessageContent } from "@/components/ai-elements/message"
+import { Tool, ToolContent, ToolHeader, ToolInput } from "@/components/ai-elements/tool"
+import { ChainOfThought, ChainOfThoughtContent, ChainOfThoughtHeader } from "@/components/ai-elements/chain-of-thought"
+import { Reasoning, ReasoningContent, ReasoningTrigger } from "@/components/ai-elements/reasoning"
+import { Task, TaskContent, TaskItem, TaskTrigger } from "@/components/ai-elements/task"
+import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
+import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
+import {
+  Queue, QueueItem, QueueItemAction, QueueItemContent, QueueItemIndicator, QueueList, QueueSection, QueueSectionContent,
+  QueueSectionLabel, QueueSectionTrigger,
+} from "@/components/ai-elements/queue"
+import {
+  StackTrace, StackTraceActions, StackTraceContent, StackTraceCopyButton, StackTraceError, StackTraceErrorMessage,
+  StackTraceErrorType, StackTraceExpandButton, StackTraceFrames, StackTraceHeader,
+} from "@/components/ai-elements/stack-trace"
+import {
+  Confirmation, ConfirmationAccepted, ConfirmationAction, ConfirmationActions, ConfirmationRejected, ConfirmationRequest, ConfirmationTitle,
+} from "@/components/ai-elements/confirmation"
+import { Loader } from "@/components/ai-elements/loader"
+import { Shimmer } from "@/components/ai-elements/shimmer"
 import { useConversationMessages } from "@/lib/hooks"
 import {
   CHAT_DRAFT_EVENT,
@@ -32,39 +54,37 @@ import { toast } from "@/lib/notify"
 import { ChatHome, ChatSky } from "@/components/chat-home/chat-home"
 import { Composer, type ComposerHandle } from "@/components/chat-home/composer"
 import { useAiMode } from "@/features/settings/ai-mode"
+import { Questionnaire, parseQuestions, type Question } from "@/components/ai-elements/questionnaire"
+import { profileKey } from "@/lib/native-connection"
+
+// An unanswered questionnaire survives a reload: kept per conversation in this browser only (a convenience;
+// the agent can always ask again). Storage can be unavailable, so every access is guarded.
+const questionsKey = (convId: string) => profileKey(`gtm-chat-questions:${convId}`)
+function saveQuestions(convId: string | null | undefined, qs: Question[]) {
+  if (!convId) return
+  try {
+    if (qs.length) localStorage.setItem(questionsKey(convId), JSON.stringify(qs))
+    else localStorage.removeItem(questionsKey(convId))
+  } catch { /* storage unavailable */ }
+}
+function loadQuestions(convId: string | null | undefined): Question[] {
+  if (!convId) return []
+  try { return parseQuestions({ questions: JSON.parse(localStorage.getItem(questionsKey(convId)) || "[]") }) } catch { return [] }
+}
 import { formatUsageLine, type ClaudeUsage, type Effort } from "@/lib/ai-usage"
 
 
 
 // ── Tool Execution Indicator ──────────────────────────────────────
 
-function ToolIndicator({ toolName }: { toolName: string }) {
-  const toolIcons: Record<string, typeof Search> = {
-    search_leads: Search,
-    ambitionbox_search: Building2,
-    ambitionbox_jobs: BarChart3,
-    import_ambitionbox_to_workbook: Database,
-    start_collection: Zap,
-    find_people_at_company: Search,
-    verify_people_at_company: ShieldCheck,
-    create_people_workbook: Database,
-    enrich_lead: Sparkles,
-    scrape_website: Globe,
-    get_lead_stats: BarChart3,
-  }
-
-  const Icon = toolIcons[toolName.replace("Running tool: ", "").replace("...", "")] || Zap
-  const label = toolName.replace("Running tool: ", "").replace("...", "").replace(/_/g, " ")
-
+// Our stream has no tool ids or states: a call in flight maps to the AI SDK's "input-available" ToolUIPart state.
+function ToolIndicator({ toolName, detail }: { toolName: string; detail?: string }) {
+  const name = toolName.replace("Running tool: ", "").replace("...", "")
   return (
-    <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-primary/5 border border-primary/10 text-sm animate-in fade-in slide-in-from-bottom-1 duration-300">
-      <div className="relative">
-        <Icon className="size-4 text-primary" />
-        <span className="absolute -top-0.5 -right-0.5 size-2 bg-primary rounded-full animate-ping" />
-      </div>
-      <span className="text-muted-foreground capitalize">{label}</span>
-      <Loader2 className="size-3.5 animate-spin text-primary/60" />
-    </div>
+    <Tool defaultOpen={false}>
+      <ToolHeader title={toolTitle(name)} type={`tool-${name}` as ToolUIPart["type"]} state="input-available" />
+      <ToolContent><ToolInput input={detail ? { args: detail } : {}} /></ToolContent>
+    </Tool>
   )
 }
 
@@ -87,17 +107,17 @@ const LEVEL_COLORS = {
 } as const
 
 function ConfirmationItem({ info }: { info: ConfirmationInfo }) {
-  // Autopilot plans get a richer, structured card instead of plain text lines.
+  // Autopilot plans get the Plan element instead of plain text lines.
   if (info.name === "execute_plan" && info.args?.plan) {
     return <AutopilotPlanCard plan={info.args.plan as AutopilotPlan} />
   }
   const LevelIcon = info.level === "high" ? AlertTriangle : info.level === "medium" ? ShieldAlert : ShieldCheck
   const lines = info.description.split("\n").filter(Boolean)
   return (
-    <div className={`flex items-start gap-3 p-3.5 rounded-xl ${LEVEL_COLORS[info.level]}`}>
+    <div className={`flex items-start gap-3 rounded-md p-3 ${LEVEL_COLORS[info.level]}`}>
       <LevelIcon className="size-5 shrink-0 mt-0.5" />
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
+        <div className="flex flex-wrap items-center gap-2 mb-1">
           <span className="text-sm font-medium">{lines[0] || info.label}</span>
           <span className={`px-1.5 py-0.5 text-xs font-medium rounded-full uppercase tracking-wider ${
             info.level === "high" ? "bg-red-500/15"
@@ -113,36 +133,46 @@ function ConfirmationItem({ info }: { info: ConfirmationInfo }) {
   )
 }
 
-// Blocking human-in-the-loop gate: the turn paused awaiting approval. Resolving
-// resubmits the chat with the per-call approve/deny decisions so the backend
-// executes (or skips) each dangerous tool.
+// Blocking human-in-the-loop gate (AI Elements Confirmation): the turn paused awaiting approval.
+// Resolving resubmits the chat with the per-call approve/deny decisions so the backend executes
+// (or skips) each dangerous tool; the gate then stays as an accepted/rejected record.
 function ConfirmationGate({
-  confirmations, onResolve, disabled,
+  confirmations, onResolve, disabled, state = "request",
 }: {
   confirmations: ConfirmationInfo[]
   onResolve: (decisions: Record<string, "approve" | "deny">) => void
   disabled?: boolean
+  state?: "request" | "accepted" | "rejected"
 }) {
   const resolveAll = (decision: "approve" | "deny") =>
     onResolve(Object.fromEntries(confirmations.map(c => [c.confirmation_id, decision])))
+  const many = confirmations.length > 1
+  const names = confirmations.map(c => c.label || toolTitle(c.name)).join(", ")
 
+  // Adapter to the AI SDK approval shape: request → "approval-requested", decided → "approval-responded" + approved.
+  const id = confirmations.map(c => c.confirmation_id).join(",")
+  const approval = state === "request" ? { id } : { id, approved: state === "accepted" }
   return (
-    <div className="space-y-2 animate-in fade-in slide-in-from-bottom-1 duration-300">
-      <div className="text-xs text-muted-foreground">
-        {confirmations.length > 1
-          ? `${confirmations.length} actions need your approval before they run:`
-          : "This action needs your approval before it runs:"}
-      </div>
-      {confirmations.map(c => <ConfirmationItem key={c.confirmation_id} info={c} />)}
-      <div className="flex items-center gap-2 pt-0.5">
-        <Button size="sm" onClick={() => resolveAll("approve")} disabled={disabled} className="gap-1.5">
-          <Check className="size-3.5" /> {confirmations.length > 1 ? "Approve all" : "Approve"}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => resolveAll("deny")} disabled={disabled} className="gap-1.5">
-          <X className="size-3.5" /> {confirmations.length > 1 ? "Deny all" : "Deny"}
-        </Button>
-      </div>
-    </div>
+    <Confirmation state={state === "request" ? "approval-requested" : "approval-responded"} approval={approval}>
+      <ConfirmationTitle>
+        <ConfirmationRequest>
+          {many ? `${confirmations.length} actions need your approval before they run:` : "This action needs your approval before it runs:"}
+        </ConfirmationRequest>
+        <ConfirmationAccepted><span className="inline-flex items-center gap-1.5"><Check className="size-3.5 text-primary" aria-hidden="true" /> Approved: {names}</span></ConfirmationAccepted>
+        <ConfirmationRejected><span className="inline-flex items-center gap-1.5"><X className="size-3.5 text-destructive" aria-hidden="true" /> Denied: {names}</span></ConfirmationRejected>
+      </ConfirmationTitle>
+      <ConfirmationRequest>
+        <div className="space-y-2">{confirmations.map(c => <ConfirmationItem key={c.confirmation_id} info={c} />)}</div>
+      </ConfirmationRequest>
+      <ConfirmationActions>
+        <ConfirmationAction variant="ghost" onClick={() => resolveAll("deny")} disabled={disabled}>
+          <X className="size-3.5" /> {many ? "Deny all" : "Deny"}
+        </ConfirmationAction>
+        <ConfirmationAction onClick={() => resolveAll("approve")} disabled={disabled}>
+          <Check className="size-3.5" /> {many ? "Approve all" : "Approve"}
+        </ConfirmationAction>
+      </ConfirmationActions>
+    </Confirmation>
   )
 }
 
@@ -152,9 +182,57 @@ function ConfirmationGate({
 
 interface ReasoningStep {
   id: string
+  name: string
   title: string
-  status: "running" | "done" | "denied"
+  status: "running" | "done" | "denied" | "error"
   detail?: string
+  url?: string
+}
+
+/** Everything kept from the last finished turn: shown on its reply, not persisted across reloads. */
+interface TurnRecord { steps: ReasoningStep[]; reasoning: string; seconds?: number }
+
+interface TurnError { title: string; message: string; details?: string }
+
+// Tool families shown as one Task each ("subagents" of the turn).
+const FAMILIES: Array<{ test: RegExp; title: string; icon: LucideIcon }> = [
+  { test: /^WebSearch$/, title: "Searched the web", icon: Globe },
+  { test: /^(WebFetch|scrape_website)$/, title: "Read web pages", icon: Globe },
+  { test: /^enrich/, title: "Enriched records", icon: Sparkles },
+  { test: /^(search|find|list|get|read|count|ambitionbox_search|ambitionbox_jobs)/, title: "Searched workspace", icon: Search },
+  { test: /^(create|add|update|import|set|start|draft|execute|verify)/, title: "Worked in the workspace", icon: Database },
+]
+function familyOf(name: string) {
+  const bare = name.replace(/^mcp__[^_]+__/, "")
+  return FAMILIES.find(f => f.test.test(bare)) ?? { title: "Other tools", icon: Wrench }
+}
+
+function groupSteps(steps: ReasoningStep[]) {
+  const groups = new Map<string, { icon: LucideIcon; steps: ReasoningStep[] }>()
+  for (const st of steps) {
+    const f = familyOf(st.name)
+    const g = groups.get(f.title) ?? { icon: f.icon, steps: [] }
+    g.steps.push(st)
+    groups.set(f.title, g)
+  }
+  return [...groups.entries()]
+}
+
+const URL_RE = /https?:\/\/[^\s<>()[\]"'`]+[^\s<>()[\]"'`.,;:!?]/g
+/** Distinct http(s) links in a reply's markdown, then the pages the turn fetched. */
+function sourcesFor(content: string, steps: ReasoningStep[] = []): string[] {
+  return [...new Set([...(content.match(URL_RE) ?? []), ...steps.flatMap(st => st.url ? [st.url] : [])])]
+}
+
+/** Two or three follow-ups picked from the reply's wording; no model call. */
+function followUps(content: string): string[] {
+  const t = content.toLowerCase()
+  const out: string[] = []
+  if (/compan|account|lead|prospect|contact/.test(t)) out.push("Draft outreach for these")
+  if (/\n\s*([-*]|\d+\.)\s/.test(content) && !/\|\s*-{3,}/.test(content)) out.push("Show as a table")
+  if (/compan|account/.test(t)) out.push("Find similar companies")
+  if (out.length < 2) out.push("Summarize the key points", "What should I do next?")
+  return out.slice(0, 3)
 }
 
 // One-line summary of a tool call's arguments, for the reasoning trace.
@@ -178,7 +256,12 @@ function summarizeArgs(args: Record<string, unknown> | undefined): string {
 // Mark the most recently-started running step with a terminal status. Tools
 // run sequentially server-side, so events arrive in order and the last running
 // step is the one this result/denial belongs to.
-function markLastRunning(steps: ReasoningStep[], status: "done" | "denied"): ReasoningStep[] {
+/** "mcp__opengtm__search_companies" → "search companies" (Claude Code tools carry an MCP prefix). */
+function toolTitle(name: string): string {
+  return name.replace(/^mcp__[^_]+__/, "").replace(/_/g, " ")
+}
+
+function markLastRunning(steps: ReasoningStep[], status: "done" | "denied" | "error"): ReasoningStep[] {
   for (let i = steps.length - 1; i >= 0; i--) {
     if (steps[i].status === "running") {
       const next = [...steps]
@@ -189,39 +272,67 @@ function markLastRunning(steps: ReasoningStep[], status: "done" | "denied"): Rea
   return steps
 }
 
-function ReasoningTimeline({ steps }: { steps: ReasoningStep[] }) {
-  const [open, setOpen] = useState(true)
-  if (steps.length === 0) return null
-  const working = steps.some(s => s.status === "running")
-  const label = working ? "Working…" : `Used ${steps.length} tool${steps.length > 1 ? "s" : ""}`
+const STEP_ICON = {
+  running: <Loader size={12} className="text-primary" />,
+  denied: <X className="size-3 text-muted-foreground" />,
+  error: <X className="size-3 text-destructive" />,
+  done: <Check className="size-3 text-primary" />,
+} as const
+
+/** The turn's thinking and tool steps: a Reasoning block, then one Task per tool family in a Chain of Thought. */
+function TurnTrace({ steps, reasoning, live, seconds }: { steps: ReasoningStep[]; reasoning: string; live: boolean; seconds?: number }) {
+  if (steps.length === 0 && !reasoning) return null
+  const working = live && steps.some(s => s.status === "running")
+  const label = working ? "Working…" : `Used ${steps.length} tool${steps.length === 1 ? "" : "s"}`
   return (
-    <div className="rounded-xl border border-border/40 bg-muted/20 mb-2">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-2 w-full px-3 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-      >
-        {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-        <span>{label}</span>
-        {working && <Loader2 className="size-3 animate-spin ml-auto text-primary/60" />}
-      </button>
-      {open && (
-        <div className="px-3 pb-2.5 space-y-1.5">
-          {steps.map(s => (
-            <div key={s.id} className="flex items-start gap-2 text-xs">
-              {s.status === "running"
-                ? <Loader2 className="size-3 shrink-0 animate-spin text-primary mt-0.5" />
-                : s.status === "denied"
-                  ? <X className="size-3 shrink-0 text-red-400 mt-0.5" />
-                  : <Check className="size-3 shrink-0 text-emerald-500 mt-0.5" />}
-              <span className="min-w-0">
-                <span className="text-muted-foreground capitalize">{s.title}</span>
-                {s.detail && <span className="text-muted-foreground/50"> — {s.detail}</span>}
-              </span>
-            </div>
-          ))}
-        </div>
+    <div className="flex flex-col gap-4">
+      {reasoning && (
+        <Reasoning className="mb-0" isStreaming={live && steps.length === 0} defaultOpen={live} duration={live ? undefined : seconds}>
+          <ReasoningTrigger />
+          <ReasoningContent>{reasoning}</ReasoningContent>
+        </Reasoning>
+      )}
+      {steps.length > 0 && (
+        <ChainOfThought defaultOpen={live}>
+          <ChainOfThoughtHeader>
+            {working ? <Shimmer as="span" duration={1.6}>{label}</Shimmer> : label}
+          </ChainOfThoughtHeader>
+          <ChainOfThoughtContent className="ml-2 border-l pl-4">
+            {groupSteps(steps).map(([title, g]) => (
+              <Task key={title} defaultOpen={live}>
+                <TaskTrigger title={`${title} (${g.steps.length})`}>
+                  <div className="flex w-full cursor-pointer items-center gap-2 text-muted-foreground text-sm transition-colors hover:text-foreground">
+                    <g.icon className="size-4" aria-hidden="true" />
+                    <p className="text-sm">{title} ({g.steps.length})</p>
+                    <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
+                  </div>
+                </TaskTrigger>
+                <TaskContent>
+                  {g.steps.map(st => (
+                    <TaskItem key={st.id} className="flex items-start gap-1.5">
+                      <span className="mt-0.5 shrink-0">{STEP_ICON[st.status]}</span>
+                      <span className="min-w-0"><span className="capitalize">{st.title}</span>{st.detail && <span className="text-muted-foreground/70"> — {st.detail}</span>}</span>
+                    </TaskItem>
+                  ))}
+                </TaskContent>
+              </Task>
+            ))}
+          </ChainOfThoughtContent>
+        </ChainOfThought>
       )}
     </div>
+  )
+}
+
+function ReplySources({ urls }: { urls: string[] }) {
+  if (urls.length === 0) return null
+  return (
+    <Sources className="mb-0">
+      <SourcesTrigger count={urls.length} />
+      <SourcesContent>
+        {urls.map(u => <Source key={u} href={u} title={u.replace(/^https?:\/\/(www\.)?/, "")} />)}
+      </SourcesContent>
+    </Sources>
   )
 }
 
@@ -229,48 +340,27 @@ function ReasoningTimeline({ steps }: { steps: ReasoningStep[] }) {
 
 function TypingIndicator() {
   return (
-    <div className="flex items-center gap-1.5 px-1 py-2">
-      <span className="size-2 rounded-full bg-foreground/20 animate-[bounce_1.4s_ease-in-out_infinite]" />
-      <span className="size-2 rounded-full bg-foreground/20 animate-[bounce_1.4s_ease-in-out_0.2s_infinite]" />
-      <span className="size-2 rounded-full bg-foreground/20 animate-[bounce_1.4s_ease-in-out_0.4s_infinite]" />
+    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Loader size={14} />
+      <Shimmer as="span">Thinking...</Shimmer>
     </div>
   )
 }
 
-// ── Action Buttons ────────────────────────────────────────────────
+// ── Message actions ───────────────────────────────────────────────
 
-function ActionBar({ children, align = "start" }: { children: React.ReactNode; align?: "start" | "end" }) {
-  return (
-    <div className={`flex items-center gap-0.5 mt-1.5 opacity-0 group-hover:opacity-100 transition-all duration-200 translate-y-1 group-hover:translate-y-0 ${align === "end" ? "justify-end" : "justify-start"}`}>
-      {children}
-    </div>
-  )
-}
+const ACTIONS_CLASS = "mt-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
 
-function ActionBtn({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="p-1.5 rounded-lg hover:bg-muted/80 text-muted-foreground/60 hover:text-foreground transition-all duration-150 active:scale-90"
-      title={label}
-    >
-      {icon}
-    </button>
-  )
-}
-
-function CopyBtn({ content }: { content: string }) {
+function CopyAction({ content }: { content: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <ActionBtn
-      icon={copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
-      label={copied ? "Copied!" : "Copy"}
-      onClick={() => {
-        copyText(content)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-      }}
-    />
+    <MessageAction tooltip={copied ? "Copied" : "Copy"} onClick={() => {
+      copyText(content)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }}>
+      {copied ? <Check className="text-primary" /> : <Copy />}
+    </MessageAction>
   )
 }
 
@@ -301,6 +391,20 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
   const [streamingJobIds, setStreamingJobIds] = useState<string[]>([])
   const [confirmations, setConfirmations] = useState<ConfirmationInfo[]>([])
   const [reasoningSteps, setReasoningSteps] = useState<ReasoningStep[]>([])
+  const [streamingReasoning, setStreamingReasoning] = useState("")
+  // The last finished turn's trace (tools, thinking), kept on its reply until the next send.
+  const [lastTurn, setLastTurn] = useState<TurnRecord | null>(null)
+  const [turnErrors, setTurnErrors] = useState<TurnError[]>([])
+  // Messages typed while a reply streams; sent one by one when the turn ends.
+  const [queue, setQueue] = useState<Array<{ id: string; text: string }>>([])
+  // The gate just resolved, shown as approved/denied until the next message.
+  const [resolvedGate, setResolvedGate] = useState<{ items: ConfirmationInfo[]; state: "accepted" | "rejected" } | null>(null)
+  // Seconds the last turn spent thinking (Reasoning's "Thought for N seconds").
+  const [thinkingSeconds, setThinkingSeconds] = useState<number | undefined>(undefined)
+  // The agent's open questions (AskUserQuestion): shown as a card until answered, skipped or a new message.
+  const [questions, setQuestions] = useState<Question[]>(() => loadQuestions(activeConvId))
+  // Opening another conversation shows that conversation's open questions, if any.
+  useEffect(() => { setQuestions(loadQuestions(activeConvId)) }, [activeConvId])
   // History of the turn that paused for confirmation, replayed on approve/deny.
   const [pausedHistory, setPausedHistory] = useState<Array<{ role: string; content: string }>>([])
 
@@ -310,9 +414,7 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
   const [claudeModel, setClaudeModel] = useState<string | null>(null)
   const [claudeEffort, setClaudeEffort] = useState<Effort | null>(null)
   const [lastUsage, setLastUsage] = useState<ClaudeUsage | null>(null)
-  const [claudeError, setClaudeError] = useState<string | null>(null)
 
-  const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<ComposerHandle>(null)
   const editRef = useRef<HTMLTextAreaElement>(null)
   const appliedRequest = useRef<ChatPageProps["request"]>(undefined)
@@ -362,15 +464,10 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
   const { data: detailData, isLoading: isLoadingMessages } = useConversationMessages(activeConvId)
 
   const serverMessages = detailData?.messages || []
-  const displayMessages = [...serverMessages, ...optimisticMessages]
-
-  // Smooth scroll to bottom
-  const scrollToBottom = useCallback(() => {
-    const transcript = scrollRef.current
-    if (transcript) transcript.scrollTop = transcript.scrollHeight
-  }, [])
-
-  useEffect(() => { scrollToBottom() }, [displayMessages.length, streamingContent, streamingTool, scrollToBottom])
+  // Mid-stream the saved conversation can already hold the turn's user message: hide its optimistic twin.
+  const savedTail = serverMessages.slice(-optimisticMessages.length || serverMessages.length)
+  const displayMessages = [...serverMessages, ...optimisticMessages.filter(o =>
+    !savedTail.some(m => m.role === o.role && m.content === o.content))]
 
   // Focus edit textarea
   useEffect(() => {
@@ -385,8 +482,16 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
   const sendMessages = useCallback(async (
     history: Array<{ role: string; content: string }>,
     optimistic: ChatMessage[],
-    opts: { approvedToolCalls?: ApprovedToolCall[]; companyResearch?: boolean } = {},
+    opts: { approvedToolCalls?: ApprovedToolCall[]; companyResearch?: boolean; replaceFrom?: string } = {},
   ) => {
+    if (opts.replaceFrom && activeConvId) {
+      // Hide the replaced turn now; the server drops it before saving the new one.
+      queryClient.setQueryData(queryKeys.conversations.detail(activeConvId), (old: typeof detailData) => {
+        if (!old?.messages) return old
+        const i = old.messages.findIndex(m => m.id === opts.replaceFrom)
+        return i < 0 ? old : { ...old, messages: old.messages.slice(0, i) }
+      })
+    }
     setOptimisticMessages(optimistic)
     setIsLoading(true)
     setStreamingContent("")
@@ -394,6 +499,9 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
     setStreamingJobIds([])
     setConfirmations([])
     setReasoningSteps([])
+    setStreamingReasoning("")
+    setLastTurn(null)
+    setTurnErrors([])
     setPausedHistory(history)  // replayed if the turn pauses for confirmation
 
     const ac = new AbortController()
@@ -403,9 +511,13 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
     let paused = false   // turn ended awaiting confirmation — keep gate visible
     let aborted = false
     let partialContent = ""  // mirror of streamingContent for the abort path
+    let turnSteps: ReasoningStep[] = []  // mirrors of the trace, saved as lastTurn when the turn ends
+    let turnReasoning = ""
+    let thinkingStart = 0
+    const steps = (f: (prev: ReasoningStep[]) => ReasoningStep[]) => { turnSteps = f(turnSteps); setReasoningSteps(turnSteps) }
+    const addError = (e: TurnError) => setTurnErrors(prev => [...prev, e])
 
     try {
-      setClaudeError(null)
       const onEvent = (event: ChatStreamEvent) => {
         if (ac.signal.aborted) return
         if (event.conversation_id && !currentConvId) {
@@ -414,23 +526,39 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
           queryClient.invalidateQueries({ queryKey: queryKeys.conversations.all })
         }
         if (event.content) { partialContent += event.content; setStreamingContent(prev => prev + event.content) }
-        if (event.tool_call) {
+        if (event.reasoning) {
+          if (!turnReasoning) thinkingStart = Date.now()
+          turnReasoning += event.reasoning
+          setStreamingReasoning(turnReasoning)
+        }
+        if (event.tool_call?.name === "AskUserQuestion") {
+          const qs = parseQuestions(event.tool_call.args)
+          setQuestions(qs)
+          saveQuestions(currentConvId, qs)
+        } else if (event.tool_call) {
           const tname = event.tool_call.name
           setStreamingTool(`Running tool: ${tname}...`)
           const detail = summarizeArgs(event.tool_call.args)
-          setReasoningSteps(prev => [...prev, {
-            id: `${tname}-${prev.length}`, title: tname.replace(/_/g, " "), status: "running", detail,
+          // Tools run one after another: a new call means the previous one finished (Claude Code sends no results).
+          const url = /WebFetch$/.test(tname) && typeof event.tool_call.args?.url === "string" && /^https?:\/\//.test(event.tool_call.args.url)
+            ? event.tool_call.args.url : undefined
+          steps(prev => [...prev.map(st => st.status === "running" ? { ...st, status: "done" as const } : st), {
+            id: `${tname}-${prev.length}`, name: tname, title: toolTitle(tname), status: "running", detail, url,
           }])
         }
         if (event.tool_result) {
           setStreamingTool(null)
           // Mark the most recent running step done (tools run sequentially).
-          setReasoningSteps(prev => markLastRunning(prev, "done"))
+          const failed = event.tool_result.result?.error
+          if (typeof failed === "string" && failed) {
+            steps(prev => markLastRunning(prev, "error"))
+            addError({ title: `${toolTitle(event.tool_result.name)} failed`, message: failed, details: JSON.stringify(event.tool_result.result, null, 2) })
+          } else steps(prev => markLastRunning(prev, "done"))
           const jobId = event.tool_result?.result?.job_id as string | undefined
           if (jobId) setStreamingJobIds(prev => [...prev, jobId])
         }
         if (event.tool_denied) {
-          setReasoningSteps(prev => markLastRunning(prev, "denied"))
+          steps(prev => markLastRunning(prev, "denied"))
         }
         if (event.intent_clarification) {
           window.dispatchEvent(new CustomEvent(COLLECTION_CLARIFICATION_EVENT, {
@@ -442,7 +570,11 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
           setConfirmations(prev => [...prev, event.confirmation_required as ConfirmationInfo])
         }
         if (event.warning) toast.warning(event.warning)
-        if (event.error) toast.error(event.error)
+        if (event.error) {
+          toast.error(event.error)
+          // Errors stay on screen as a stack-trace block, not only in a toast.
+          addError({ title: claudeMode ? "Claude Code error" : "Chat error", message: event.error })
+        }
         if (event.usage) setLastUsage(event.usage)
       }
       if (claudeMode && aiMode) {
@@ -452,6 +584,7 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
           conversation_id: currentConvId,
           model: claudeModel ?? aiMode.model,
           effort: claudeEffort ?? aiMode.effort,
+          replace_from: opts.replaceFrom,
         }, onEvent, ac.signal)
       } else {
         await streamChat(history, currentConvId, onEvent, { ...opts, signal: ac.signal })
@@ -466,14 +599,21 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
         aborted = true
         toast("Stopped")
       } else if (err instanceof ClaudeTurnError) {
-        setClaudeError(err.message)
+        toast.error(err.message)
+        addError({ title: `Claude Code refused the turn (HTTP ${err.status})`, message: err.message })
       } else {
-        toast.error(err instanceof Error ? err.message : "Chat failed")
+        const message = err instanceof Error ? err.message : "Chat failed"
+        toast.error(message)
+        addError({ title: err instanceof Error ? err.name : "Error", message, details: err instanceof Error ? err.stack : undefined })
       }
     } finally {
       abortRef.current = null
       setIsLoading(false)
       setStreamingTool(null)
+      setStreamingReasoning("")
+      setThinkingSeconds(thinkingStart ? Math.max(1, Math.ceil((Date.now() - thinkingStart) / 1000)) : undefined)
+      const finished = turnSteps.map(st => st.status === "running" ? { ...st, status: "done" as const } : st)
+      if (!paused && (finished.length || turnReasoning)) setLastTurn({ steps: finished, reasoning: turnReasoning })
       if (document.activeElement?.closest("#workspace-assistant")) inputRef.current?.focus()
       if (paused) {
         // Leave streamingContent + confirmations visible; the gate drives the
@@ -509,7 +649,15 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
 
   const handleSend = useCallback(async (override?: string) => {
     const text = (override ?? input).trim()
-    if (!text || isLoading) return
+    if (!text) return
+    if (isLoading) {
+      setQueue(q => [...q, { id: randomId(), text }])
+      if (override === undefined) setInput("")
+      return
+    }
+    setQuestions([])
+    saveQuestions(activeConvId, [])
+    setResolvedGate(null)
     const companyResearch = override === undefined && companyResearchDraft.current
     companyResearchDraft.current = false
     if (!compact && !activeConvId && activeWorkspaceId && !companyResearch && isCompanySearch(text)) {
@@ -544,6 +692,14 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
     await sendMessages(history, [userMsg], { companyResearch })
   }, [input, isLoading, activeConvId, serverMessages, sendMessages, compact, activeWorkspaceId])
 
+  // Send queued messages one by one once the turn (and any approval it waits on) is over.
+  useEffect(() => {
+    if (isLoading || confirmations.length > 0 || queue.length === 0) return
+    const [next, ...rest] = queue
+    setQueue(rest)
+    void handleSend(next.text)
+  }, [isLoading, confirmations.length, queue, handleSend])
+
   // ── Edit & resubmit ──
 
   const handleEditSubmit = useCallback(async (msgId: string) => {
@@ -566,7 +722,7 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
       created_at: new Date().toISOString(),
     }
 
-    await sendMessages(historyBefore, [editedMsg])
+    await sendMessages(historyBefore, [editedMsg], { replaceFrom: msgId })
   }, [editText, isLoading, serverMessages, activeConvId, sendMessages])
 
   // ── Regenerate ──
@@ -577,11 +733,14 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
     if (lastUserIdx === -1) return
     const actualIdx = serverMessages.length - 1 - lastUserIdx
     const history = serverMessages.slice(0, actualIdx + 1).map(m => ({ role: m.role, content: m.content || "" }))
-    await sendMessages(history, [])
+    // The last user message is re-sent (so it shows while streaming) and replaces itself and the old answer.
+    await sendMessages(history, [serverMessages[actualIdx]], { replaceFrom: serverMessages[actualIdx].id })
   }, [isLoading, serverMessages, sendMessages])
 
   // ── Stop the in-flight stream ──
+  // Stop also drops queued follow-ups: they were written for the answer being stopped.
   const handleStop = useCallback(() => {
+    setQueue([])
     abortRef.current?.abort()
   }, [])
 
@@ -594,6 +753,7 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
       decision: decisions[c.confirmation_id] ?? "deny",
     }))
     const history = pausedHistory
+    setResolvedGate({ items: confirmations, state: Object.values(decisions).includes("approve") ? "accepted" : "rejected" })
     setConfirmations([])
     setStreamingContent("")
     await sendMessages(history, [], { approvedToolCalls })
@@ -609,7 +769,49 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
 
   const isHome = !activeConvId && displayMessages.length === 0
   const composer = (<>
-    {claudeError && <p role="alert" className="mb-2 w-full max-w-3xl rounded-md border border-destructive/30 px-3 py-2 text-xs text-destructive">{claudeError}</p>}
+    {turnErrors.length > 0 && <div className="mb-2 w-full max-w-3xl space-y-1.5" role="alert">
+      {turnErrors.map((e, i) => (
+        <StackTrace key={i} trace={`${e.title}: ${e.message}${e.details ? `\n${e.details}` : ""}`}>
+          <StackTraceHeader>
+            <StackTraceError>
+              <StackTraceErrorType />
+              <StackTraceErrorMessage />
+            </StackTraceError>
+            <StackTraceActions>
+              <StackTraceCopyButton />
+              <StackTraceExpandButton />
+            </StackTraceActions>
+          </StackTraceHeader>
+          <StackTraceContent>
+            {/* Our errors are messages, rarely JS stacks: show the full text, then any parsed frames. */}
+            <pre className="whitespace-pre-wrap break-words p-3 text-xs text-muted-foreground">{e.message}{e.details ? `\n\n${e.details}` : ""}</pre>
+            <StackTraceFrames showInternalFrames={false} />
+          </StackTraceContent>
+        </StackTrace>
+      ))}
+    </div>}
+    {queue.length > 0 && <Queue className="mb-2 w-full max-w-3xl bg-background" aria-label="Queued messages">
+      <QueueSection>
+        <QueueSectionTrigger>
+          <QueueSectionLabel count={queue.length} label={queue.length === 1 ? "message queued, sent when this reply ends" : "messages queued, sent when this reply ends"} />
+        </QueueSectionTrigger>
+        <QueueSectionContent>
+          <QueueList>
+            {queue.map(q => (
+              <QueueItem key={q.id}>
+                <div className="flex items-center gap-2">
+                  <QueueItemIndicator />
+                  <QueueItemContent title={q.text}>{q.text}</QueueItemContent>
+                  <QueueItemAction aria-label="Remove from queue" onClick={() => setQueue(prev => prev.filter(x => x.id !== q.id))}>
+                    <X className="size-3" />
+                  </QueueItemAction>
+                </div>
+              </QueueItem>
+            ))}
+          </QueueList>
+        </QueueSectionContent>
+      </QueueSection>
+    </Queue>}
     <Composer
       ref={inputRef}
       value={input}
@@ -632,7 +834,7 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
   </>)
 
   if (isHome && compact) {
-    return <div className="flex h-full min-h-0 flex-col justify-end p-3">
+    return <div className="ai-chat flex h-full min-h-0 flex-col justify-end p-3">
       <div className="flex flex-1 items-center justify-center text-muted-foreground" aria-hidden="true"><Bot className="size-8" /></div>
       {composer}
     </div>
@@ -640,7 +842,7 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
 
   if (isHome) {
     return (
-      <div className="gtm-chat relative h-full min-h-0 w-full overflow-hidden bg-background">
+      <div className="gtm-chat ai-chat relative h-full min-h-0 w-full overflow-hidden bg-background">
         <ChatSky />
         <div className="relative h-full overflow-y-auto">
           {companySearch !== null && activeWorkspaceId
@@ -657,19 +859,17 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
   }
 
   return (
-    <div className="gtm-chat h-full min-h-0 relative bg-background w-full overflow-hidden flex flex-col">
-      <div role="log" aria-label="Conversation" aria-live="off" className="flex-1 min-h-0 overflow-y-auto scroll-smooth" ref={scrollRef}>
+    <div className="gtm-chat ai-chat h-full min-h-0 relative bg-background w-full overflow-hidden flex flex-col">
+      <Conversation aria-label="Conversation" aria-live="off" className="min-h-0">
         <span role="status" className="sr-only">{isLoading ? "Assistant responding" : displayMessages.at(-1)?.role === "assistant" ? "Assistant response ready" : ""}</span>
-        <div className="max-w-4xl mx-auto pb-44 pt-6 px-3">
+        <ConversationContent className="max-w-3xl mx-auto w-full pb-44 pt-6">
 
           {/* ── Loading ── */}
           {isLoadingMessages && activeConvId && displayMessages.length === 0 && (
-            <div className="flex justify-center p-12">
-              <Loader2 className="size-5 animate-spin text-muted-foreground/40" />
+            <div className="flex justify-center p-12 text-muted-foreground/60">
+              <Loader size={20} />
             </div>
           )}
-
-          {/* ── Messages ── */}
 
           {/* Collect all job IDs from tool messages for "merge all" */}
           {(() => {
@@ -691,7 +891,8 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
                   <Database className="size-4 text-primary" />
                   <span>{allJobIds.length} tasks in this chat</span>
                 </div>
-                <button
+                <Button
+                  size="sm"
                   onClick={async () => {
                     try {
                       const { createWorkbookFromJobs } = await import("@/lib/workbook-api")
@@ -702,16 +903,15 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
                       toast.error("Failed to create workbook")
                     }
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   <Database className="size-3" />
                   Merge all to Workbook
-                </button>
+                </Button>
               </div>
             )
           })()}
 
-          <div className="space-y-5">
+          <div className="flex flex-col gap-8">
             {displayMessages.map((msg, idx) => {
               const isUser = msg.role === "user"
               const isAssistant = msg.role === "assistant"
@@ -732,156 +932,145 @@ export default function ChatPage({ activeConvId, onConversationCreated, compact,
               // Skip tool messages unless they have a job to track
               if (isTool && !toolJobId) return null
 
+              const animation = { className: "animate-in fade-in duration-300", style: { animationDelay: `${Math.min(idx * 30, 150)}ms` } }
+
+              if (isUser) return (
+                <Message key={msg.id} from="user" {...animation}>
+                  {isEditing ? (
+                    <div className="w-full max-w-[80%] md:max-w-[70%] space-y-2 animate-in fade-in zoom-in-95 duration-200">
+                      <Textarea
+                        ref={editRef}
+                        value={editText}
+                        onChange={(e) => setEditText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleEditSubmit(msg.id) }
+                          if (e.key === "Escape") setEditingMsgId(null)
+                        }}
+                        className="resize-none min-h-[52px] max-h-[200px] w-full rounded-2xl bg-muted border-primary/20 px-3 py-3 text-[15px] focus-visible:ring-1 focus-visible:ring-primary/30"
+                        rows={2}
+                      />
+                      <div className="flex justify-end gap-1.5">
+                        <Button size="sm" variant="ghost" onClick={() => setEditingMsgId(null)} className="h-7 px-3 text-xs rounded-full">
+                          Cancel
+                        </Button>
+                        <Button size="sm" onClick={() => handleEditSubmit(msg.id)} disabled={!editText.trim() || isLoading}
+                          className="h-7 px-3 text-xs rounded-full">
+                          <Send className="size-3 mr-1.5" /> Submit
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex min-w-0 flex-col items-end gap-1">
+                      <MessageContent className="whitespace-pre-wrap">{msg.content}</MessageContent>
+                      {!isLoading && isServerMsg && (
+                        <MessageActions className={ACTIONS_CLASS}>
+                          <CopyAction content={msg.content || ""} />
+                          <MessageAction tooltip="Edit message" onClick={() => { setEditingMsgId(msg.id); setEditText(msg.content || "") }}>
+                            <Pencil />
+                          </MessageAction>
+                        </MessageActions>
+                      )}
+                    </div>
+                  )}
+                </Message>
+              )
+
+              if (isAssistant) return (
+                <Message key={msg.id} from="assistant" {...animation}>
+                  <MessageContent className="w-full gap-4">
+                    {isLastAssistant && !isLoading && lastTurn && <TurnTrace steps={lastTurn.steps} reasoning={lastTurn.reasoning} live={false} seconds={thinkingSeconds} />}
+                    <HybridMessage content={msg.content || ""} />
+                    <ReplySources urls={sourcesFor(msg.content || "", isLastAssistant && !isLoading ? lastTurn?.steps : undefined)} />
+                    {!isLoading && isServerMsg && (
+                      <MessageActions className={ACTIONS_CLASS}>
+                        <CopyAction content={msg.content || ""} />
+                        {isLastAssistant && (
+                          <MessageAction tooltip="Regenerate" onClick={handleRegenerate}><RotateCcw /></MessageAction>
+                        )}
+                      </MessageActions>
+                    )}
+                    {isLastAssistant && !isLoading && isServerMsg && questions.length === 0 && confirmations.length === 0 && (
+                      <Suggestions aria-label="Follow-ups">
+                        {followUps(msg.content || "").map(f => <Suggestion key={f} suggestion={f} onClick={t => { void handleSend(t) }} />)}
+                      </Suggestions>
+                    )}
+                  </MessageContent>
+                </Message>
+              )
+
+              /* ── Inline Task Progress Card ── */
               return (
-                <div
-                  key={msg.id}
-                  className="group animate-in fade-in duration-300"
-                  style={{ animationDelay: `${Math.min(idx * 30, 150)}ms` }}
-                >
-                  {isUser ? (
-                    /* ── User Message ── */
-                    <div className="flex justify-end">
-                      <div className="max-w-[80%] md:max-w-[70%]">
-                        {isEditing ? (
-                          <div className="space-y-2 animate-in fade-in zoom-in-95 duration-200">
-                            <Textarea
-                              ref={editRef}
-                              value={editText}
-                              onChange={(e) => setEditText(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleEditSubmit(msg.id) }
-                                if (e.key === "Escape") setEditingMsgId(null)
-                              }}
-                              className="resize-none min-h-[52px] max-h-[200px] w-full rounded-2xl bg-muted border-primary/20 px-3 py-3 text-[15px] focus-visible:ring-1 focus-visible:ring-primary/30"
-                              rows={2}
-                            />
-                            <div className="flex justify-end gap-1.5">
-                              <Button size="sm" variant="ghost" onClick={() => setEditingMsgId(null)} className="h-7 px-3 text-xs rounded-full">
-                                Cancel
-                              </Button>
-                              <Button size="sm" onClick={() => handleEditSubmit(msg.id)} disabled={!editText.trim() || isLoading}
-                                className="h-7 px-3 text-xs rounded-full">
-                                <Send className="size-3 mr-1.5" /> Submit
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="px-3 py-2.5 rounded-[20px] bg-primary text-primary-foreground text-[15px] leading-relaxed whitespace-pre-wrap shadow-sm">
-                              {msg.content}
-                            </div>
-                            {!isLoading && isServerMsg && (
-                              <ActionBar align="end">
-                                <CopyBtn content={msg.content || ""} />
-                                <ActionBtn
-                                  icon={<Pencil className="size-3.5" />}
-                                  label="Edit message"
-                                  onClick={() => { setEditingMsgId(msg.id); setEditText(msg.content || "") }}
-                                />
-                              </ActionBar>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  ) : isAssistant ? (
-                    /* ── Assistant Message ── */
-                    <div className="flex gap-3">
-                      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-foreground mt-1">
-                        <Bot className="size-4" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[15px] leading-relaxed">
-                          <HybridMessage content={msg.content || ""} />
-                        </div>
-                        {!isLoading && isServerMsg && (
-                          <ActionBar>
-                            <CopyBtn content={msg.content || ""} />
-                            {isLastAssistant && (
-                              <ActionBtn
-                                icon={<RotateCcw className="size-3.5" />}
-                                label="Regenerate"
-                                onClick={handleRegenerate}
-                              />
-                            )}
-                          </ActionBar>
-                        )}
-                      </div>
-                    </div>
-                  ) : isTool && toolJobId ? (
-                    /* ── Inline Task Progress Card ── */
-                    <div className="flex gap-3">
-                      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-amber-700 dark:text-amber-400 mt-1">
-                        <Zap className="size-4" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <TaskDetailCard jobId={toolJobId} compact />
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
+                <Message key={msg.id} from="assistant" {...animation}>
+                  <MessageContent className="w-full"><TaskDetailCard jobId={toolJobId} compact /></MessageContent>
+                </Message>
               )
             })}
           </div>
 
           {lastUsage && !isLoading && (
-            <p className="mt-1 pl-10 text-xs text-muted-foreground/70">{formatUsageLine(lastUsage, aiMode?.models)}</p>
+            <p className="mt-2 font-mono text-[11px] tabular-nums text-muted-foreground/70">{formatUsageLine(lastUsage, aiMode?.models)}</p>
+          )}
+
+          {resolvedGate && confirmations.length === 0 && (
+            <Message from="assistant" className="mt-6">
+              <MessageContent className="w-full">
+                <ConfirmationGate confirmations={resolvedGate.items} onResolve={() => {}} state={resolvedGate.state} />
+              </MessageContent>
+            </Message>
           )}
 
           {/* ── Streaming Response ── */}
-          {(streamingContent || streamingTool || reasoningSteps.length > 0 || (isLoading && !streamingContent && !streamingTool)) && (
-            <div className="flex gap-3 mt-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-foreground mt-1">
-                <Bot className="size-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <ReasoningTimeline steps={reasoningSteps} />
-                {streamingTool && !streamingContent && (
-                  <ToolIndicator toolName={streamingTool} />
+          {(streamingContent || streamingTool || streamingReasoning || reasoningSteps.length > 0 || (isLoading && !streamingContent && !streamingTool)) && (
+            <Message from="assistant" className="mt-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <MessageContent className="w-full gap-4">
+                <TurnTrace steps={reasoningSteps} reasoning={streamingReasoning} live={isLoading} seconds={thinkingSeconds} />
+                {streamingTool && !streamingContent && reasoningSteps.length === 0 && (
+                  <ToolIndicator toolName={streamingTool} detail={reasoningSteps.findLast(s => s.status === "running")?.detail} />
                 )}
                 {streamingContent && (
-                  <div className="text-[15px] leading-relaxed">
+                  <div>
                     <HybridMessage content={streamingContent} isStreaming={true} />
-                    <span className="inline-block w-[3px] h-[18px] ml-0.5 bg-primary/50 animate-pulse align-middle rounded-full" />
                   </div>
                 )}
-                {isLoading && !streamingContent && !streamingTool && (
+                {isLoading && !streamingContent && !streamingTool && !streamingReasoning && (
                   <TypingIndicator />
                 )}
-              </div>
-            </div>
+              </MessageContent>
+            </Message>
+          )}
+
+          {/* ── The agent's questions ── */}
+          {questions.length > 0 && !isLoading && (
+            <Message from="assistant" className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <MessageContent className="w-full">
+                <Questionnaire key={questions.map(q => q.question).join("\n")} questions={questions} onSubmit={text => { void handleSend(text) }} onDismiss={() => { setQuestions([]); saveQuestions(activeConvId, []) }} />
+              </MessageContent>
+            </Message>
           )}
 
           {/* ── Confirmation Gate (human-in-the-loop) ── */}
           {confirmations.length > 0 && (
-            <div className="flex gap-3 mt-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-amber-700 dark:text-amber-400 mt-1">
-                <ShieldAlert className="size-4" />
-              </div>
-              <div className="flex-1 min-w-0">
+            <Message from="assistant" className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <MessageContent className="w-full">
                 <ConfirmationGate
                   confirmations={confirmations}
                   onResolve={handleConfirmationResolve}
                   disabled={isLoading}
                 />
-              </div>
-            </div>
+              </MessageContent>
+            </Message>
           )}
 
           {/* ── Inline Task Progress Cards (from streaming) ── */}
           {streamingJobIds.map((jid) => (
-            <div key={jid} className="flex gap-3 mt-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-amber-700 dark:text-amber-400 mt-1">
-                <Zap className="size-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <TaskDetailCard jobId={jid} compact />
-              </div>
-            </div>
+            <Message key={jid} from="assistant" className="mt-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <MessageContent className="w-full"><TaskDetailCard jobId={jid} compact /></MessageContent>
+            </Message>
           ))}
 
-        </div>
-      </div>
+        </ConversationContent>
+        <ConversationScrollButton className="bottom-40 z-10" />
+      </Conversation>
 
       {/* ── Input Area ── */}
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background from-60% to-transparent pointer-events-none">
