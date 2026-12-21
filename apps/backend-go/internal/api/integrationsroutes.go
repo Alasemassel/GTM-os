@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/tenancy"
+	"github.com/jackc/pgx/v5"
 	"io"
 	"net/http"
 	"slices"
@@ -238,7 +240,21 @@ func (s integrationRoutes) discordTest(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	writeDiscordTest(w, s.discord.Send(r.Context(), ws, signalnotify.TestMessage))
+	msg := signalnotify.TestMessage
+	// Show the real alert format: the workspace's latest signal, when there is one.
+	if s.pool != nil {
+		var it signalnotify.Item
+		err := tenancy.InWorkspace(r.Context(), s.pool, ws, func(tx pgx.Tx) error {
+			return tx.QueryRow(r.Context(), `SELECT coalesce(company,''), coalesce(signal_type,''), coalesce(title,''), coalesce(source_url,'')
+				FROM signals WHERE workspace_id = $1 ORDER BY created_at DESC LIMIT 1`, ws).Scan(&it.Company, &it.Type, &it.Title, &it.URL)
+		})
+		if err == nil {
+			if msgs := signalnotify.Format([]signalnotify.Item{it}); len(msgs) == 1 {
+				msg = "-# Test message · sample of the latest signal\n" + msgs[0]
+			}
+		}
+	}
+	writeDiscordTest(w, s.discord.Send(r.Context(), ws, msg))
 }
 
 func writeDiscordTest(w http.ResponseWriter, err error) {
