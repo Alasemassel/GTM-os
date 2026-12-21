@@ -203,6 +203,11 @@ func RegisterClaudeCode(r *httpx.Router, d Deps) {
 	ws := identity.Workspace(d.Identity)
 	r.Handle("GET /api/settings/ai-mode", http.HandlerFunc(h.getSettings), authn, ws)
 	r.Handle("PUT /api/settings/ai-mode", http.HandlerFunc(h.putSettings), authn, ws, identity.RequireAdmin())
+	admin := identity.RequireAdmin()
+	r.Handle("GET /api/claude/connection", h.connection(http.MethodGet, "/auth/status", false, ""), authn, ws, admin)
+	r.Handle("POST /api/claude/connection/start", h.connection(http.MethodPost, "/auth/start", false, ""), authn, ws, admin)
+	r.Handle("POST /api/claude/connection/code", h.connection(http.MethodPost, "/auth/code", true, "claude.connect"), authn, ws, admin)
+	r.Handle("DELETE /api/claude/connection", h.connection(http.MethodPost, "/auth/logout", false, "claude.disconnect"), authn, ws, admin)
 	r.Handle("POST /api/claude/turn", http.HandlerFunc(h.turn), authn, ws, identity.RequireRole("tables.write", "editor", "admin"))
 }
 

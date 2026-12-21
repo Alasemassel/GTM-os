@@ -264,8 +264,28 @@ sequenceDiagram
   `http://mcp-http:3100/mcp`) is the MCP endpoint the runner uses.
 - `apps/claude-runner/server.mjs` exposes `POST /turn` and `/health`, checks
   `RUNNER_TOKEN` (Compose sets it to `INTERNAL_SERVICE_TOKEN`), and refuses
-  turns without `ANTHROPIC_API_KEY`. Limits: `RUNNER_MAX_CONCURRENT`,
+  turns without a Claude credential. Limits: `RUNNER_MAX_CONCURRENT`,
   `RUNNER_TURN_TIMEOUT_SECONDS`, `RUNNER_MAX_TURN_USD`.
+
+#### Connect Claude (subscription login)
+
+An admin links the runner to a Claude subscription from Settings → AI mode →
+Claude Code → **Connect Claude**, with no terminal:
+
+- `GET`/`DELETE /api/claude/connection`, `POST /api/claude/connection/start`
+  and `POST /api/claude/connection/code` (admin only, audited) proxy to the
+  runner's `GET /auth/status`, `POST /auth/logout`, `POST /auth/start` and
+  `POST /auth/code`.
+- `start` runs `claude auth login --claudeai` in the runner and returns the
+  `https://claude.ai/` authorize URL; the admin signs in, copies the code
+  Claude shows and pastes it; `code` feeds it to the waiting CLI. One login at
+  a time; a pending one expires after 10 minutes.
+- The login is saved in `CLAUDE_CONFIG_DIR=/claude`, the `claude-login` named
+  volume, and survives restarts. `ANTHROPIC_API_KEY` or
+  `CLAUDE_CODE_OAUTH_TOKEN` in the environment take precedence; the UI then
+  shows the connection as environment-managed and hides Connect/Disconnect.
+- Security-sensitive: the code and credentials are never logged or returned,
+  and the runner is reachable only on the internal network.
 
 ## Outbound execution safety
 

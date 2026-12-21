@@ -60,3 +60,14 @@ export function claudeTurnError(status: number, detail?: string): string {
   if (status === 503) return "Claude Code runner not configured (run `claude auth login` on the server, or set ANTHROPIC_API_KEY)."
   return detail || `Claude request failed (${status})`
 }
+
+/** The runner's Claude sign-in (GET /api/claude/connection). */
+export interface ClaudeConnection { connected: boolean; method: "api_key" | "oauth_token" | "login" | null; account?: string }
+
+/** One status line for the connection, and whether the environment manages it (no Connect/Disconnect). */
+export function describeConnection(c: ClaudeConnection): { text: string; envManaged: boolean } {
+  if (c.method === "api_key") return { text: "Connected with an Anthropic API key (set on the server)", envManaged: true }
+  if (c.method === "oauth_token") return { text: "Connected with a Claude OAuth token (set on the server)", envManaged: true }
+  if (c.connected) return { text: c.account ? `Connected as ${c.account}` : "Connected with a Claude login", envManaged: false }
+  return { text: "Connect your Claude subscription so the chat can use it.", envManaged: false }
+}

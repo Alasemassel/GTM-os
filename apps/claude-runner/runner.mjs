@@ -104,3 +104,46 @@ export function systemPrompt(extra) {
     extra || "",
   ].filter(Boolean).join("\n\n")
 }
+
+// ── Claude login from GTM OS (POST /auth/*): pure helpers ──
+
+const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g
+export const stripAnsi = s => String(s ?? "").replace(ANSI, "")
+
+const AUTH_HOSTS = ["https://claude.ai/", "https://console.anthropic.com/"]
+/** The authorize URL the CLI printed, only when it points at Claude's own sign-in pages. */
+export function authorizeURL(output) {
+  for (const m of stripAnsi(output).matchAll(/https:\/\/\S+/g)) {
+    if (AUTH_HOSTS.some(h => m[0].startsWith(h))) return m[0]
+  }
+  return null
+}
+
+/** The CLI's own message for the UI: no escape codes, one short paragraph. */
+export const cliMessage = s => stripAnsi(s).trim().slice(-300) || "Claude login failed"
+
+/** Validates the pasted code; returns an error message or "". */
+export function checkCode(code) {
+  if (typeof code !== "string" || !code.trim() || code.length > 2000) return "code must be 1 to 2000 characters"
+  if (/[\r\n]/.test(code)) return "code must be a single line"
+  // Claude's paste-back code is "<code>#<state>"; anything else makes the CLI wait instead of failing.
+  if (!/^[^#\s]+#[^#\s]+$/.test(code.trim())) return "Paste the whole code Claude shows you (it contains a #)."
+  return ""
+}
+
+/** How the runner is signed in: env keys win over the login file, as in the CLI. */
+export function authMethod(env, hasLogin) {
+  if (env.ANTHROPIC_API_KEY) return "api_key"
+  if (env.CLAUDE_CODE_OAUTH_TOKEN) return "oauth_token"
+  return hasLogin ? "login" : null
+}
+
+/** The account email from `claude auth status` output (JSON), if it shows one. */
+export function accountFrom(output) {
+  try {
+    const j = JSON.parse(stripAnsi(output))
+    const e = j?.email ?? j?.account?.email ?? j?.emailAddress
+    if (typeof e === "string" && e.includes("@")) return e
+  } catch { /* not JSON */ }
+  return undefined
+}
