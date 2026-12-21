@@ -361,9 +361,16 @@ services:
     environment:
       RUNNER_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      # The host's Claude Code login (`claude auth login`), used when no key is set. Read-write: the CLI
+      # refreshes its token there. The runner runs as the host user so it can read the 0600 credentials file.
+      CLAUDE_CONFIG_DIR: /claude
       RUNNER_MAX_CONCURRENT: ${RUNNER_MAX_CONCURRENT:-2}
       RUNNER_TURN_TIMEOUT_SECONDS: ${RUNNER_TURN_TIMEOUT_SECONDS:-180}
       RUNNER_MAX_TURN_USD: ${RUNNER_MAX_TURN_USD:-1}
+    user: "${CLAUDE_RUNNER_USER:-1000:1000}"
+    volumes:
+      - ${CLAUDE_LOGIN_DIR:-${HOME}/.claude}:/claude
     restart: unless-stopped
     networks:
       - lead_net
@@ -401,6 +408,13 @@ services:
     networks:
       - lead_net
       - browser_net
+
+  # ── MCP for the Claude Code runner (--profile claude): the same server on Streamable HTTP
+  # (http://mcp-http:3100/mcp), the standard transport the Agent SDK speaks. Internal only.
+  mcp-http:
+    extends: mcp
+    profiles: ["claude"]
+    command: ["--http", "3100"]
 
   # ── Benchmark-only provider simulator (docker compose --profile bench) ──
   providersim:

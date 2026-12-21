@@ -86,7 +86,8 @@ func runFake(t *testing.T, h *claudeRoutes) (runnerResult, string) {
 }
 
 func TestClaudeRunnerNDJSONToSSE(t *testing.T) {
-	h := fakeRunnerRoutes(t, 200, `{"type":"text","text":"Hel"}
+	h := fakeRunnerRoutes(t, 200, `{"type":"reasoning","text":"plan"}
+{"type":"text","text":"Hel"}
 {"type":"tool","name":"list_signals","input":{"limit":5}}
 
 not json
@@ -94,7 +95,9 @@ not json
 {"type":"result","is_error":false,"num_turns":2,"cost_usd":0.01,"usage":{"input_tokens":10,"output_tokens":4,"cache_read_input_tokens":2,"cache_creation_input_tokens":1}}
 `)
 	res, out := runFake(t, h)
-	want := `data: {"content": "Hel"}
+	want := `data: {"reasoning": "plan"}
+
+data: {"content": "Hel"}
 
 data: {"tool_call": {"name": "list_signals", "args": {"limit": 5}}}
 

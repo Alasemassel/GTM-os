@@ -351,6 +351,8 @@ func (h *claudeRoutes) putSettings(w http.ResponseWriter, r *http.Request) {
 type claudeTurnBody struct {
 	Message        string `json:"message"`
 	ConversationID string `json:"conversation_id"`
+	// ReplaceFrom (edit / regenerate): the saved message this turn replaces; it and later ones are dropped.
+	ReplaceFrom string `json:"replace_from"`
 	Model          string `json:"model"`
 	Effort         string `json:"effort"`
 }
@@ -454,6 +456,11 @@ func (h *claudeRoutes) turn(w http.ResponseWriter, r *http.Request) {
 			if conv == nil {
 				status, detail = http.StatusNotFound, "Conversation not found"
 				return nil
+			}
+			if b.ReplaceFrom != "" {
+				if _, e = chathistory.TruncateFrom(ctx, tx, convID, b.ReplaceFrom, c.WorkspaceID, &uid); e != nil {
+					return e
+				}
 			}
 			msgs, e := chathistory.Messages(ctx, tx, convID, c.WorkspaceID, &uid)
 			if e != nil {
@@ -630,6 +637,10 @@ func (h *claudeRoutes) callRunner(ctx context.Context, payload map[string]any, s
 			if ev.Text != "" {
 				text.WriteString(ev.Text)
 				_ = sw.Event(ssestream.Obj{{Key: "content", Val: ev.Text}})
+			}
+		case "reasoning":
+			if ev.Text != "" {
+				_ = sw.Event(ssestream.Obj{{Key: "reasoning", Val: ev.Text}})
 			}
 		case "tool":
 			args := bytes.TrimSpace(ev.Input)

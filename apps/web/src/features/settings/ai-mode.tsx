@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Progress } from "@/components/ui/progress"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 export const AI_MODE_KEY = ["settings", "ai-mode"] as const
 
@@ -19,8 +18,8 @@ export function useAiMode() {
 }
 
 const MODES = {
-  provider: "Provider API key: chat runs on the AI provider configured below.",
-  claude_code: "Claude Code: chat runs through the Claude Agent SDK runner on the server, billed per token.",
+  provider: { title: "LLM providers", detail: "Chat uses your provider API keys below (OpenRouter, OpenAI, …) and the model set on the default provider." },
+  claude_code: { title: "Claude Code", detail: "Chat uses Claude through the server's Claude Code login, with the model and effort below." },
 } as const
 
 export function AiModeCard() {
@@ -54,13 +53,33 @@ export function AiModeCard() {
         <h2 className="text-sm font-medium">AI mode</h2>
         {readOnly && <p className="text-xs text-muted-foreground">Only admins can change these settings.</p>}
       </div>
-      <ToggleGroup aria-label="AI mode" value={[draft.mode]} disabled={readOnly}
-        onValueChange={(v: string[]) => v[0] && setDraft({ ...draft, mode: v[0] as AiModeSettings["mode"] })}>
-        <ToggleGroupItem value="provider">Provider API key</ToggleGroupItem>
-        <ToggleGroupItem value="claude_code">Claude Code</ToggleGroupItem>
-      </ToggleGroup>
-      <p className="text-xs text-muted-foreground">{MODES[draft.mode]}</p>
+      <div role="radiogroup" aria-label="AI mode" className="grid gap-2 sm:grid-cols-2">
+        {(["provider", "claude_code"] as const).map(m => {
+          const on = draft.mode === m
+          const ready = m === "provider" || data.runner_configured
+          return (
+            <Button key={m} type="button" variant="outline" role="radio" aria-checked={on} disabled={readOnly || save.isPending}
+              onClick={() => {
+                if (on) return
+                setDraft({ ...draft, mode: m })
+                // One click switches: the choice is saved at once, the other mode stays configured.
+                save.mutate({ mode: m, model: draft.model, effort: draft.effort, monthly_budget_usd: Number(draft.budget) || 0 })
+              }}
+              className={`h-auto justify-start whitespace-normal flex items-start gap-3 rounded-md border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${on ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}>
+              <span aria-hidden="true" className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${on ? "border-primary" : ""}`}>
+                {on && <span className="size-2 rounded-full bg-primary" />}
+              </span>
+              <span className="min-w-0 space-y-0.5">
+                <span className="block text-sm font-medium">{MODES[m].title}{on && " · in use"}</span>
+                <span className="block text-xs text-muted-foreground">{MODES[m].detail}</span>
+                {!ready && <span className="block text-xs text-amber-700 dark:text-amber-400">Not ready: run `claude auth login` on the server, or set ANTHROPIC_API_KEY.</span>}
+              </span>
+            </Button>
+          )
+        })}
+      </div>
 
+      {draft.mode === "claude_code" && <>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1">
           <Label htmlFor="ai-mode-model">Default model</Label>
@@ -90,10 +109,11 @@ export function AiModeCard() {
       <p className="text-xs" role="status">
         {data.runner_configured
           ? "Claude Code runner configured."
-          : <span className="text-amber-700 dark:text-amber-400">Claude Code runner not configured (needs ANTHROPIC_API_KEY on the server)</span>}
+          : <span className="text-amber-700 dark:text-amber-400">Claude Code runner not configured (run `claude auth login` on the server, or set ANTHROPIC_API_KEY)</span>}
       </p>
+      {!readOnly && <Button size="sm" onClick={submit} disabled={save.isPending}>{save.isPending ? "Saving…" : "Save Claude settings"}</Button>}
+      </>}
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-      {!readOnly && <Button size="sm" onClick={submit} disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>}
     </section>
   )
 }

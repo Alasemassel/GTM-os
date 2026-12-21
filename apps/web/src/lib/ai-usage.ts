@@ -57,6 +57,6 @@ export function monthSpend(cost: number, budget: number): string {
 export function claudeTurnError(status: number, detail?: string): string {
   if (status === 402) return "Monthly Claude budget reached — an admin can raise it in Settings → AI mode."
   if (status === 409) return "Claude Code mode is off for this workspace. An admin can switch it in Settings → AI mode."
-  if (status === 503) return "Claude Code runner not configured (needs ANTHROPIC_API_KEY on the server)."
+  if (status === 503) return "Claude Code runner not configured (run `claude auth login` on the server, or set ANTHROPIC_API_KEY)."
   return detail || `Claude request failed (${status})`
 }

@@ -381,7 +381,7 @@ type APIConfig struct {
 	// Empty turns Claude Code chat off. ClaudeRunnerToken is INTERNAL_SERVICE_TOKEN, sent as X-Runner-Token.
 	ClaudeRunnerURL   string
 	ClaudeRunnerToken Secret
-	// ClaudeMCPURL is CLAUDE_MCP_URL (default http://mcp:3100/sse): the MCP endpoint the runner connects to.
+	// ClaudeMCPURL is CLAUDE_MCP_URL (default http://mcp-http:3100/mcp, Streamable HTTP): the MCP endpoint the runner connects to.
 	ClaudeMCPURL string
 	// ClaudeMaxTurnUSD is CLAUDE_MAX_TURN_USD (default 1, matching the runner's RUNNER_MAX_TURN_USD): the amount
 	// each turn reserves against the monthly budget while it runs.
@@ -461,7 +461,7 @@ func loadAPI(get func(string) string) (APIConfig, error) {
 	c.ClaudeRunnerURL = strings.TrimRight(get("CLAUDE_RUNNER_URL"), "/")
 	c.ClaudeRunnerToken = Secret(get("INTERNAL_SERVICE_TOKEN"))
 	if c.ClaudeMCPURL = get("CLAUDE_MCP_URL"); c.ClaudeMCPURL == "" {
-		c.ClaudeMCPURL = "http://mcp:3100/sse"
+		c.ClaudeMCPURL = "http://mcp-http:3100/mcp"
 	}
 	c.ClaudeMaxTurnUSD = 1
 	if f, err := strconv.ParseFloat(strings.TrimSpace(get("CLAUDE_MAX_TURN_USD")), 64); err == nil && f > 0 && f <= 10000 {

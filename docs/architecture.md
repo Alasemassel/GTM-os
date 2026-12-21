@@ -261,7 +261,7 @@ sequenceDiagram
   `records:read`, `leads:read`, `workbooks:write`; turns time out after 15
   minutes.
 - `CLAUDE_RUNNER_URL` points at the sidecar; `CLAUDE_MCP_URL` (default
-  `http://mcp:3100/sse`) is the MCP endpoint the runner uses.
+  `http://mcp-http:3100/mcp`) is the MCP endpoint the runner uses.
 - `apps/claude-runner/server.mjs` exposes `POST /turn` and `/health`, checks
   `RUNNER_TOKEN` (Compose sets it to `INTERNAL_SERVICE_TOKEN`), and refuses
   turns without `ANTHROPIC_API_KEY`. Limits: `RUNNER_MAX_CONCURRENT`,
