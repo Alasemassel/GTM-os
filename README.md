@@ -19,6 +19,38 @@ It can be driven from the web app or from Claude Code.
 | `qa/smoke.sh` | chrome-agent smoke test |
 | `docs/` | Architecture, runbooks, ADRs |
 
+## What's inside
+
+- **Partner lists:** MSAs, mosques and professional associations in TX, NJ, CA,
+  IL and MI as workbooks and company records, with fit scores and audiences by
+  state and segment.
+- **Free enrichment:** a waterfall of free providers fills general emails and
+  "about" text from each organization's own pages, with verification.
+- **Signals:** 23 news and competitor watches (Google News RSS) create signals
+  with a reading card (topic, why it matters, next step). Scan checks every feed
+  at once; clean-up rules skip non-English, excluded and duplicate news.
+- **Discord:** new signals post to the team channel (company, topic, headline,
+  small source link, time in each reader's time zone), plus a Monday report.
+- **Agents tab:** runs Issue Radar (wasat-agents): competitor complaints,
+  holdings screen, conferences, content questions, MSA and mosque finders, with
+  a live run log and import into the workbooks.
+- **Chat on Claude Code:** the in-app chat runs on the team's Claude
+  subscription (Connect Claude, no API key), with model and effort pickers,
+  usage and cost per turn, and read access to Records and workbooks. Sending,
+  enrolling, deleting and automations are refused: a person does those.
+- **New chat interface:** rebuilt on [Vercel AI Elements](https://ai-sdk.dev/elements):
+  reasoning, tool calls, sources, plans and tasks inline; Claude's questions as
+  a short form; a message queue while it works; follow-up suggestions; a
+  context tree of what it can see.
+- **Interface:** shadcn/ui components throughout (Base UI primitives, plus
+  Radix ones for AI Elements), 16px radius, neutral accents, higher contrast in
+  light and dark mode, shadcn charts in Analytics and chat answers.
+- **One-click connections:** Connect Claude, and Connect with Google / HubSpot /
+  Airtable / Salesforce (OAuth, tokens refreshed automatically, saved per
+  workspace).
+- **Outreach drafts:** sequences for MSA workshops and mosque talks, grounded
+  in each organization's pages. Drafts only: a person reviews and sends.
+
 ## Run it locally
 
 Needs Docker with Compose v2.20 or later.
