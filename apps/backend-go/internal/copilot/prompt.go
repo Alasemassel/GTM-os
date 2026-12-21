@@ -23,12 +23,12 @@ var promptTemplate string
 //go:embed openui_system_prompt.txt
 var openUISpec string
 
-// icpText is the ICP block rendered from services/leadgen/config.py ICP (a constant).
-const icpText = "**Value Proposition:** Yupcha Superadmin Console — Unified multi-database CRM for candidate tracking, attendance, client management, and automated reporting\n" +
-	"**Target Industries:** HR Services, IT Staffing, Recruitment, Workforce Solutions, Payroll, Recruitment Process Outsourcing, Contract Staffing, Executive Search\n" +
-	"**Target Cities:** Bangalore, Mumbai, Delhi, Hyderabad, Pune, Chennai, Noida, Gurgaon\n" +
-	"**Preferred Size:** 10+ employees\n" +
-	"**Preferred Specializations:** IT Staffing, Workforce Management, Recruitment Process Outsourcing, HR SaaS, Staffing & Payroll"
+// icpText is the Wasat ICP block (gtm/ICP.md, condensed).
+const icpText = "**Value Proposition:** Wasat — a halal robo-advisor (pre-launch, not SEC-registered) designed to build, rebalance and monitor a diversified Shariah-screened portfolio, with screening you can see; join the waitlist at getwasat.com\n" +
+	"**Target Organizations:** MSAs, mosques with young congregations, Muslim professional associations, Muslim-owned employers, Islamic finance events, halal-finance creators\n" +
+	"**Target Markets:** US first (TX, NJ, CA, IL, MI); Gulf events only with consent, no cold email\n" +
+	"**Audience:** emerging investors 18–45, active 401(k) and halal-ETF investors, professionals and families — reached through organizations and their own sign-up\n" +
+	"**Rules:** say what Wasat is designed to do; never promise returns or say guaranteed halal; organizations only, never private people or minors; drafts only, a person sends"
 
 // PromptStats is the part of get_stats() the prompt reads. Nil means no store (Python's store=None).
 type PromptStats struct {

@@ -182,6 +182,8 @@ type chatRequest struct {
 	ConversationID  string
 	Approved        []copilot.Approved
 	LastUser        string
+	// ReplaceFrom (edit / regenerate) is the saved message this turn replaces: it and later ones are dropped.
+	ReplaceFrom string
 }
 
 // parseChatBody validates the body like the Python handler reads it (body.get with defaults) while
@@ -238,7 +240,7 @@ func parseChatBody(r io.Reader, max int64) (chatRequest, *chatBodyErr) {
 	for _, f := range []struct {
 		key string
 		dst *string
-	}{{"context", &req.Context}, {"conversation_id", &req.ConversationID}} {
+	}{{"context", &req.Context}, {"conversation_id", &req.ConversationID}, {"replace_from", &req.ReplaceFrom}} {
 		switch v := body[f.key].(type) {
 		case nil:
 		case string:
@@ -600,7 +602,10 @@ func (h *chatHandler) openConversation(ctx context.Context, res copilotauth.Reso
 			}
 			if c != nil {
 				id = c.ID
-				return nil
+				if req.ReplaceFrom != "" {
+					_, err = chathistory.TruncateFrom(ctx, tx, id, req.ReplaceFrom, res.WorkspaceID, res.UserID)
+				}
+				return err
 			}
 		}
 		c, err := chathistory.Create(ctx, tx, res.WorkspaceID, res.UserID, chathistory.AutoTitle(req.LastUser))

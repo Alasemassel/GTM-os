@@ -17,12 +17,13 @@ import (
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/identity"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/leadsread"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/leadswrite"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/records"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/ssestream"
 )
 
 // nativeTools are the catalog tools whose executor is "go" (decision D4). catalog_test pins this list
 // against catalog.json so the two cannot drift.
-var nativeTools = []string{"search_leads", "get_lead_detail", "get_lead_stats", "update_lead_status"}
+var nativeTools = []string{"search_records", "search_leads", "get_lead_detail", "get_lead_stats", "update_lead_status"}
 
 // NativeToolNames lists the tools ExecNative implements.
 func NativeToolNames() []string { return append([]string(nil), nativeTools...) }
@@ -32,7 +33,7 @@ const (
 	errLeadNotFound     = `{"error": "Lead not found"}`
 )
 
-// ExecNative runs one of the four native lead tools inside the caller's tenancy.InWorkspace transaction
+// ExecNative runs search_records or one of the four native lead tools inside the caller's tenancy.InWorkspace transaction
 // and returns the exact string Python's execute() returns. handled=false means "not mine or arguments I
 // cannot answer identically": the caller answers a tool error. A non-nil error is an
 // infrastructure failure (the caller reports a generic tool failure; the database error text is not
@@ -42,7 +43,7 @@ const (
 // a real user, tables.write (owner, an explicit per-member allow, or role admin/editor) is required.
 func ExecNative(ctx context.Context, tx pgx.Tx, name string, args map[string]any, ws string, uid *int32) (string, bool, error) {
 	switch name {
-	case "search_leads", "get_lead_detail", "get_lead_stats", "update_lead_status":
+	case "search_records", "search_leads", "get_lead_detail", "get_lead_stats", "update_lead_status":
 	default:
 		return "", false, nil
 	}
@@ -63,6 +64,8 @@ func ExecNative(ctx context.Context, tx pgx.Tx, name string, args map[string]any
 		}
 	}
 	switch name {
+	case "search_records":
+		return searchRecords(ctx, tx, ws, args)
 	case "search_leads":
 		return searchLeads(ctx, tx, args)
 	case "get_lead_detail":
@@ -133,6 +136,33 @@ type searchRow struct {
 const MaxSearchLeadsLimit = 100
 
 func clampSearchLimit(n int64) int { return int(min(n, MaxSearchLeadsLimit)) }
+
+// searchRecords lists Records companies or people (the tables GTM OS shows), which the legacy leads
+// tools do not see.
+func searchRecords(ctx context.Context, tx pgx.Tx, ws string, args map[string]any) (string, bool, error) {
+	kind, _ := optString(args, "record_type")
+	if kind == "" {
+		kind = string(records.Company)
+	}
+	if !records.Kind(kind).Valid() {
+		return `{"error": "record_type must be company or person"}`, true, nil
+	}
+	query, _ := optString(args, "query")
+	limit := 20
+	if n, ok := asInt64(args["limit"]); ok && n > 0 {
+		limit = clampSearchLimit(n)
+	}
+	list, err := records.ListFilteredTx(ctx, tx, ws, records.Kind(kind), records.ListOptions{Search: query, Limit: limit})
+	if err != nil {
+		return "", false, err
+	}
+	rows := make([]map[string]any, len(list.Records))
+	for i, r := range list.Records {
+		rows[i] = map[string]any{"id": r.ID, "fields": r.Fields}
+	}
+	b, err := json.Marshal(map[string]any{"record_type": kind, "total": list.Total, "count": len(rows), "records": rows})
+	return string(b), err == nil, err
+}
 
 func searchLeads(ctx context.Context, tx pgx.Tx, args map[string]any) (string, bool, error) {
 	p := leadsread.ListParams{Limit: 10}

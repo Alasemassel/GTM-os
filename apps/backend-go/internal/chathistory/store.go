@@ -170,6 +170,14 @@ func AddMessage(ctx context.Context, tx pgx.Tx, convID, role, content string, to
 	return err
 }
 
+// TruncateFrom removes the message messageID and every later one (edit / regenerate replace the turn
+// instead of appending to it). Unknown messages or foreign conversations remove nothing.
+func TruncateFrom(ctx context.Context, tx pgx.Tx, convID, messageID, ws string, uid *int32) (int64, error) {
+	return gen.New(tx).ChatTruncateFrom(ctx, gen.ChatTruncateFromParams{
+		ConversationID: convID, MessageID: messageID, WorkspaceID: ws, UserID: uidString(uid),
+	})
+}
+
 func UpdateTitle(ctx context.Context, tx pgx.Tx, convID, title, ws string, uid *int32) error {
 	return gen.New(tx).ChatUpdateTitle(ctx, gen.ChatUpdateTitleParams{
 		ID: convID, Title: title, WorkspaceID: ws, UserID: uidString(uid),

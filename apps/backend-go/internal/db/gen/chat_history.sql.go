@@ -283,6 +283,35 @@ func (q *Queries) ChatListConversations(ctx context.Context, arg ChatListConvers
 	return items, nil
 }
 
+const chatTruncateFrom = `-- name: ChatTruncateFrom :execrows
+DELETE FROM chat_messages m
+USING chat_conversations c, chat_messages f
+WHERE c.id = m.conversation_id AND c.id = $1 AND c.workspace_id = $2 AND c.user_id = $3
+  AND f.id = $4 AND f.conversation_id = c.id
+  AND (m.created_at, m.id) >= (f.created_at, f.id)
+`
+
+type ChatTruncateFromParams struct {
+	ConversationID string
+	WorkspaceID    string
+	UserID         string
+	MessageID      string
+}
+
+// Edit / regenerate: drops a message and everything after it, only in a conversation of (workspace, user).
+func (q *Queries) ChatTruncateFrom(ctx context.Context, arg ChatTruncateFromParams) (int64, error) {
+	result, err := q.db.Exec(ctx, chatTruncateFrom,
+		arg.ConversationID,
+		arg.WorkspaceID,
+		arg.UserID,
+		arg.MessageID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const chatUpdateTitle = `-- name: ChatUpdateTitle :exec
 UPDATE chat_conversations SET title = $1
 WHERE id = $2 AND workspace_id = $3 AND user_id = $4

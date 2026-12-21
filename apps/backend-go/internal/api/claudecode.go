@@ -353,8 +353,8 @@ type claudeTurnBody struct {
 	ConversationID string `json:"conversation_id"`
 	// ReplaceFrom (edit / regenerate): the saved message this turn replaces; it and later ones are dropped.
 	ReplaceFrom string `json:"replace_from"`
-	Model          string `json:"model"`
-	Effort         string `json:"effort"`
+	Model       string `json:"model"`
+	Effort      string `json:"effort"`
 }
 
 type runnerMessage struct {

@@ -454,3 +454,41 @@ func TestMessagesSharingCreatedAtComeBackInIDOrder(t *testing.T) {
 		}
 	})
 }
+
+// Edit / regenerate: TruncateFrom drops the message and everything after it, never earlier ones, and
+// a foreign user or workspace removes nothing.
+func TestTruncateFrom(t *testing.T) {
+	pool := testpg.NewAppPool(t, 2)
+	w, other := ws(), ws()
+	c := mustCreate(t, pool, w, uid(1), "edit")
+	for _, m := range []string{"q1", "a1", "q2", "a2"} {
+		role := map[byte]string{'q': "user", 'a': "assistant"}[m[0]]
+		if err := add(t, pool, w, c.ID, role, m, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var q2 string
+	in(t, pool, w, func(tx pgx.Tx) {
+		msgs, _ := chathistory.Messages(context.Background(), tx, c.ID, w, uid(1))
+		q2 = msgs[2].ID
+	})
+	for _, f := range []struct {
+		w string
+		u int32
+	}{{w, 2}, {other, 1}} {
+		in(t, pool, f.w, func(tx pgx.Tx) {
+			if n, err := chathistory.TruncateFrom(context.Background(), tx, c.ID, q2, f.w, uid(f.u)); err != nil || n != 0 {
+				t.Fatalf("foreign truncate removed %d (%v)", n, err)
+			}
+		})
+	}
+	in(t, pool, w, func(tx pgx.Tx) {
+		if n, err := chathistory.TruncateFrom(context.Background(), tx, c.ID, q2, w, uid(1)); err != nil || n != 2 {
+			t.Fatalf("truncate removed %d (%v), want 2", n, err)
+		}
+		msgs, _ := chathistory.Messages(context.Background(), tx, c.ID, w, uid(1))
+		if len(msgs) != 2 || msgs[0].Content != "q1" || msgs[1].Content != "a1" {
+			t.Fatalf("left %+v", msgs)
+		}
+	})
+}

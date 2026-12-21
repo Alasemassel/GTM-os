@@ -46,7 +46,7 @@ func loadRaw(t *testing.T) rawCatalog {
 func TestCatalogHas25ToolsInPythonOrder(t *testing.T) {
 	raw := loadRaw(t)
 	got := Catalog()
-	if len(got) != 25 || len(got) != len(raw.Tools) {
+	if len(got) != 26 || len(got) != len(raw.Tools) {
 		t.Fatalf("catalog has %d tools, want 25", len(got))
 	}
 	for i, tl := range got {
@@ -191,8 +191,8 @@ func TestCatalogEveryToolHasExecutor(t *testing.T) {
 			t.Errorf("native tool %s is not in the catalog", n)
 		}
 	}
-	if len(native) != 25 {
-		t.Errorf("Go tools = %d, want 25 (4 native lead tools + 21 engine tools)", len(native))
+	if len(native) != 26 {
+		t.Errorf("Go tools = %d, want 26 (5 native tools + 21 engine tools)", len(native))
 	}
 }
 
