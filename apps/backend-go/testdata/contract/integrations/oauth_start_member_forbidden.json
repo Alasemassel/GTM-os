@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/integrations/sheets/oauth/start?workspace_id=ws-alpha",
+    "headers": {
+      "Authorization": "<redacted>"
+    }
+  },
+  "response": {
+    "status": 403,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "detail": "Insufficient workspace role"
+    }
+  }
+}

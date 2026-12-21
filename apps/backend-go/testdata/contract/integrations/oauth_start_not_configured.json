@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/integrations/sheets/oauth/start?workspace_id=ws-alpha",
+    "headers": {
+      "Authorization": "<redacted>"
+    }
+  },
+  "response": {
+    "status": 409,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "detail": "Sign-in is not configured: set GOOGLE_OAUTH_CLIENT_ID/SECRET and PUBLIC_BASE_URL"
+    }
+  }
+}

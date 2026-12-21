@@ -5,12 +5,17 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/contract"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/oauthconn"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/secrets"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/settings"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/tenancy"
 )
@@ -404,6 +409,14 @@ func replayIntegrationFixtures(t *testing.T, e settingsEnv) []string {
 		{"ws_list_no_auth", "GET", "/api/settings/workspace-integrations", "", nil},
 		{"discord_test_member_forbidden", "POST", "/api/integrations/discord/test" + q, "", bh},
 		{"discord_test_unset", "POST", "/api/integrations/discord/test" + q, "", ah},
+		{"oauth_providers", "GET", "/api/integrations/oauth/providers" + q, "", bh},
+		{"oauth_providers_no_auth", "GET", "/api/integrations/oauth/providers", "", nil},
+		{"oauth_start_member_forbidden", "POST", "/api/integrations/sheets/oauth/start" + q, "", bh},
+		{"oauth_start_not_configured", "POST", "/api/integrations/sheets/oauth/start" + q, "", ah},
+		{"oauth_start_unknown", "POST", "/api/integrations/nope/oauth/start" + q, "", ah},
+		{"oauth_delete_member_forbidden", "DELETE", "/api/integrations/sheets/oauth" + q, "", bh},
+		{"oauth_delete_owner_ok", "DELETE", "/api/integrations/sheets/oauth" + q, "", ah},
+		{"oauth_callback_bad_state", "GET", "/api/integrations/oauth/callback?state=bogus&code=x", "", nil},
 	}
 	var names []string
 	for _, s := range steps {
@@ -415,4 +428,73 @@ func replayIntegrationFixtures(t *testing.T, e settingsEnv) []string {
 		})
 	}
 	return names
+}
+
+// TestIntegrationOAuthCallback drives the callback against a fake token endpoint: the browser cookie is
+// required, the state is single use, and the tokens land in the workspace's secrets.
+func TestIntegrationOAuthCallback(t *testing.T) {
+	e := newSettingsEnv(t)
+	w := e.wsEnv()
+	aid, _ := w.user(t, "t7-oauth-alice")
+	ws := "t7-oauth-ws"
+	w.mk(t, ws, "OAuth", ws, aid, 1788000000, map[int32]string{aid: "owner"})
+	tok := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		if r.PostForm.Get("code") != "good-code" {
+			rw.WriteHeader(400)
+			return
+		}
+		_, _ = rw.Write([]byte(`{"access_token":"oauth-at","refresh_token":"oauth-rt","expires_in":3600}`))
+	}))
+	defer tok.Close()
+	oldP, oldH, oldE := append([]oauthconn.Provider(nil), oauthconn.Providers...), oauthconn.HTTP, oauthconn.Getenv
+	t.Cleanup(func() { oauthconn.Providers, oauthconn.HTTP, oauthconn.Getenv = oldP, oldH, oldE })
+	for i := range oauthconn.Providers {
+		oauthconn.Providers[i].TokenURL = tok.URL
+	}
+	oauthconn.HTTP = tok.Client()
+	oauthconn.Getenv = func(string) string { return "x" }
+	envl, _ := secrets.NewEnvelope(secrets.Config{MasterKey: settingsTestMaster, AppEnv: "test"}, nil)
+	res := secrets.NewResolver(envl, secrets.NewPgStore(e.pool), func(string) string { return "" })
+	p, _ := oauthconn.Find("sheets")
+	ctx := context.Background()
+	t.Cleanup(func() { _ = oauthconn.Disconnect(ctx, res, ws, p) })
+
+	callback := func(code, nonceCookie, state string) string {
+		rec, _ := e.do("GET", "/api/integrations/oauth/callback?code="+code+"&state="+url.QueryEscape(state), "", "",
+			map[string]string{"Cookie": oauthconn.CookieName + "=" + nonceCookie})
+		if rec.Code != 302 {
+			t.Fatalf("status %d", rec.Code)
+		}
+		return rec.Header().Get("Location")
+	}
+	start := func() (string, string) {
+		u, nonce, err := oauthconn.Start(ctx, res, ws, aid, p, "https://app.test/cb")
+		if err != nil {
+			t.Fatal(err)
+		}
+		pu, _ := url.Parse(u)
+		return nonce, pu.Query().Get("state")
+	}
+	nonce, state := start()
+	if got := callback("good-code", "wrong", state); got != "/settings?tab=integrations&oauth_error=invalid_state" {
+		t.Fatal(got)
+	}
+	nonce, state = start()
+	if got := callback("bad-code", nonce, state); got != "/settings?tab=integrations&oauth_error=exchange_failed" {
+		t.Fatal(got)
+	}
+	nonce, state = start()
+	if got := callback("good-code", nonce, state); got != "/settings?tab=integrations&connected=sheets" {
+		t.Fatal(got)
+	}
+	if got := callback("good-code", nonce, state); got != "/settings?tab=integrations&oauth_error=invalid_state" {
+		t.Fatal("replayed state:", got)
+	}
+	if v, _ := res.Credential(ctx, ws, "GOOGLE_SHEETS_TOKEN"); v != "oauth-at" {
+		t.Fatalf("token %q", v)
+	}
+	if st, _ := oauthconn.StatusOf(ctx, res, "t7-fx-ws", p); st.Connected {
+		t.Fatal("leaked into another workspace")
+	}
 }

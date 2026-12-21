@@ -250,6 +250,41 @@ escaped. The webhook URL is never logged. `POST /api/integrations/discord/test`
 (editor or admin, `integrations.manage`) sends a fixed test message from
 Settings.
 
+### Integration sign-in (OAuth)
+
+`internal/oauthconn` lets an editor or admin connect Google Sheets, HubSpot,
+Airtable and Salesforce from Settings → Integrations instead of pasting a
+token. The provider catalogue (authorize/token URLs, scopes, PKCE) is code. A
+provider is connectable when its operator pair is set
+(`GOOGLE_OAUTH_CLIENT_ID/SECRET`, `HUBSPOT_…`, `AIRTABLE_…`, `SALESFORCE_…`)
+and the app has a public origin (`PUBLIC_BASE_URL`, else
+`SSO_REDIRECT_BASE_URL`). Register
+`{PUBLIC_BASE_URL}/api/integrations/oauth/callback` as the redirect URI with
+each provider (locally `http://localhost:3100/api/integrations/oauth/callback`).
+
+Routes: `GET /api/integrations/oauth/providers` (member),
+`POST /api/integrations/{id}/oauth/start` and
+`DELETE /api/integrations/{id}/oauth` (`integrations.manage`), and the
+unauthenticated `GET /api/integrations/oauth/callback`. The pending sign-in is a
+workspace secret (`<KEY>_OAUTH_STATE`): one per workspace and provider, 10
+minutes, burnt on first use, bound to the starting user (who must still hold
+`integrations.manage`) and to the starting browser by an HttpOnly cookie scoped
+to the callback path. The callback only ever redirects to
+`/settings?tab=integrations&connected=<id>` or `&oauth_error=<code>`.
+
+Tokens are workspace secrets: the access token goes into the key the client
+already reads (`GOOGLE_SHEETS_TOKEN`, `HUBSPOT_TOKEN`, `AIRTABLE_TOKEN`,
+`SALESFORCE_ACCESS_TOKEN`, plus `SALESFORCE_INSTANCE_URL`), with
+`<KEY>_REFRESH_TOKEN`, `<KEY>_TOKEN_EXPIRES_AT` and `<KEY>_OAUTH_ACCOUNT`
+(Google's ID-token email, unverified, display only). `secrets.TokenHook`
+(installed by importing `oauthconn`, done in api, worker, scheduler and mcp)
+refreshes the access token inside `Resolver.Credential` when it expires within
+2 minutes, serialized per workspace and provider in-process; a workspace
+without a refresh token resolves its pasted token as before. Token calls use
+the egress client; codes, tokens and token-endpoint bodies are never logged.
+Disconnect clears the keys and revokes the Google refresh token (best effort).
+nginx logs the callback path without its query.
+
 ### Claude Code chat and AI mode
 
 ```mermaid

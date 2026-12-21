@@ -34,6 +34,7 @@ import { useLeaveConfirmation } from "@/features/navigation/leave-guard-provider
 import { ProviderSettingsPanel } from "@/features/settings/provider-settings"
 import { AiModeCard } from "@/features/settings/ai-mode"
 import { PushSettings, usePushState } from "@/features/settings/push-settings"
+import { oauthResult, type OAuthProvider } from "@/features/settings/integration-oauth"
 
 const SECTION_LABELS = {
   providers: "AI Providers",
@@ -576,9 +577,25 @@ function IntegrationsTab() {
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [savingId, setSavingId] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  const [oauth, setOauth] = useState<Record<string, OAuthProvider>>({})
+  const [oauthBusy, setOauthBusy] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
+
+  // Back from a provider sign-in: report it once, then drop the query.
+  useEffect(() => {
+    const result = oauthResult(params, { sheets: "Google Sheets", hubspot: "HubSpot", airtable: "Airtable", salesforce: "Salesforce" })
+    if (!result) return
+    if (result.ok) toast.success(result.message)
+    else toast.error(result.message)
+    setParams(prev => { const n = new URLSearchParams(prev); n.delete("connected"); n.delete("oauth_error"); return n }, { replace: true })
+  }, [params, setParams])
 
   const load = () => {
     setFailed(false)
+    fetch("/api/integrations/oauth/providers")
+      .then(r => r.ok ? r.json() : null)
+      .then(d => setOauth(Object.fromEntries((Array.isArray(d?.providers) ? d.providers : []).map((p: OAuthProvider) => [p.id, p]))))
+      .catch(() => setOauth({}))
     // Saved per workspace: deliveries and workbook pushes only use a workspace's own credential, so a
     // global value (shown by the server as source "global") does not count as connected here.
     fetch("/api/settings/workspace-integrations")
@@ -639,6 +656,32 @@ function IntegrationsTab() {
     }
   }
 
+  const connectOAuth = async (id: string) => {
+    setOauthBusy(id)
+    try {
+      const res = await fetch(`/api/integrations/${id}/oauth/start`, { method: "POST" })
+      const data = await res.json().catch(() => null)
+      if (!res.ok || typeof data?.url !== "string") throw new Error(data?.detail || "Could not start sign-in")
+      window.location.assign(data.url)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not start sign-in")
+      setOauthBusy(null)
+    }
+  }
+  const disconnectOAuth = async (p: OAuthProvider) => {
+    setOauthBusy(p.id)
+    try {
+      const res = await fetch(`/api/integrations/${p.id}/oauth`, { method: "DELETE" })
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail || "Could not disconnect")
+      toast.success(`${p.name} disconnected`)
+      load()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not disconnect")
+    } finally {
+      setOauthBusy(null)
+    }
+  }
+
   if (loading) return <Skeleton className="h-40 w-full" />
 
   return (
@@ -655,6 +698,26 @@ function IntegrationsTab() {
         }>
           <fieldset className="space-y-3 max-w-xl" disabled={savingId !== null}>
             {it.description && <p className="text-xs text-muted-foreground">{it.description}</p>}
+            {oauth[it.id] && (
+              <div className="flex flex-wrap items-center gap-2">
+                {oauth[it.id].connected ? (
+                  <>
+                    <Badge>Connected{oauth[it.id].account ? ` as ${oauth[it.id].account}` : ""}</Badge>
+                    <Button size="sm" variant="outline" onClick={() => disconnectOAuth(oauth[it.id])} disabled={oauthBusy !== null}>
+                      {oauthBusy === it.id && <Loader2 className="size-3 animate-spin" />} Disconnect
+                    </Button>
+                  </>
+                ) : oauth[it.id].connectable ? (
+                  <Button size="sm" onClick={() => connectOAuth(it.id)} disabled={oauthBusy !== null}>
+                    {oauthBusy === it.id && <Loader2 className="size-3 animate-spin" />} Connect with {oauth[it.id].name}
+                  </Button>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Ask an admin to set {oauth[it.id].env} to connect with {oauth[it.id].name}.</p>
+                )}
+              </div>
+            )}
+            <details open={!oauth[it.id]} className="space-y-3">
+            {oauth[it.id] && <summary className="cursor-pointer text-xs text-muted-foreground">Use a token instead</summary>}
             {it.fields.map(f => (
               <div key={f.key} className="space-y-1">
                 <Label htmlFor={`integration-${it.id}-${f.key}`} className="text-xs">
@@ -675,6 +738,7 @@ function IntegrationsTab() {
             <Button size="sm" onClick={() => save(it)} disabled={savingId === it.id} className="mt-1">
               {savingId === it.id ? "Saving…" : "Save"}
             </Button>
+            </details>
             {it.id === "discord" && it.connected && (
               <Button size="sm" variant="outline" onClick={sendDiscordTest} disabled={testing} className="mt-1 ml-2">
                 {testing && <Loader2 className="size-3 animate-spin" />} Send test message

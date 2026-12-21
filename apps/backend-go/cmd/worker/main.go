@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	_ "github.com/debpalash/OpenGTM/apps/backend-go/internal/oauthconn" // installs the OAuth token refresh hook
 	"os"
 	"os/signal"
 	"runtime/debug"

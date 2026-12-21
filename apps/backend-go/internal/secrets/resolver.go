@@ -106,6 +106,18 @@ func (r *Resolver) Set(ctx context.Context, ws, key, value string) error {
 	return w.SetWorkspaceSetting(ctx, ws, key, ct)
 }
 
+// Clear blanks a per-workspace secret (an empty value resolves as unset).
+func (r *Resolver) Clear(ctx context.Context, ws, key string) error {
+	if ws == "" || key == "" {
+		return errors.New("workspace_id and key are required")
+	}
+	w, ok := r.st.(WriteStore)
+	if !ok {
+		return errors.New("secrets: store is read-only")
+	}
+	return w.SetWorkspaceSetting(ctx, ws, key, "")
+}
+
 // Has reports whether a non-empty per-workspace value exists (ignores global).
 func (r *Resolver) Has(ctx context.Context, ws, key string) (bool, error) {
 	if ws == "" || key == "" {
