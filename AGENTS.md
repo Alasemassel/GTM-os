@@ -1,9 +1,7 @@
 # AGENTS.md
 
-A guide for coding agents (and humans in a hurry) working in OpenGTM, an
-open-source, self-hosted alternative to Clay. Licence AGPL-3.0. Read
-[`CONTRIBUTING.md`](./CONTRIBUTING.md) for the full rules; this file is the short,
-actionable version.
+A guide for coding agents (and humans in a hurry) working in Wasat GTM OS,
+Wasat's self-hosted go-to-market workspace. Licence AGPL-3.0 (see `LICENSE`).
 
 ## Layout
 
@@ -64,8 +62,8 @@ that file. Browser service: `cd apps/browser-service && uv sync && uv run pytest
 
 - **DCO sign-off is mandatory.** Every commit needs a `Signed-off-by:` line:
   `git commit -s`. Never commit secrets (`.env`, tokens, credentials).
-- **Commit messages and PR scope.** One focused change per PR. `CONTRIBUTING.md`
-  asks for Conventional Commits (`feat(mcp): ...`); follow whatever the
+- **Commit messages and PR scope.** One focused change per PR, with
+  Conventional Commits (`feat(mcp): ...`); follow whatever the
   maintainer asked for in the task if it differs. Keep the diff free of
   unrelated reformatting (several files use CRLF on Windows checkouts; do not
   rewrite line endings).
@@ -90,8 +88,8 @@ that file. Browser service: `cd apps/browser-service && uv sync && uv run pytest
   (users, workspaces, members, app settings) are the documented exceptions.
 - **Security-sensitive areas** (auth, tenancy/RLS, SSRF URL guard, egress, secrets,
   outbound fetches, LLM prompt handling): say so in the PR description. Outbound
-  HTTP uses the egress/URL-guard clients, not `http.DefaultClient`. Do not report
-  exploitable vulnerabilities in public issues; see `SECURITY.md`.
+  HTTP uses the egress/URL-guard clients, not `http.DefaultClient`. Report
+  exploitable vulnerabilities privately to the maintainers, never in public issues.
 - **Providers** are mostly declarative YAML manifests under
   `apps/backend-go/internal/manifest/builtin/manifests/`; ship a golden fixture
   test with a new one, and keep credentialed providers opt-in and inert by default.
