@@ -537,6 +537,26 @@
           "label": "Signal types to post (blank = all)",
           "secret": false,
           "placeholder": "e.g. competitor_news, event"
+        },
+        {
+          "key": "DISCORD_WEEKLY_REPORT",
+          "label": "Weekly report (on/off)",
+          "secret": false,
+          "placeholder": "on"
+        }
+      ]
+    },
+    {
+      "id": "signal_filters",
+      "name": "Signal filters",
+      "icon": "filter",
+      "description": "Words or places that mark a signal as off-topic. Matching news is skipped before it reaches Signals or Discord.",
+      "fields": [
+        {
+          "key": "SIGNAL_EXCLUDE_TERMS",
+          "label": "Skip headlines containing",
+          "secret": false,
+          "placeholder": "e.g. Nigeria, trailer, scholarship"
         }
       ]
     }

@@ -65,6 +65,7 @@ func RegisterSettings(r *httpx.Router, d Deps) {
 	r.Handle("GET /api/settings/workspace-integrations", http.HandlerFunc(integ.wsList), user...)
 	r.Handle("PUT /api/settings/workspace-integrations/{integration_id}", http.HandlerFunc(integ.wsUpdate), user...)
 	r.Handle("POST /api/integrations/discord/test", http.HandlerFunc(integ.discordTest), user...)
+	r.Handle("POST /api/integrations/discord/report", http.HandlerFunc(integ.discordReport), user...)
 	r.Handle("GET /api/integrations/oauth/providers", http.HandlerFunc(integ.oauthProviders), user...)
 	r.Handle("POST /api/integrations/{integration_id}/oauth/start", http.HandlerFunc(integ.oauthStart), user...)
 	r.Handle("DELETE /api/integrations/{integration_id}/oauth", http.HandlerFunc(integ.oauthDisconnect), user...)

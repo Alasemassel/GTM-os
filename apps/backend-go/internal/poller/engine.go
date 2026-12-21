@@ -20,6 +20,7 @@ import (
 	// The web_tech source resolves the "tech_stack" provider through the registry.
 	_ "github.com/debpalash/OpenGTM/apps/backend-go/internal/providers/firmo"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/queue"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/signalfilter"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/signalnotify"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/tenancy"
 )
@@ -41,6 +42,10 @@ type HandlerDeps struct {
 	// Notify posts the signals a poll inserted to the workspace's Discord channel after their
 	// transactions commit (nil: off). Best-effort; it never fails the poll.
 	Notify func(ctx context.Context, ws string, items []signalnotify.Item)
+	// ExcludeTerms returns the workspace's SIGNAL_EXCLUDE_TERMS (nil or "": none).
+	ExcludeTerms func(ctx context.Context, ws string) string
+	// terms is ExcludeTerms parsed once per poll.
+	terms []string
 	// Fetch is a test seam: when it reports handled the real source fetch is skipped.
 	Fetch func(ctx context.Context, src string, w PyWatch, lead int64, backfill bool) (evs []DetectedEvent, patch map[string]any, handled bool, err error)
 }
@@ -190,15 +195,10 @@ type EmitCounts struct {
 // created_at is the event time or now.
 func EmitEvents(ctx context.Context, tx pgx.Tx, hook automationhook.Hook, w WatchRow, lead int64, evs []DetectedEvent, now time.Time) (EmitCounts, error) {
 	var out EmitCounts
-	var rc *string
-	if w.ResolvedCIK != "" {
-		rc = &w.ResolvedCIK
-	}
-	stable := StableCompanyID(rc, w.Target)
 	q := gen.New(tx)
 	var inserted []automationhook.SignalRef
 	for _, ev := range evs {
-		id := SignalEventID(w.WorkspaceID, w.Kind, stable, ev.SignalType, ev.NaturalEventID)
+		id := signalID(w, ev)
 		l := lead
 		if ev.LeadID != nil {
 			l = *ev.LeadID
@@ -266,9 +266,9 @@ func strOf(v any) string {
 
 // sourceOutcome is one source's result.
 type sourceOutcome struct {
-	failed         bool
-	inserted, dupe int
-	items          []signalnotify.Item
+	failed                  bool
+	inserted, dupe, skipped int
+	items                   []signalnotify.Item
 }
 
 // Handle is handle_watch_poll. Flag off, no PG store, or a payload without
@@ -403,9 +403,13 @@ func Handle(ctx context.Context, d HandlerDeps, c *queue.Claim) error {
 		return nil
 	}
 
+	if d.ExcludeTerms != nil {
+		d.terms = signalfilter.Terms(d.ExcludeTerms(ctx, ws))
+	}
+
 	// ── per source, ONE transaction each ──
 	anyFailure := false
-	var emitted, dupe int
+	var emitted, dupe, skipped int
 	// Signals from committed sources only; posted once when the handler returns, even on a later error.
 	var notify []signalnotify.Item
 	if d.Notify != nil {
@@ -437,6 +441,7 @@ func Handle(ctx context.Context, d HandlerDeps, c *queue.Claim) error {
 		emitted += out.inserted
 		notify = append(notify, out.items...)
 		dupe += out.dupe
+		skipped += out.skipped
 	}
 
 	// ── finalize ──
@@ -483,7 +488,7 @@ func Handle(ctx context.Context, d HandlerDeps, c *queue.Claim) error {
 	if err != nil {
 		return err
 	}
-	log.Info("watch_poll done", "watch_id", watchID, "workspace_id", ws, "emitted", emitted, "dupe", dupe,
+	log.Info("watch_poll done", "watch_id", watchID, "workspace_id", ws, "emitted", emitted, "dupe", dupe, "skipped", skipped,
 		"failure", anyFailure, "dur_ms", time.Since(started).Milliseconds())
 	return nil
 }
@@ -653,9 +658,13 @@ func (d HandlerDeps) applySource(ctx context.Context, tx pgx.Tx, row WatchRow, s
 		return sourceOutcome{failed: true}, nil
 	}
 	var counts EmitCounts
+	skipped := 0
 	if len(evs) > 0 && (lead != 0 || row.CompanyID != "" || row.PersonID != "" || routed) {
 		erow := row
 		erow.ResolvedCIK = resolved.String
+		if evs, skipped, err = cleanEvents(ctx, tx, erow, evs, d.terms, d.now()); err != nil {
+			return sourceOutcome{}, err
+		}
 		counts, err = EmitEvents(ctx, tx, d.Hook, erow, lead, evs, d.now())
 		if err != nil {
 			return sourceOutcome{}, err
@@ -673,7 +682,7 @@ func (d HandlerDeps) applySource(ctx context.Context, tx pgx.Tx, row WatchRow, s
 		PollCursor: raw, ResolvedCik: resolved, LastError: lastErr}); err != nil {
 		return sourceOutcome{}, fmt.Errorf("poller: save source: %w", err)
 	}
-	return sourceOutcome{failed: len(failures) > 0, inserted: counts.Inserted, dupe: counts.Dupe, items: counts.Items}, nil
+	return sourceOutcome{failed: len(failures) > 0, inserted: counts.Inserted, dupe: counts.Dupe, skipped: skipped, items: counts.Items}, nil
 }
 
 func textOf(s *string) pgtype.Text {

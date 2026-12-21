@@ -71,9 +71,28 @@ func TestSubsystemsOrderMatchesPython(t *testing.T) {
 	for _, s := range (schedboot.Deps{}).Subsystems() {
 		names = append(names, s.Name)
 	}
-	want := "signal_scan,automations,outreach,outreach_inbound,intent_poller,source_health,audiences,retention,playbooks"
+	want := "signal_scan,automations,outreach,outreach_inbound,intent_poller,source_health,audiences,retention,playbooks,discord_weekly_report"
 	if strings.Join(names, ",") != want {
 		t.Fatalf("subsystems = %v", names)
+	}
+}
+
+func TestWeeklyReportScheduleAndKey(t *testing.T) {
+	mon := time.Date(2026, 12, 21, 13, 0, 0, 0, time.UTC) // a Monday
+	for _, c := range []struct {
+		at   time.Time
+		want bool
+	}{{mon, true}, {mon.Add(-time.Minute), false}, {mon.Add(10 * time.Hour), true}, {mon.Add(11 * time.Hour), false},
+		{mon.AddDate(0, 0, 1), false}, {mon.In(time.FixedZone("x", 5*3600)), true}} {
+		if got := schedboot.WeeklyReportDue(c.at); got != c.want {
+			t.Errorf("due(%v) = %v", c.at, got)
+		}
+	}
+	if k := schedboot.WeeklyReportKey("ws1", mon); k != "discord_weekly_report:ws1:2026-W52" {
+		t.Fatalf("key = %s", k)
+	}
+	if schedboot.WeeklyReportKey("ws1", mon) != schedboot.WeeklyReportKey("ws1", mon.Add(10*time.Hour)) {
+		t.Fatal("one key per ISO week")
 	}
 }
 

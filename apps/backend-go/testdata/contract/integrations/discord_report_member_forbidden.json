@@ -1,0 +1,18 @@
+{
+  "request": {
+    "headers": {
+      "Authorization": "<redacted>"
+    },
+    "method": "POST",
+    "path": "/api/integrations/discord/report?workspace_id=ws-alpha"
+  },
+  "response": {
+    "body": {
+      "detail": "Insufficient workspace role"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 403
+  }
+}

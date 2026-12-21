@@ -102,15 +102,20 @@ func block(it Item) string {
 		b += fmt.Sprintf("\n-# <t:%d:f>", it.At) // Discord renders it as a date and time in the reader's time zone
 	}
 	b += "\n```\n" + title + "\n```"
-	if u, err := url.Parse(it.URL); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" &&
-		!strings.ContainsAny(it.URL, "<>() \t\r\n") && len(it.URL) <= 500 {
-		label := "Read article"
-		if source != "" {
-			label = escape(cut(source, 40)) + " · " + label
-		}
-		b += "\n-# [" + label + "](<" + it.URL + ">)"
+	return b + link(it.URL, source)
+}
+
+// link is the small "source · Read article" line for a safe http(s) URL ("" otherwise).
+func link(raw, source string) string {
+	if u, err := url.Parse(raw); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
+		strings.ContainsAny(raw, "<>() \t\r\n") || len(raw) > 500 {
+		return ""
 	}
-	return b
+	label := "Read article"
+	if source != "" {
+		label = escape(cut(source, 40)) + " · " + label
+	}
+	return "\n-# [" + label + "](<" + raw + ">)"
 }
 
 // splitSource splits Google News' "Headline - Source" into its two parts.

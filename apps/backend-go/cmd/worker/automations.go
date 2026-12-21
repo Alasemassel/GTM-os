@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"time"
@@ -16,7 +17,9 @@ import (
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/crmpush"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/poller"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/queue"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/schedboot"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/secrets"
+	"github.com/debpalash/OpenGTM/apps/backend-go/internal/signalfilter"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/signalnotify"
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/workbook"
 )
@@ -57,6 +60,7 @@ func buildAutomations(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, w
 	a := cfg.Flags.Automations
 	queue.AllowJobType(jobTriggerEval)
 	queue.AllowJobType(jobWatchPoll)
+	queue.AllowJobType(schedboot.WeeklyReportJobType)
 
 	// The poller core, HTTP sources and provider collectors share ONE egress client and host
 	// spacer; AppEnv and EgressAllowHosts equal the client's.
@@ -71,8 +75,17 @@ func buildAutomations(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, w
 	}
 	pollDeps := poller.HandlerDeps{PyDeps: py, Hook: emitter, Enabled: cfg.Flags.IntentPollerEnabled,
 		PGStore: cfg.Flags.PGLeadStore, Backfill: a.PollerBackfill, Log: log}
+	var discord *signalnotify.Notifier
 	if local != nil { // Discord alerts: on for a workspace once it saves DISCORD_WEBHOOK_URL
-		pollDeps.Notify = (&signalnotify.Notifier{Secrets: local, Client: wbDeps.Client, Log: log}).Notify
+		discord = &signalnotify.Notifier{Secrets: local, Client: wbDeps.Client, Log: log}
+		pollDeps.Notify = discord.Notify
+		pollDeps.ExcludeTerms = func(ctx context.Context, ws string) string {
+			v, src, err := local.Get(ctx, ws, signalfilter.TermsKey)
+			if err != nil || src != secrets.SourceWorkspace {
+				return ""
+			}
+			return v
+		}
 	}
 	queue.RegisterFailureHook(jobWatchPoll, func(ctx context.Context, n queue.FailureNotice) error {
 		return poller.Reconcile(ctx, core, n)
@@ -92,5 +105,25 @@ func buildAutomations(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, w
 	return map[string]runner{
 		jobTriggerEval: func(ctx context.Context, c *queue.Claim) error { return autoengine.Handle(ctx, evalDeps, c) },
 		jobWatchPoll:   func(ctx context.Context, c *queue.Claim) error { return poller.Handle(ctx, pollDeps, c) },
+		schedboot.WeeklyReportJobType: func(ctx context.Context, c *queue.Claim) error {
+			return weeklyReport(ctx, pool, discord, log, c)
+		},
 	}
+}
+
+// weeklyReport posts the workspace's weekly GTM report to its Discord channel. Failures are logged,
+// never retried: a retry after a partly sent report would post it twice.
+func weeklyReport(ctx context.Context, pool *pgxpool.Pool, n *signalnotify.Notifier, log *slog.Logger, c *queue.Claim) error {
+	if n == nil || c == nil || c.WorkspaceID == "" || !n.WeeklyEnabled(ctx, c.WorkspaceID) {
+		return nil
+	}
+	if err := n.SendReport(ctx, pool, c.WorkspaceID, time.Now()); err != nil && !errors.Is(err, signalnotify.ErrNoWebhook) {
+		var se *signalnotify.StatusError
+		status := 0
+		if errors.As(err, &se) {
+			status = se.Status
+		}
+		log.Warn("discord weekly report failed", "workspace_id", c.WorkspaceID, "status", status, "reason", err.Error())
+	}
+	return nil
 }

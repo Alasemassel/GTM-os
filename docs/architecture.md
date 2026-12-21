@@ -250,6 +250,36 @@ escaped. The webhook URL is never logged. `POST /api/integrations/discord/test`
 (editor or admin, `integrations.manage`) sends a fixed test message from
 Settings.
 
+**Weekly report.** Every Monday from 13:00 UTC the scheduler's
+`discord_weekly_report` subsystem (`internal/schedboot/weeklyreport.go`)
+enqueues one job per workspace that saved `DISCORD_WEBHOOK_URL`, with the fire
+key `discord_weekly_report:<workspace>:<ISO week>`; a job of any status under
+that key blocks a second one, so a week is sent at most once. The worker
+(`cmd/worker/automations.go`) skips it when the non-secret
+`DISCORD_WEEKLY_REPORT` is `off` (blank = on), then `signalnotify.SendReport`
+reads the last seven days inside `tenancy.InWorkspace`
+(`internal/db/queries/weekly_report.sql`): signal count, top four topic labels,
+the three latest headlines, companies added, row counts of the MSAs, Mosques and
+Professional associations workbooks, audiences and the three largest, outreach
+sequences in draft, and completed workbook runs. Empty sections are left out
+and long reports split into 1900-character messages. Failures are logged, not
+retried. `POST /api/integrations/discord/report` (`integrations.manage`) sends
+it now from the Settings button "Send weekly report now".
+
+### Signal filters
+
+Before a poll inserts signals, `poller.cleanEvents` (pure rules in
+`internal/signalfilter`) skips items whose headline is clearly not English
+(mostly non-Latin letters, or almost no English function words plus foreign
+function words or diacritics), items matching the workspace's
+`SIGNAL_EXCLUDE_TERMS` (Settings → Integrations → Signal filters;
+comma-separated, case-insensitive whole words or phrases against headline and
+source), and near-duplicates: the same normalised headline (lowercase,
+" - Publisher" removed, punctuation collapsed) as a signal of the last 14 days or
+an earlier item of the same batch. A re-polled item with the same signal id is
+still counted as a dupe. Skipped items are never inserted or posted; the
+`watch_poll done` log line counts them as `skipped`.
+
 ### Integration sign-in (OAuth)
 
 `internal/oauthconn` lets an editor or admin connect Google Sheets, HubSpot,

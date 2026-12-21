@@ -389,3 +389,49 @@ func (q *Queries) SignalTypeCounts(ctx context.Context) ([]SignalTypeCountsRow, 
 	}
 	return items, nil
 }
+
+const signalsSince = `-- name: SignalsSince :many
+SELECT id, company, signal_type, title, source_url, created_at
+FROM signals
+WHERE workspace_id = current_setting('app.workspace_id', true)
+  AND created_at >= $1::float8
+ORDER BY created_at DESC, id DESC
+LIMIT 5000
+`
+
+type SignalsSinceRow struct {
+	ID         string
+	Company    pgtype.Text
+	SignalType pgtype.Text
+	Title      pgtype.Text
+	SourceUrl  pgtype.Text
+	CreatedAt  pgtype.Float8
+}
+
+// Recent signals, newest first: near-duplicate check in the poller and the weekly Discord report.
+func (q *Queries) SignalsSince(ctx context.Context, cutoff float64) ([]SignalsSinceRow, error) {
+	rows, err := q.db.Query(ctx, signalsSince, cutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SignalsSinceRow
+	for rows.Next() {
+		var i SignalsSinceRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Company,
+			&i.SignalType,
+			&i.Title,
+			&i.SourceUrl,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

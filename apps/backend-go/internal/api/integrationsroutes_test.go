@@ -409,6 +409,8 @@ func replayIntegrationFixtures(t *testing.T, e settingsEnv) []string {
 		{"ws_list_no_auth", "GET", "/api/settings/workspace-integrations", "", nil},
 		{"discord_test_member_forbidden", "POST", "/api/integrations/discord/test" + q, "", bh},
 		{"discord_test_unset", "POST", "/api/integrations/discord/test" + q, "", ah},
+		{"discord_report_member_forbidden", "POST", "/api/integrations/discord/report" + q, "", bh},
+		{"discord_report_unset", "POST", "/api/integrations/discord/report" + q, "", ah},
 		{"oauth_providers", "GET", "/api/integrations/oauth/providers" + q, "", bh},
 		{"oauth_providers_no_auth", "GET", "/api/integrations/oauth/providers", "", nil},
 		{"oauth_start_member_forbidden", "POST", "/api/integrations/sheets/oauth/start" + q, "", bh},

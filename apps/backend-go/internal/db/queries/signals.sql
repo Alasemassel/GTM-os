@@ -91,3 +91,12 @@ SELECT count(id)::bigint
 FROM signals
 WHERE workspace_id = current_setting('app.workspace_id', true)
   AND created_at >= @previous_cutoff::float8 AND created_at < @cutoff::float8;
+
+-- name: SignalsSince :many
+-- Recent signals, newest first: near-duplicate check in the poller and the weekly Discord report.
+SELECT id, company, signal_type, title, source_url, created_at
+FROM signals
+WHERE workspace_id = current_setting('app.workspace_id', true)
+  AND created_at >= @cutoff::float8
+ORDER BY created_at DESC, id DESC
+LIMIT 5000;
