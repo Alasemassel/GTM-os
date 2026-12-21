@@ -245,12 +245,12 @@ func (s integrationRoutes) discordTest(w http.ResponseWriter, r *http.Request) {
 	if s.pool != nil {
 		var it signalnotify.Item
 		err := tenancy.InWorkspace(r.Context(), s.pool, ws, func(tx pgx.Tx) error {
-			return tx.QueryRow(r.Context(), `SELECT coalesce(company,''), coalesce(signal_type,''), coalesce(title,''), coalesce(source_url,'')
-				FROM signals WHERE workspace_id = $1 ORDER BY created_at DESC LIMIT 1`, ws).Scan(&it.Company, &it.Type, &it.Title, &it.URL)
+			return tx.QueryRow(r.Context(), `SELECT coalesce(company,''), coalesce(signal_type,''), coalesce(title,''), coalesce(source_url,''), coalesce(created_at,0)::bigint
+				FROM signals WHERE workspace_id = $1 ORDER BY created_at DESC LIMIT 1`, ws).Scan(&it.Company, &it.Type, &it.Title, &it.URL, &it.At)
 		})
 		if err == nil {
 			if msgs := signalnotify.Format([]signalnotify.Item{it}); len(msgs) == 1 {
-				msg = "-# Test message · sample of the latest signal\n" + msgs[0]
+				msg = "-# Test message · sample of the latest signal\n\n" + msgs[0]
 			}
 		}
 	}

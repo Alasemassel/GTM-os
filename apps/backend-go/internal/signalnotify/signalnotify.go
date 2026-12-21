@@ -33,6 +33,8 @@ const (
 // Item is one inserted signal.
 type Item struct {
 	Company, Type, Title, URL string
+	// At is the signal time in Unix seconds (0 = unknown); shown in each reader's own time zone.
+	At int64
 }
 
 var massMention = regexp.MustCompile(`(?i)@(everyone|here)`)
@@ -95,7 +97,11 @@ func block(it Item) string {
 	title, source := splitSource(strings.Join(strings.Fields(it.Title), " "))
 	// Inside a code box only backticks matter; mentions never ping (allowed_mentions is empty).
 	title = strings.ReplaceAll(cut(title, maxTitle), "`", "'")
-	b := "**" + escape(cut(company, 60)) + "**  `" + TopicLabel(title, it.Company) + "`\n```\n" + title + "\n```"
+	b := "**" + escape(cut(company, 60)) + "**  `" + TopicLabel(title, it.Company) + "`"
+	if it.At > 0 {
+		b += fmt.Sprintf("\n-# <t:%d:f>", it.At) // Discord renders it as a date and time in the reader's time zone
+	}
+	b += "\n```\n" + title + "\n```"
 	if u, err := url.Parse(it.URL); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" &&
 		!strings.ContainsAny(it.URL, "<>() \t\r\n") && len(it.URL) <= 500 {
 		label := "Read article"
@@ -116,12 +122,12 @@ func splitSource(title string) (string, string) {
 }
 
 // Format renders the items as one or more messages (each within 1900 characters):
-// a header, at most 10 signal blocks in total, then a "+N more" line.
+// at most 10 signal blocks in total, then a "+N more" line.
 func Format(items []Item) []string {
 	if len(items) == 0 {
 		return nil
 	}
-	msgs := []string{fmt.Sprintf("**New signals (%d)**", len(items))}
+	msgs := []string{""}
 	shown := 0
 	for _, it := range items {
 		if shown == maxLines {
@@ -129,9 +135,12 @@ func Format(items []Item) []string {
 		}
 		blk := block(it)
 		last := &msgs[len(msgs)-1]
-		if len([]rune(*last))+2+len([]rune(blk)) > maxChars-40 {
+		switch {
+		case *last == "":
+			*last = blk
+		case len([]rune(*last))+2+len([]rune(blk)) > maxChars-40:
 			msgs = append(msgs, blk)
-		} else {
+		default:
 			*last += "\n\n" + blk
 		}
 		shown++

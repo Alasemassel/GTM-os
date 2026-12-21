@@ -236,7 +236,7 @@ func EmitEvents(ctx context.Context, tx pgx.Tx, hook automationhook.Hook, w Watc
 			return out, fmt.Errorf("poller: insert signal: %w", err)
 		}
 		out.Inserted++
-		out.Items = append(out.Items, signalnotify.Item{Company: company, Type: ev.SignalType, Title: ev.Title, URL: ev.SourceURL})
+		out.Items = append(out.Items, signalnotify.Item{Company: company, Type: ev.SignalType, Title: ev.Title, URL: ev.SourceURL, At: int64(created)})
 		ref := automationhook.SignalRef{PK: id, Type: ev.SignalType, CompanyID: w.CompanyID, PersonID: w.PersonID}
 		if l != 0 {
 			ll := l
