@@ -1,31 +1,23 @@
-# GTM OS
+# Wasat GTM OS
 
-Our self-hosted GTM and marketing environment: build lists, enrich companies
-and people, track signals, and push results to a CRM, all driven from Claude
-Code. GTM OS is a fork of [OpenGTM](https://github.com/debpalash/OpenGTM) 4.2.0
-(AGPL-3.0, see `NOTICE`).
+Wasat's self-hosted go-to-market and marketing workspace. It holds the MSAs,
+mosques and associations we partner with, enriches them from public pages,
+watches the news and competitors, runs the Issue Radar agents, posts alerts and
+a weekly report to Discord, and drafts outreach that a person reviews and sends.
+It can be driven from the web app or from Claude Code.
 
 | Path | What |
 |---|---|
 | `apps/backend-go/` | Go backend: API, worker, scheduler, MCP server, migrations |
 | `apps/web/` | Web UI (React, Vite, Bun) |
+| `apps/claude-runner/` | Claude Code runner for the in-app chat |
 | `apps/docs/` | Documentation site |
 | `apps/browser-service/` | Internal browser automation (Python) |
-| `gtm/` | Our GTM rules (`RULES.md`) and optional targeting defaults (`ICP.md`) |
+| `gtm/` | Wasat GTM rules (`RULES.md`), targeting defaults (`ICP.md`), team guide |
 | `.claude/` | Claude Code skills and approval settings |
 | `.mcp.json` | Connects Claude Code to the GTM OS MCP server |
 | `qa/smoke.sh` | chrome-agent smoke test |
 | `docs/` | Architecture, runbooks, ADRs |
-
-## Roadmap
-
-Plan, step status and the map of how GTM OS works:
-[GTM OS roadmap](https://claude.ai/artifact/9khc8fB33ibYkkgKyMfA8g) (private
-Claude artifact; ask for access). Every step ends with a chrome-agent check
-(`qa/smoke.sh`).
-
-Workstreams: F foundation, A Claude Code layer, B Odoo CRM, C output
-channels, D ops and docs, E UI.
 
 ## Run it locally
 
@@ -33,28 +25,39 @@ Needs Docker with Compose v2.20 or later.
 
 ```bash
 scripts/install.sh --no-start   # creates .env (gitignored) with random keys
-docker compose up -d --build
+docker compose --profile mcp --profile claude up -d --build
 docker compose ps
 ```
 
-Open `http://localhost:3000` (or the `PORT` in `.env`), go to `/setup`, and
+Open `http://localhost:3100` (the `PORT` in `.env`), go to `/setup`, and
 enter the one-time token from `docker compose logs api-go | grep -i 'setup token'`.
 
 ```bash
-docker compose --profile demo up seed-go   # demo workbook (after /setup)
-docker compose --profile mcp up -d         # MCP server for agents
-docker compose down                        # stop; data stays in Docker volumes
+docker compose down   # stop; data stays in the Docker volumes
 ```
-
-The Compose project is named `opengtm`, so an existing OpenGTM install's
-database volumes are reused.
 
 Building from source without Docker: see `AGENTS.md` (`make build`, `make test`).
 
-## Claude Code
+## Connections
+
+All set up from **Settings** in the web app, per workspace:
+
+- **Claude Code chat:** Settings → AI Providers → Claude Code → **Connect Claude**
+  (an admin signs in with the Claude subscription once).
+- **Google Sheets, HubSpot, Airtable, Salesforce:** Settings → Integrations →
+  **Connect with …** once the provider's OAuth client is in `.env`
+  (`GOOGLE_OAUTH_CLIENT_ID` / `_SECRET`, etc.; redirect URI
+  `http://localhost:3100/api/integrations/oauth/callback`, base from `PUBLIC_BASE_URL`).
+- **Discord:** Settings → Integrations → Discord → paste the channel webhook.
+  New signals and the Monday report are posted there.
+- **Issue Radar (wasat-agents):** set `WASAT_AGENTS_URL`; the Agents tab runs
+  the agents and imports their finds.
+
+## Claude Code in a terminal
 
 1. In the web UI, mint an MCP token (read: `leads:read records:read`; add
-   `workbooks:write` to let Claude Code fill workbook cells).
+   `workbooks:write` to let Claude Code fill workbook cells), or run
+   `scripts/gtm-session.sh` for a short-lived token.
 2. `export OPENGTM_MCP_TOKEN=ycp_...` and start Claude Code in this folder.
    To let it write (e.g. `gtm-fill-column`), also `export MCP_WRITE_ENABLED=1`.
    Writes are capped per workspace per day: 200 writes and 50 enrichments by
@@ -63,32 +66,26 @@ Building from source without Docker: see `AGENTS.md` (`make build`, `make test`)
    enrolling, automations and deletes always ask before running.
 
 Skills in `.claude/skills/`: `gtm-list-build`, `gtm-account-brief`,
-`gtm-enrich`, `gtm-draft-outreach`, `gtm-weekly-report`, `gtm-fill-column`. They are generic:
-targeting comes from your request, with optional defaults in `gtm/ICP.md`.
+`gtm-enrich`, `gtm-draft-outreach`, `gtm-weekly-report`, `gtm-fill-column`,
+`wasat-radar`. Targeting defaults come from `gtm/ICP.md`.
 
 ## Testing
 
 ```bash
-qa/smoke.sh http://localhost:3000/login F1
+qa/smoke.sh http://localhost:3100/login F1
 ```
 
 Fails on uncaught exceptions, `console.error`, failed requests and HTTP
 4xx/5xx; saves a screenshot and the event log under `qa/out/` (gitignored).
 Needs [chrome-agent](https://github.com/captivus/chrome-agent).
 
-## Upstream fixes
-
-OpenGTM is kept as a remote for picking fixes by hand; nothing syncs
-automatically.
-
-```bash
-git remote add upstream https://github.com/debpalash/OpenGTM.git
-git fetch upstream
-git cherry-pick <commit>   # same paths as upstream since the flatten
-```
-
 ## Rules
 
 Anything that contacts people (email, LinkedIn, sequencers) is a GTM action
-governed by `gtm/RULES.md`: agents draft, a human approves and sends. Never
-commit `.env` files or tokens.
+governed by `gtm/RULES.md`: agents draft, a human approves and sends. Wasat is
+pre-launch and not SEC-registered: say what it is designed to do, never promise
+returns or "guaranteed halal". Never commit `.env` files or tokens.
+
+## License
+
+AGPL-3.0. See `LICENSE` and `NOTICE`.
