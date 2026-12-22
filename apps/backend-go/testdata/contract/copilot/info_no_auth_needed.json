@@ -11,6 +11,10 @@
     "body": {
       "actions": [
         {
+          "description": "Search companies and people in Records",
+          "name": "search_records"
+        },
+        {
           "description": "Search leads in the database",
           "name": "search_leads"
         },

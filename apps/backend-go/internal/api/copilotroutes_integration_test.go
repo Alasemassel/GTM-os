@@ -282,7 +282,7 @@ func ckCount(t *testing.T, q string) int {
 
 func TestInfoUnauthenticated(t *testing.T) {
 	e := newCKEnv(t, true)
-	want := `{"actions":[{"name":"search_leads","description":"Search leads in the database"},{"name":"get_lead_stats","description":"Get pipeline statistics"},{"name":"update_lead_status","description":"Update a lead's status"},{"name":"start_collection","description":"Start collecting new leads"},{"name":"find_people_at_company","description":"Research people at one named company"}]}`
+	want := `{"actions":[{"name":"search_records","description":"Search companies and people in Records"},{"name":"search_leads","description":"Search leads in the database"},{"name":"get_lead_stats","description":"Get pipeline statistics"},{"name":"update_lead_status","description":"Update a lead's status"},{"name":"start_collection","description":"Start collecting new leads"},{"name":"find_people_at_company","description":"Research people at one named company"}]}`
 	for _, m := range []string{"GET", "POST"} {
 		for _, hdr := range []map[string]string{nil, {"Authorization": "Bearer garbage"}, e.as("alice", "ws-nope")} {
 			rec := e.req(m, "/api/copilotkit/info", hdr)
