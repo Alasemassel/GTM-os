@@ -23,8 +23,8 @@ func signalID(w WatchRow, ev DetectedEvent) string {
 	return SignalEventID(w.WorkspaceID, w.Kind, StableCompanyID(rc, w.Target), ev.SignalType, ev.NaturalEventID)
 }
 
-// cleanEvents drops non-English headlines, headlines matching the workspace's
-// exclude terms, and near-duplicates (same normalised headline as a signal of the
+// cleanEvents drops headlines matching the workspace's
+// exclude terms and near-duplicates (same normalised headline as a signal of the
 // last 14 days or an earlier item of this batch). A re-polled item (same signal
 // id) is left to EmitEvents, which counts it as a dupe. tx is the workspace's.
 func cleanEvents(ctx context.Context, tx pgx.Tx, w WatchRow, evs []DetectedEvent, terms []string, now time.Time) ([]DetectedEvent, int, error) {
@@ -44,7 +44,7 @@ func cleanEvents(ctx context.Context, tx pgx.Tx, w WatchRow, evs []DetectedEvent
 		key := signalfilter.Normalize(ev.Title)
 		id := signalID(w, ev)
 		prev, dup := seen[key]
-		if signalfilter.NotEnglish(ev.Title) || signalfilter.Excluded(ev.Title+" "+ev.Source, terms) ||
+		if signalfilter.Excluded(ev.Title+" "+ev.Source, terms) ||
 			(key != "" && dup && prev != id) {
 			skipped++
 			continue

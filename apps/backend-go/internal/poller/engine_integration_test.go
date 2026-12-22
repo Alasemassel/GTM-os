@@ -1179,7 +1179,7 @@ func TestCompanyLinkedFeedWatchInsertsSignal(t *testing.T) {
 	pool, ctx := eSetup(t)
 	const cid = "p08t15-co1"
 	if err := tenancy.InWorkspace(ctx, pool, eWS, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO company_entities(id, workspace_id, canonical_name) VALUES ($1, $2, 'Wahed') ON CONFLICT (id) DO NOTHING`, cid, eWS); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO company_entities(id, workspace_id, canonical_name) VALUES ($1, $2, 'UiPath') ON CONFLICT (id) DO NOTHING`, cid, eWS); err != nil {
 			return err
 		}
 		return nil
@@ -1223,7 +1223,7 @@ func TestCompanyLinkedFeedWatchInsertsSignal(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if len(companies) != 1 || companies[0] != "Wahed" {
+	if len(companies) != 1 || companies[0] != "UiPath" {
 		t.Fatalf("signal companies = %v", companies)
 	}
 }

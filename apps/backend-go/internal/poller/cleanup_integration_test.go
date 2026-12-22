@@ -13,7 +13,7 @@ import (
 	"github.com/debpalash/OpenGTM/apps/backend-go/internal/testpg"
 )
 
-// A foreign headline, an excluded term, a near-duplicate of a recent signal and a
+// Two excluded terms, a near-duplicate of a recent signal and a
 // same-batch near-duplicate are skipped; only the good item is inserted.
 func TestPollSkipsForeignExcludedAndDuplicateHeadlines(t *testing.T) {
 	const ws, wid, lead = "ws-signal-clean", "w-signal-clean", 8_100_001
@@ -40,7 +40,7 @@ func TestPollSkipsForeignExcludedAndDuplicateHeadlines(t *testing.T) {
 			return err
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO signals (id, workspace_id, company, signal_type, title, created_at, read)
-			VALUES ('old-1', $1, 'Acme', 'news', 'Wahed Launches New Fund - Yahoo Finance', $2, false)`, ws, float64(now.Add(-24*time.Hour).Unix()))
+			VALUES ('old-1', $1, 'Acme', 'news', 'UiPath Launches New Agents - Yahoo Finance', $2, false)`, ws, float64(now.Add(-24*time.Hour).Unix()))
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -49,11 +49,11 @@ func TestPollSkipsForeignExcludedAndDuplicateHeadlines(t *testing.T) {
 		return DetectedEvent{SignalType: "news", NaturalEventID: id, Title: title, Source: "google_news", OccurredAt: float64(now.Unix())}
 	}
 	evs := []DetectedEvent{
-		ev("1", "Ben’Imana ibaye filime ya mbere Nyarwanda yanditse amateka mu bihembo bya Oscars - KigaliToday"),
+		ev("1", "Lagos fintech raises seed round in Nigeria - TechCabal"),
 		ev("2", "Dune trailer drops this week - Variety"),
-		ev("3", "Wahed launches new fund! - Reuters"),
-		ev("4", "Halogen Shariah Bitcoin ETF debuts as Bursa Malaysia's most traded ETF - The Edge"),
-		ev("5", "Halogen Shariah Bitcoin ETF debuts as Bursa Malaysia's most traded ETF - Yahoo"),
+		ev("3", "UiPath launches new agents! - Reuters"),
+		ev("4", "BNP Paribas moves AI workloads on-prem under DORA - Les Echos"),
+		ev("5", "BNP Paribas moves AI workloads on-prem under DORA - Yahoo"),
 	}
 	d := HandlerDeps{terms: []string{"nigeria", "trailer"}}
 	d.Pool = pool

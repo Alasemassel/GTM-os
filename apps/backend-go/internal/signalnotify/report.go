@@ -20,7 +20,7 @@ import (
 const WeeklyKey = "DISCORD_WEEKLY_REPORT"
 
 // ReportWorkbooks are the workbooks whose row counts the report lists (case-insensitive names).
-var ReportWorkbooks = []string{"msas", "mosques", "professional associations"}
+var ReportWorkbooks = []string{"finance & ops leaders", "sales leaders", "hr & marketing leaders", "cios & it leaders (sovereignty)", "consultancies & agencies", "starter pack candidates"}
 
 // Count is a named number.
 type Count struct {

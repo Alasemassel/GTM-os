@@ -10,13 +10,13 @@ func TestFormatReport(t *testing.T) {
 	to := time.Date(2026, 12, 21, 13, 0, 0, 0, time.UTC)
 	r := Report{From: to.AddDate(0, 0, -7), To: to,
 		Signals: []Item{
-			{Company: "Wahed", Title: "Wahed launches new fund - Reuters", URL: "https://example.com/a"},
-			{Company: "Halogen", Title: "Halogen Shariah Bitcoin ETF debuts"},
-			{Company: "UCLA MSA", Title: "Muslim Students Association hosts iftar"},
-			{Company: "X", Title: "Islamic finance summit announced"},
-			{Company: "Y", Title: "Another bitcoin note"},
+			{Company: "UiPath", Title: "UiPath launches new agents - Reuters", URL: "https://example.com/a"},
+			{Company: "Orange", Title: "Orange bets on generative AI"},
+			{Company: "Fnac", Title: "Fnac appoints new CIO"},
+			{Company: "X", Title: "Ops leaders summit announced"},
+			{Company: "Y", Title: "Another AI note"},
 		},
-		Workbooks: []Count{{"MSAs", 49}, {"Mosques", 57}},
+		Workbooks: []Count{{"Sales leaders", 49}, {"Starter Pack candidates", 57}},
 		Audiences: []Count{{"A", 120}, {"B", 50}, {"C", 10}, {"D", 1}},
 		Drafts:    2,
 	}
@@ -28,9 +28,9 @@ func TestFormatReport(t *testing.T) {
 	for _, want := range []string{
 		"**Weekly GTM report** · Dec 14 – Dec 21, 2026",
 		"**Signals this week:** 5",
-		"Crypto & Shariah 2 · ",
-		"**Wahed** `Competitor move` — Wahed launches new fund\n-# [Reuters · Read article](<https://example.com/a>)",
-		"**MSAs:** 49 rows\n**Mosques:** 57 rows",
+		"AI at work 2 · ",
+		"**UiPath** `Alternatives` — UiPath launches new agents\n-# [Reuters · Read article](<https://example.com/a>)",
+		"**Sales leaders:** 49 rows\n**Starter Pack candidates:** 57 rows",
 		"**Audiences:** 4 · largest: A (120) · B (50) · C (10)",
 		"**Outreach drafts waiting:** 2",
 	} {

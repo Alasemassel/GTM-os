@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sign in once and save a short-lived API access token for Claude Code to work in the Wasat workspace.
+# Sign in once and save a short-lived API access token for Claude Code to work in the Hyko workspace.
 # The password is read silently and never stored; the token goes to ~/.opengtm-session (mode 600). Delete it when done.
 set -euo pipefail
 BASE="${OPENGTM_URL:-http://localhost:3100}"
