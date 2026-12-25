@@ -27,7 +27,7 @@ import { useTheme, type ThemePreference } from "@/design-system/theme/use-theme"
 import { useUIScale, type UIScalePreference } from "@/design-system/theme/use-ui-scale"
 import { deleteConversation } from "@/lib/api"
 import { queryClient, queryKeys } from "@/lib/query-client"
-import { AGENT_ROUTES, NAVIGATION_AREAS, isNavigationActive, OPEN_COMMAND_MENU_EVENT, OPEN_SHORTCUTS_EVENT, tabForPath, type SidebarTab } from "./navigation"
+import { AGENT_ROUTES, NAVIGATION_AREAS, activeNavigation, isNavigationActive, OPEN_COMMAND_MENU_EVENT, OPEN_SHORTCUTS_EVENT, tabForPath, type SidebarTab } from "./navigation"
 import { NavAreas, useAreaDisclosure } from "./nav-areas"
 import "./shell.css"
 import { connection } from "@/lib/native-connection"
@@ -202,7 +202,7 @@ export function AppSidebar() {
           iconOnly={iconOnly} disclosure={disclosure} activeTasks={activeJobs} onNavigate={() => { setNewChatOpen(false); closeMobile() }} />}
         {!iconOnly && tab === "agents" && <SidebarGroup><SidebarMenu>
           {AGENT_PAGES.map(item => <SidebarMenuItem key={item.to}>
-            <SidebarMenuButton isActive={isNavigationActive(pathname, item.to)} render={<NavLink to={item.to} />} onClick={closeMobile}>
+            <SidebarMenuButton isActive={activeNavigation(pathname, AGENT_PAGES)?.to === item.to} render={<NavLink to={item.to} end={item.to === "/hyko-agents"} />} onClick={closeMobile}>
               <item.icon aria-hidden="true" /><span>{item.label === "Agents" ? "Hyko agents" : item.label}</span>
               {item.to === "/agents" && activeJobs > 0 && <span className="ml-auto text-xs text-muted-foreground">{activeJobs}</span>}
             </SidebarMenuButton>

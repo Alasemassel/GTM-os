@@ -19,7 +19,7 @@ describe("shared application navigation", () => {
     expect([...routes].sort()).toEqual([
       "/overview", "/companies", "/people", "/chat", "/leads", "/audiences", "/workbooks", "/templates", "/search",
       "/agents", "/outreach", "/automations", "/watches", "/signals", "/sources",
-      "/analytics", "/agency", "/campaigns", "/notifications", "/settings", "/hyko-agents",
+      "/analytics", "/agency", "/campaigns", "/notifications", "/settings", "/hyko-agents", "/hyko-agents/week", "/hyko-agents/seo",
     ].sort())
   })
   test("keeps every single-key shortcut unique and unchanged", () => {
@@ -29,6 +29,7 @@ describe("shared application navigation", () => {
       d: "/overview", b: "/companies", e: "/people", w: "/workbooks", a: "/audiences", i: "/signals", o: "/outreach",
       h: "/chat", t: "/agents", u: "/automations", v: "/watches", p: "/campaigns", r: "/sources", m: "/templates",
       y: "/analytics", f: "/search", l: "/leads", k: "/agency", n: "/notifications", s: "/settings", q: "/hyko-agents",
+      j: "/hyko-agents/week", g: "/hyko-agents/seo",
     })
   })
   test("organises pages into the seven task areas plus Home and Assistant", () => {
@@ -36,7 +37,7 @@ describe("shared application navigation", () => {
       .toEqual(["Agents", "Find", "Records", "Enrich", "Engage", "Measure", "Admin"])
     expect(NAVIGATION_AREAS.filter(area => area.placement === "top").map(area => area.label)).toEqual(["Home", "Assistant"])
     const pages = (id: string) => NAVIGATION_AREAS.find(area => area.id === id)?.pages.map(page => page.to)
-    expect(pages("agents")).toEqual(["/hyko-agents"])
+    expect(pages("agents")).toEqual(["/hyko-agents", "/hyko-agents/week", "/hyko-agents/seo"])
     expect(pages("find")).toEqual(["/search", "/sources", "/signals", "/watches"])
     expect(pages("records")).toEqual(["/companies", "/people", "/audiences", "/leads"])
     expect(pages("enrich")).toEqual(["/workbooks", "/templates", "/agents"])
@@ -65,6 +66,8 @@ describe("shared application navigation", () => {
   })
   test("titles pages and names the area for the breadcrumb", () => {
     expect(getPageTitle("/agents/job-123")).toBe("Tasks")
+    expect(getPageTitle("/hyko-agents")).toBe("Agents")
+    expect(getPageTitle("/hyko-agents/week")).toBe("This week")
     expect(getPageTitle("/agency/team-123")).toBe("Workspaces")
     expect(getBreadcrumbRoot("/workbooks/wb-1")).toBe("Enrich")
     expect(getBreadcrumbRoot("/overview")).toBe("Workspace")

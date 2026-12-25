@@ -8,9 +8,9 @@ name: opengtm
 # development defaults.
 #
 # Default `docker compose up`: postgres, redis, migrate (one-shot), api-go (API + embedded web UI), worker-go,
-# scheduler-go, browser (internal browser service) and nginx. Every Go-native path is on (GO_ALL_NATIVE=true):
-# there is no Python fallback. Opt-in profiles: `mcp` (MCP server, SSE), `demo` (seed-go: demo workbook),
-# `reacher` (email verification), `bench` (provider simulator).
+# scheduler-go, browser (internal browser service), hyko-agents (the Agents tab's engine) and nginx. Every
+# Go-native path is on (GO_ALL_NATIVE=true): there is no Python fallback. Opt-in profiles: `mcp` (MCP server,
+# SSE), `demo` (seed-go: demo workbook), `reacher` (email verification), `bench` (provider simulator).
 # First run: open /setup; the one-time setup token is in `docker compose logs api-go`.
 # See docs/go-port/runbooks/docker-compose.md.
 # ──────────────────────────────────────────────────────────────────
@@ -33,6 +33,8 @@ x-go-env: &go-env
   # Not covered by the master switch.
   COPILOT_GO_ENABLED: "true"
   GO_AI_BATCH_ENABLED: "true"
+  # Agents engine (apps/agents) behind the Agents tab.
+  HYKO_AGENTS_URL: ${HYKO_AGENTS_URL:-http://hyko-agents:8000}
   # Outreach: OUTREACH_PUBLIC_BASE_URL must be https unless APP_ENV=dev.
   OUTREACH_PUBLIC_BASE_URL: ${OUTREACH_PUBLIC_BASE_URL:-}
   # Internal browser service, reached over browser_net only.
@@ -83,6 +85,8 @@ services:
       - YUPCHA_PROVISION_RUNTIME_ROLE=1
       - YUPCHA_RUNTIME_DB_USER=${YUPCHA_RUNTIME_DB_USER:-yupcha_runtime}
       - YUPCHA_RUNTIME_DB_PASSWORD=${YUPCHA_RUNTIME_DB_PASSWORD:?YUPCHA_RUNTIME_DB_PASSWORD is required - run scripts/install.sh or set it in .env (see .env.example)}
+      # The agents engine's own login and its agents schema (internal/migrate/provision.go).
+      - HYKO_AGENTS_DB_PASSWORD=${HYKO_AGENTS_DB_PASSWORD:?HYKO_AGENTS_DB_PASSWORD is required - run scripts/install.sh or set it in .env (see .env.example)}
     depends_on:
       postgres:
         condition: service_healthy
@@ -430,10 +434,35 @@ services:
     networks:
       - lead_net
 
+  # ── Agents engine (apps/agents, Issue Radar) behind the Agents tab ──
+  # Internal network only: the API is its only client and sends Host: localhost (the engine's guard). Its tables
+  # are in Postgres (agents schema, its own login); hyko-agents-data keeps only the agents' working notes.
+  hyko-agents:
+    build:
+      context: ./apps/agents
+    image: opengtm-agents:local
+    environment:
+      # Its tables live in GTM OS's Postgres, in the agents schema, through its own login (migrate provisions both).
+      ISSUE_RADAR_DB: postgresql+psycopg://hyko_agents:${HYKO_AGENTS_DB_PASSWORD:?HYKO_AGENTS_DB_PASSWORD is required - run scripts/install.sh or set it in .env (see .env.example)}@postgres:5432/${POSTGRES_DB:-yupcha}
+      # Every model call goes to the API's internal AI endpoint, which serves the workspace's AI mode.
+      GTMOS_AI_URL: http://api-go:8000/internal/agents/v1
+      GTMOS_AI_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN is required - run scripts/install.sh or set it in .env (see .env.example)}
+    volumes:
+      - hyko-agents-data:/data
+      - hyko-agents-backups:/backups
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - lead_net
+
 volumes:
   pgdata:
   redisdata:
   claude-login:
+  hyko-agents-data:
+  hyko-agents-backups:
 
 networks:
   # Go services <-> browser service only; internal = no route to the outside.

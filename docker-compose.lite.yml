@@ -6,7 +6,7 @@
 #
 # What it does: does not start the `browser` service (Playwright + Chromium, a 1.9 GB image) and tells the Go
 # services there is none (BROWSER_SERVICE_URL empty). Everything else is identical: postgres, redis, migrate,
-# api-go (API + web UI), worker-go, scheduler-go, nginx.
+# api-go (API + web UI), worker-go, scheduler-go, hyko-agents, nginx.
 #
 # What does not work without it (checked by running this override):
 #   - collect, bulk_enrich, source_health_check and workbook collection-query jobs: the worker logs "collect

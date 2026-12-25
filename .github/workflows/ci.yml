@@ -40,6 +40,7 @@ jobs:
           BROWSER_SERVICE_TOKEN: ci
           POSTGRES_PASSWORD: ci
           YUPCHA_RUNTIME_DB_PASSWORD: ci
+          HYKO_AGENTS_DB_PASSWORD: ci
         run: |
           docker compose config -q
           docker compose --profile mcp config --services | grep -qx mcp
@@ -151,6 +152,42 @@ jobs:
       # Ubuntu 24.04 runners block unprivileged user namespaces; Chromium's sandbox needs them.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: uv run --frozen pytest -q
+
+  agents:
+    name: Agents engine tests (PostgreSQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: agents_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Every test app gets a schema of its own here: the suite runs on Postgres, as the engine does in GTM OS.
+      AGENTS_TEST_PG: postgresql+psycopg://postgres:postgres@localhost:5432/agents_test
+    defaults:
+      run:
+        working-directory: apps/agents
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.11'
+          enable-cache: true
+          cache-dependency-glob: apps/agents/requirements.txt
+      - run: uv venv
+      - run: uv pip install -r requirements.txt
+      - run: .venv/bin/python -m pytest -q
 
   secrets:
     name: Secret scan (gitleaks)

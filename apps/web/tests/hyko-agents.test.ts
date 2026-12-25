@@ -1,15 +1,10 @@
 import { expect, test } from "bun:test"
 
-import { orgKey, schoolKey } from "../src/pages/hyko-agents"
+import { WORKBOOK } from "../src/pages/hyko-agents"
 
-test("org names match across punctuation and case", () => {
-  expect(orgKey("Princeton Muslim Students' Association")).toBe(orgKey("Princeton Muslim Students Association"))
-  expect(orgKey("UH MSA")).toBe(orgKey("uh-msa"))
-  expect(orgKey("UH MSA")).not.toBe(orgKey("UNT MSA"))
-})
-
-test("the same university in the same state is one MSA", () => {
-  expect(schoolKey("University of Texas at Arlington", "TX")).toBe(schoolKey("University of Texas at Arlington ", "tx"))
-  expect(schoolKey("University of Texas at Arlington", "TX")).not.toBe(schoolKey("University of Texas at Arlington", "NJ"))
-  expect(schoolKey("", "TX")).toBe("")
+// The names must match the workbooks the API's importer (internal/api/hykoimport.go) creates, or the links vanish.
+test("each agent links the workbook the importer keeps its finds in", () => {
+  expect(WORKBOOK).toEqual({
+    radar: "Competitor issues", linkedin: "LinkedIn leads", starter: "Starter Pack prospects", content: "Content ideas", conferences: "Events",
+  })
 })

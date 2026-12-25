@@ -93,6 +93,7 @@ if [[ ! -f .env ]]; then
   umask 077
   postgres_password="$(random_hex 24)"
   runtime_password="$(random_hex 24)"
+  agents_db_password="$(random_hex 24)"
   secret_key="$(random_hex 48)"
   internal_token="$(random_hex 32)"
   browser_token="$(random_hex 32)"
@@ -109,6 +110,7 @@ if [[ ! -f .env ]]; then
     printf 'POSTGRES_USER=yupcha\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=yupcha\n' "$postgres_password"
     printf 'DATABASE_URL=postgresql://yupcha:%s@postgres:5432/yupcha\n' "$postgres_password"
     printf 'YUPCHA_RUNTIME_DB_USER=yupcha_runtime\nYUPCHA_RUNTIME_DB_PASSWORD=%s\n' "$runtime_password"
+    printf 'HYKO_AGENTS_DB_PASSWORD=%s\n' "$agents_db_password"
     printf 'APP_UID=%s\nAPP_GID=%s\n' "$app_uid" "$app_gid"
     if [[ -n "$lead_net_subnet" ]]; then
       printf '# 172.29.250.0/24 (the default) overlaps another Docker network on this machine\nLEAD_NET_SUBNET=%s\n' "$lead_net_subnet"
@@ -117,6 +119,11 @@ if [[ ! -f .env ]]; then
   echo "Created $install_root/.env (no default admin account is created)"
 else
   echo "Keeping existing $install_root/.env"
+  # Installs from before the agents engine have no password for its login: add one, keeping everything else.
+  if ! grep -q '^HYKO_AGENTS_DB_PASSWORD=.' .env; then
+    (umask 077; printf '\n# Added by scripts/install.sh\nHYKO_AGENTS_DB_PASSWORD=%s\n' "$(random_hex 24)" >> .env)
+    echo "Added HYKO_AGENTS_DB_PASSWORD to $install_root/.env"
+  fi
 fi
 
 if ((START_STACK)); then

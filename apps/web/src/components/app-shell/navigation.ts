@@ -1,6 +1,6 @@
 import {
-  Activity, Archive, BarChart3, BellRing, Bot, BrainCircuit, Building2, Database, LayoutTemplate, ListFilter,
-  Compass, House, Megaphone, MessageSquare, Radar, Search, Send, Settings, Table2, Users, Zap,
+  Activity, Archive, BarChart3, BellRing, Bot, BrainCircuit, Building2, CalendarCheck, Database, LayoutTemplate, ListFilter,
+  Compass, House, Megaphone, MessageSquare, Radar, Search, Send, Settings, Table2, TrendingUp, Users, Zap,
   type LucideIcon,
 } from "lucide-react"
 
@@ -24,6 +24,8 @@ export const NAVIGATION_AREAS: NavigationArea[] = [
   ] },
   { id: "agents", label: "Agents", icon: BrainCircuit, placement: "main", pages: [
     { to: "/hyko-agents", key: "q", icon: BrainCircuit, label: "Agents" },
+    { to: "/hyko-agents/week", key: "j", icon: CalendarCheck, label: "This week" },
+    { to: "/hyko-agents/seo", key: "g", icon: TrendingUp, label: "SEO hub" },
   ] },
   { id: "find", label: "Find", icon: Compass, placement: "main", pages: [
     { to: "/search", key: "f", icon: Search, label: "Search" },
@@ -68,8 +70,10 @@ export const isNavigationActive = (pathname: string, destination: string) =>
   pathname === destination || pathname.startsWith(`${destination}/`)
 export const getNavigationArea = (pathname: string) =>
   NAVIGATION_AREAS.find(area => area.pages.some(page => isNavigationActive(pathname, page.to)))
-export const getPageTitle = (pathname: string) =>
-  ALL_NAVIGATION.find(item => isNavigationActive(pathname, item.to))?.label ?? "GTM OS"
+/** The page a path belongs to: the deepest match, so /hyko-agents/week is "This week", not "Agents". */
+export const activeNavigation = (pathname: string, pages: NavigationPage[] = ALL_NAVIGATION) =>
+  pages.filter(item => isNavigationActive(pathname, item.to)).sort((a, b) => b.to.length - a.to.length)[0]
+export const getPageTitle = (pathname: string) => activeNavigation(pathname)?.label ?? "GTM OS"
 /** First breadcrumb: the area name. Home and Assistant are not areas, so a page
  * under them (or under no area) falls back to "Workspace". */
 export const getBreadcrumbRoot = (pathname: string) => {
@@ -82,7 +86,7 @@ export const OPEN_SHORTCUTS_EVENT = "opengtm:open-shortcuts"
 
 /** The sidebar's three tabs. Agents holds everything that runs on its own; Chat holds the Assistant and its history. */
 export type SidebarTab = "apps" | "agents" | "chat"
-export const AGENT_ROUTES = ["/hyko-agents", "/agents", "/automations"]
+export const AGENT_ROUTES = ["/hyko-agents", "/hyko-agents/week", "/hyko-agents/seo", "/agents", "/automations"]
 export const tabForPath = (pathname: string): SidebarTab =>
   pathname === "/chat" || pathname.startsWith("/chat/") ? "chat"
     : AGENT_ROUTES.some(r => pathname === r || pathname.startsWith(`${r}/`)) ? "agents" : "apps"
