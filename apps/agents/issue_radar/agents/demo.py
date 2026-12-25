@@ -4,10 +4,10 @@ from . import Assignment, IssueRef, RawComplaint
 
 # (title, theme, text, day offsets back from today at which it is reported). Canned demo data, not real complaints.
 PROBLEMS = [
-    ("Withdrawals take 5+ days", "Funding", "My withdrawal has been pending for days.", [0, 0, 0, 1, 1, 2, 2, 5, 8]),
-    ("Fees are unclear at checkout", "Fees", "I did not see the fee until after I confirmed.", [1, 3, 4, 6, 9, 11]),
+    ("Workflows fail without an error", "Reliability", "My workflow stopped running and showed no error at all.", [0, 0, 0, 1, 1, 2, 2, 5, 8]),
+    ("Credits run out mid-month", "Pricing", "I ran out of credits halfway through the month without warning.", [1, 3, 4, 6, 9, 11]),
     ("Support never answers", "Support", "I opened a ticket and got no reply.", [0, 2, 3, 3, 4, 7, 10, 12]),
-    ("App logs me out during market hours", "Reliability", "It kicked me out right at the open.", [0, 0, 1]),
+    ("Agent loses its login in the browser step", "Reliability", "The agent keeps getting logged out halfway through the task.", [0, 0, 1]),
 ]
 SOURCE_BIAS = {"reddit": 0, "app_store": 1, "review_sites": 2, "web": 3}
 
@@ -15,7 +15,7 @@ SOURCE_BIAS = {"reddit": 0, "app_store": 1, "review_sites": 2, "web": 3}
 class DemoAgent:
     """Deterministic fake data so the dashboard and board can be tried without a model or network."""
 
-    def collect(self, app_name: str, source: str, kind: str = "robo") -> list[RawComplaint]:
+    def collect(self, app_name: str, source: str, kind: str = "agent_builder") -> list[RawComplaint]:
         now = datetime.now(timezone.utc)
         items = []
         for index, (title, _theme, text, offsets) in enumerate(PROBLEMS):

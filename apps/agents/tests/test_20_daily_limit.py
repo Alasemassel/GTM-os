@@ -56,22 +56,22 @@ def test_a_burst_limit_is_still_retried():
 
 
 def test_the_run_stops_at_the_daily_cap_and_says_so_for_every_source_left(client, session):
-    for name in ("Betterment", "Wealthfront"):
+    for name in ("n8n", "Lindy"):
         client.post("/api/apps", json={"name": name})
     item = RawComplaint(url="https://reddit.com/a", author="u", posted_at=datetime(2026, 12, 1, tzinfo=timezone.utc), text="Six days", summary="slow")
     agent = FakeAgent({
-        ("Betterment", "reddit"): [item],
-        ("Betterment", "app_store"): DailyLimitReached("OpenRouter's daily limit of 50 free requests is used up."),
+        ("n8n", "reddit"): [item],
+        ("n8n", "app_store"): DailyLimitReached("OpenRouter's daily limit of 50 free requests is used up."),
     })
     run = run_collection(session, agent)
     rows = session.exec(select(SourceResult).where(SourceResult.run_id == run.id).order_by(SourceResult.id)).all()
-    assert [(r.app_name, r.source, r.status) for r in rows][:2] == [("Betterment", "reddit", "ok"), ("Betterment", "app_store", "failed")]
+    assert [(r.app_name, r.source, r.status) for r in rows][:2] == [("n8n", "reddit", "ok"), ("n8n", "app_store", "failed")]
     assert len(rows) == 8  # every source of every app is accounted for
     skipped = rows[2:]
     assert all(r.status == "failed" and "daily limit" in r.error for r in skipped)
     assert run.status == "partial"
     assert "daily limit" in run.error
-    assert agent.calls == [("Betterment", "reddit"), ("Betterment", "app_store")]  # nothing asked after the cap
+    assert agent.calls == [("n8n", "reddit"), ("n8n", "app_store")]  # nothing asked after the cap
 
 
 class LiveProviderError(Exception):
@@ -97,7 +97,7 @@ def test_the_reset_time_is_read_from_the_response_headers():
 
 
 def test_the_run_list_says_why_a_run_stopped(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
-    agent = FakeAgent({("Betterment", "reddit"): DailyLimitReached("OpenRouter's daily limit of 50 free requests is used up.")})
+    client.post("/api/apps", json={"name": "n8n"})
+    agent = FakeAgent({("n8n", "reddit"): DailyLimitReached("OpenRouter's daily limit of 50 free requests is used up.")})
     run_collection(session, agent)
     assert "daily limit" in client.get("/api/runs").json()[0]["error"]

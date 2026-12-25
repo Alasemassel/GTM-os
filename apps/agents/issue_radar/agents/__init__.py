@@ -13,7 +13,7 @@ class RawComplaint:
     text: str
     summary: str
     severity: int = 2
-    mentions: list[str] = field(default_factory=list)  # other investing apps the complaint names
+    mentions: list[str] = field(default_factory=list)  # other AI or automation tools the complaint names
     source: str = ""  # where it was found (reddit, quora, youtube...) when one search covers many sites
 
 
@@ -34,7 +34,7 @@ class Assignment:
 
 
 class Agent(Protocol):
-    def collect(self, app_name: str, source: str, kind: str = "robo") -> list[RawComplaint]: ...
+    def collect(self, app_name: str, source: str, kind: str = "agent_builder") -> list[RawComplaint]: ...
 
     def assign(self, complaint: RawComplaint, issues: list[IssueRef]) -> Assignment: ...
 

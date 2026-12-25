@@ -22,56 +22,56 @@ def statuses(session) -> dict[str, str]:
 
 
 def test_an_app_named_in_three_complaints_joins_the_competitors(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
-    agent = FakeAgent({("Betterment", "reddit"): [complaint(i, ["Wealthfront"]) for i in range(3)]})
+    client.post("/api/apps", json={"name": "n8n"})
+    agent = FakeAgent({("n8n", "reddit"): [complaint(i, ["Lindy"]) for i in range(3)]})
     run = run_collection(session, agent)
-    assert statuses(session)["Wealthfront"] == "tracked"
-    assert "Added to your competitors because complaints keep naming them: Wealthfront." in run.note
+    assert statuses(session)["Lindy"] == "tracked"
+    assert "Added to your competitors because complaints keep naming them: Lindy." in run.note
 
 
 def test_two_mentions_are_not_enough(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
-    agent = FakeAgent({("Betterment", "reddit"): [complaint(i, ["Acorns"]) for i in range(2)]})
+    client.post("/api/apps", json={"name": "n8n"})
+    agent = FakeAgent({("n8n", "reddit"): [complaint(i, ["Dust"]) for i in range(2)]})
     run_collection(session, agent)
-    assert "Acorns" not in statuses(session)
+    assert "Dust" not in statuses(session)
 
 
 def test_mentions_are_counted_across_sources_case_and_repeats_aside(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
+    client.post("/api/apps", json={"name": "n8n"})
     agent = FakeAgent({
-        ("Betterment", "reddit"): [complaint(1, ["acorns", "Acorns"])],  # one complaint naming it twice counts once
-        ("Betterment", "web"): [complaint(2, ["ACORNS"]), complaint(3, [" Acorns "])],
+        ("n8n", "reddit"): [complaint(1, ["dust", "Dust"])],  # one complaint naming it twice counts once
+        ("n8n", "web"): [complaint(2, ["DUST"]), complaint(3, [" Dust "])],
     })
     run_collection(session, agent)
-    assert statuses(session)["Acorns"] == "tracked"  # shown as most people spell it
+    assert statuses(session)["Dust"] == "tracked"  # shown as most people spell it
 
 
 def test_apps_already_known_are_left_alone(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
-    ignored = client.post("/api/apps", json={"name": "Stash"}).json()
+    client.post("/api/apps", json={"name": "n8n"})
+    ignored = client.post("/api/apps", json={"name": "Bubble"}).json()
     client.patch(f"/api/apps/{ignored['id']}", json={"status": "ignored"})
-    names = ["Betterment", "Stash"]  # the app itself and an ignored app
-    agent = FakeAgent({("Betterment", "reddit"): [complaint(i, names) for i in range(4)]})
+    names = ["n8n", "Bubble"]  # the app itself and an ignored app
+    agent = FakeAgent({("n8n", "reddit"): [complaint(i, names) for i in range(4)]})
     run_collection(session, agent)
-    assert statuses(session) == {"Betterment": "tracked", "Stash": "ignored"}
+    assert statuses(session) == {"n8n": "tracked", "Bubble": "ignored"}
 
 
 def test_a_competitor_you_removed_is_not_added_again(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
-    agent = FakeAgent({("Betterment", "reddit"): [complaint(i, ["Wealthfront", "Acorns"]) for i in range(3)]})
+    client.post("/api/apps", json={"name": "n8n"})
+    agent = FakeAgent({("n8n", "reddit"): [complaint(i, ["Lindy", "Dust"]) for i in range(3)]})
     run_collection(session, agent)
     added = {app["name"]: app["id"] for app in client.get("/api/apps").json()}
-    assert client.patch(f"/api/apps/{added['Acorns']}", json={"status": "ignored"}).json()["status"] == "ignored"
-    agent = FakeAgent({("Betterment", "reddit"): [complaint(i + 10, ["Acorns"]) for i in range(3)]})
+    assert client.patch(f"/api/apps/{added['Dust']}", json={"status": "ignored"}).json()["status"] == "ignored"
+    agent = FakeAgent({("n8n", "reddit"): [complaint(i + 10, ["Dust"]) for i in range(3)]})
     run_collection(session, agent)
-    assert statuses(session)["Acorns"] == "ignored"
+    assert statuses(session)["Dust"] == "ignored"
 
 
 def test_the_run_history_counts_what_each_run_found_and_what_failed(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
+    client.post("/api/apps", json={"name": "n8n"})
     agent = FakeAgent({
-        ("Betterment", "reddit"): [complaint(1, []), complaint(2, [])],
-        ("Betterment", "web"): RuntimeError("429 Too Many Requests"),
+        ("n8n", "reddit"): [complaint(1, []), complaint(2, [])],
+        ("n8n", "web"): RuntimeError("429 Too Many Requests"),
     })
     run = run_collection(session, agent)
     listed = client.get("/api/runs").json()[0]
@@ -80,9 +80,9 @@ def test_the_run_history_counts_what_each_run_found_and_what_failed(client, sess
     assert listed["failed_sources"] == 1
     detail = client.get(f"/api/runs/{run.id}").json()
     failed = [row for row in detail["sources"] if row["status"] == "failed"]
-    assert failed == [{"app": "Betterment", "source": "web", "status": "failed", "count": 0, "error": "429 Too Many Requests"}]
+    assert failed == [{"app": "n8n", "source": "web", "status": "failed", "count": 0, "error": "429 Too Many Requests"}]
 
 
 def test_the_model_can_report_apps_a_complaint_names():
-    reply = '{"complaints": [{"url": "https://x.com/1", "text": "Moving to Wealthfront", "summary": "s", "mentions": ["Wealthfront"]}]}'
-    assert parse_complaints(reply)[0].mentions == ["Wealthfront"]
+    reply = '{"complaints": [{"url": "https://x.com/1", "text": "Moving to Lindy", "summary": "s", "mentions": ["Lindy"]}]}'
+    assert parse_complaints(reply)[0].mentions == ["Lindy"]

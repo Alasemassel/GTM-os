@@ -10,7 +10,7 @@ POSTED = datetime(2026, 12, 1, tzinfo=timezone.utc)
 
 
 def make_issue(session, title: str, column: str = "inbox", complaints: int = 0) -> Issue:
-    issue = Issue(title=title, theme="Funding", column=column)
+    issue = Issue(title=title, theme="Reliability", column=column)
     session.add(issue)
     session.commit()
     session.refresh(issue)
@@ -26,8 +26,8 @@ def complaints_of(session, issue_id: int) -> list[str]:
 
 
 def test_merge_moves_every_complaint_and_note_to_the_survivor(client, session):
-    survivor = make_issue(session, "Withdrawals slow", column="focus", complaints=2)
-    other = make_issue(session, "Transfers take days", complaints=3)
+    survivor = make_issue(session, "Runs fail silently", column="focus", complaints=2)
+    other = make_issue(session, "Webhooks take days", complaints=3)
     other_id = other.id
     session.add(InterviewNote(issue_id=other_id, who="Sara", date="2026-12-01", said="A week"))
     session.commit()
@@ -62,7 +62,7 @@ def test_split_creates_an_inbox_issue_with_exactly_the_chosen_complaints(client,
     created = response.json()
     assert created["title"] == "Card declined"
     assert created["column"] == "inbox"
-    assert created["theme"] == "Funding"
+    assert created["theme"] == "Reliability"
     session.expire_all()
     moved = session.exec(select(Complaint).where(Complaint.issue_id == created["id"])).all()
     assert sorted(c.id for c in moved) == sorted(chosen)
@@ -87,11 +87,11 @@ def test_split_needs_a_title_and_at_least_one_complaint(client, session):
 
 
 def test_a_saved_hypothesis_survives_a_merge(client, session):
-    survivor = make_issue(session, "Withdrawals slow")
-    other = make_issue(session, "Transfers take days")
-    other.hypothesis = "Users expect same-day transfers"
+    survivor = make_issue(session, "Runs fail silently")
+    other = make_issue(session, "Webhooks take days")
+    other.hypothesis = "Users expect instant webhooks"
     session.add(other)
     session.commit()
     assert client.post("/api/issues/merge", json={"into": survivor.id, "merge": [other.id]}).status_code == 200
     session.expire_all()
-    assert session.get(Issue, survivor.id).hypothesis == "Users expect same-day transfers"
+    assert session.get(Issue, survivor.id).hypothesis == "Users expect instant webhooks"

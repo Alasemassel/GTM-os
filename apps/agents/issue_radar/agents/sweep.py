@@ -20,18 +20,18 @@ APP_QUERIES = (
     "my experience with {app}",
     "{app} problems",
     "{app} complaints",
-    "{app} withdrawal",
-    "{app} fees",
+    "{app} pricing",
+    "{app} limitations",
     "is {app} worth it reddit",
     "{app} quora",
 )
 
 MARKET_QUERIES = (
-    "robo advisor experience",
-    "worst robo advisor",
-    "robo advisor regret",
-    "robo advisor problems reddit",
-    "halal robo advisor review",
+    "ai agent builder experience",
+    "worst ai agent builder",
+    "no code ai agent regret",
+    "workflow automation tool problems reddit",
+    "ai agent platform review g2",
 )
 
 RESULTS_PER_QUERY = 8

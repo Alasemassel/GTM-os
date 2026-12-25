@@ -23,7 +23,7 @@ TOP_EXAMPLES = 8  # complaints shown when a top issue is expanded on the dashboa
 
 
 def slug(name: str) -> str:
-    """The app's address on its page: "Wahed Invest" is /wahed-invest."""
+    """The app's address on its page: "Relevance AI" is /relevance-ai."""
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 

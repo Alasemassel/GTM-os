@@ -1,12 +1,12 @@
-"""When each agent runs by itself: Issue Radar and the Israel screen every week, the conference search every month.
+"""When each agent runs by itself: Issues Radar every week, the events finder every month. The LinkedIn, Starter
+Pack and content finders run when asked (the LinkedIn searches spend Apify credit).
 
-All three start at the set time from Settings, on the user's own clock. An agent is due when it hasn't run during its
-current period: in the last week for Issue Radar and the screen, in the last month for the conference search. Any run counts, the ones you start yourself included, so a quota is never spent twice. If the
-computer was off at the set time, a due agent catches up as soon as the app is open again.
+Both start at the set time from Settings, on the user's own clock. An agent is due when it hasn't run during its
+current period: in the last week for Issues Radar, in the last month for the events finder. Any run counts, the ones
+you start yourself included, so a quota is never spent twice. If the computer was off at the set time, a due agent
+catches up as soon as the app is open again.
 
-The weekly screen covers the news since the last screen ended (the last week for the first one, at most the last 30
-days after a long gap); the monthly conference search
-looks a year ahead in every country.
+The monthly events search looks a year ahead in every country.
 """
 
 import threading
@@ -17,23 +17,21 @@ from typing import Literal, Optional, Protocol, Sequence
 from sqlmodel import Session, select
 
 from .conferences import COUNTRIES
-from .models import TIDY_TRIGGER, Complaint, ConferenceSearch, Run, ScreenRun
+from .models import TIDY_TRIGGER, Complaint, ConferenceSearch, Run
 from .schedule import ON_TIME, as_utc, local_now, set_time_on
 from .hibernate import hibernated
 from .settings import read
 
 Every = Literal["daily", "weekly", "monthly"]
-AgentName = Literal["radar", "screen", "conferences"]
+AgentName = Literal["radar", "conferences"]
 
-CADENCE: dict[AgentName, Every] = {"radar": "weekly", "screen": "weekly", "conferences": "monthly"}
+CADENCE: dict[AgentName, Every] = {"radar": "weekly", "conferences": "monthly"}
 CHECK_EVERY = 30  # seconds
 LOOK_AHEAD_DAYS = 40  # longer than any period, so the next run is always found
-SCREEN_BACK_DAYS = 30  # a screen after a long gap covers at most this many days
-SCREEN_FIRST_DAYS = 7  # the first scheduled screen covers the last week
 
 
 class Started(Protocol):
-    """Anything with a start time and a status: a run, a screen, a search."""
+    """Anything with a start time and a status: a run or a search."""
 
     started_at: datetime
     status: str
@@ -79,17 +77,10 @@ def next_at(now: datetime, schedule_time: str, runs: Sequence[Started], every: E
 
 
 def history(session: Session, agent: AgentName) -> list[Started]:
-    model = {"radar": Run, "screen": ScreenRun, "conferences": ConferenceSearch}[agent]
+    model = {"radar": Run, "conferences": ConferenceSearch}[agent]
     rows = list(session.exec(select(model).order_by(model.id.desc()).limit(40)))
     # "Regroup with AI" searches nothing, so it never counts as the week's Issue Radar search.
     return [row for row in rows if getattr(row, "trigger", "") != TIDY_TRIGGER]
-
-
-def screen_dates(today: date, last: Optional[ScreenRun]) -> tuple[date, date]:
-    """From where the last screen ended (a week back for the first, at most 30 days back, at least yesterday) to today."""
-    earliest = today - timedelta(days=SCREEN_BACK_DAYS)
-    start = last.date_to if last else today - timedelta(days=SCREEN_FIRST_DAYS)
-    return max(earliest, min(start, today - timedelta(days=1))), today
 
 
 def in_thread(target, app, item_id: int, name: str, wait: bool) -> None:
@@ -97,20 +88,6 @@ def in_thread(target, app, item_id: int, name: str, wait: bool) -> None:
         target(app, item_id)
     else:
         threading.Thread(target=target, args=(app, item_id), name=name, daemon=True).start()
-
-
-def start_screen(app, today: date, wait: bool = False) -> ScreenRun:
-    from .routes_screen import screen_in_background  # the routes own how a screen runs
-
-    with Session(app.state.engine) as session:
-        last = session.exec(select(ScreenRun).order_by(ScreenRun.id.desc())).first()
-        date_from, date_to = screen_dates(today, last)
-        run = ScreenRun(date_from=date_from, date_to=date_to)
-        session.add(run)
-        session.commit()
-        session.refresh(run)
-    in_thread(screen_in_background, app, run.id, f"screen-{run.id}", wait)
-    return run
 
 
 def start_conferences(app, today: date, wait: bool = False) -> ConferenceSearch:
@@ -144,8 +121,6 @@ def tick(app, now: Optional[datetime] = None, wait: bool = False) -> dict[AgentN
         if agent == "radar":
             if start_run_in_background(app, trigger, wait=wait) is None:
                 continue
-        elif agent == "screen":
-            start_screen(app, now.date(), wait=wait)
         else:
             start_conferences(app, now.date(), wait=wait)
         started[agent] = trigger

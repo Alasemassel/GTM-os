@@ -13,7 +13,7 @@ from .headlines import headline_prompt, headline_view, latest, read_headlines, s
 
 router = APIRouter(prefix="/api/headlines")
 
-Scope = Literal["overview", "complaints", "content", "events", "msa", "mosque", "network"]
+Scope = Literal["overview", "complaints", "content", "events", "starter"]
 
 
 class View(BaseModel):

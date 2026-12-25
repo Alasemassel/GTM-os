@@ -1,5 +1,5 @@
 """Running the agents from one place: one agent, or every agent that isn't hibernating, each with the same choices the
-schedule makes (all audiences and topics, every country, the states the last search covered). The status says which
+schedule makes (all audiences and topics, every country, the countries the last Starter Pack search covered). The status says which
 are running and about how long each has left: from its progress once it has some, otherwise from how long its last
 runs took."""
 
@@ -10,19 +10,19 @@ from typing import Optional, Sequence, Union
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, select
 
-from .cadence import in_thread, start_conferences, start_screen, tick
+from .cadence import in_thread, start_conferences, tick
 from .content import TOPICS, ensure_audiences
 from .db import get_session
 from .freshness import aware
 from .hibernate import AGENTS, NAMES, AgentId, hibernated
 from .linkedin import NO_TOKEN
 from .linkedin import TOPICS as LINKEDIN_TOPICS
-from .models import TIDY_TRIGGER, ConferenceSearch, ContentSearch, LinkedInSearch, OutreachSearch, Run, ScreenRun, utcnow
+from .models import TIDY_TRIGGER, ConferenceSearch, ContentSearch, LinkedInSearch, OutreachSearch, Run, utcnow
 from .outreach import DEFAULT_STATES
 
 router = APIRouter(prefix="/api/agents")
 
-Row = Union[Run, ScreenRun, ConferenceSearch, ContentSearch, OutreachSearch, LinkedInSearch]
+Row = Union[Run, ConferenceSearch, ContentSearch, OutreachSearch, LinkedInSearch]
 HISTORY = 5  # finished runs the typical length is taken from
 ENDED = ("completed", "partial")  # runs that went the whole way; stopped and failed ones are no guide
 
@@ -30,8 +30,6 @@ ENDED = ("completed", "partial")  # runs that went the whole way; stopped and fa
 def recent(session: Session, agent: str, limit: int = 20) -> list[Row]:
     if agent == "radar":
         rows: Sequence[Row] = session.exec(select(Run).where(Run.trigger != TIDY_TRIGGER).order_by(Run.id.desc()).limit(limit)).all()
-    elif agent == "screen":
-        rows = session.exec(select(ScreenRun).order_by(ScreenRun.id.desc()).limit(limit)).all()
     elif agent == "conferences":
         rows = session.exec(select(ConferenceSearch).order_by(ConferenceSearch.id.desc()).limit(limit)).all()
     elif agent == "content":
@@ -132,16 +130,38 @@ def linkedin_topics(session: Session) -> list[str]:
 
     last = session.exec(select(LinkedInSearch).order_by(LinkedInSearch.id.desc())).first()
     keys = [key for key in (last.topics.split(",") if last and last.topics else []) if key in LINKEDIN_TOPICS
-            and not LINKEDIN_TOPICS[key].people]  # billed per person: a people search runs only when ticked on the LinkedIn page
+            and not LINKEDIN_TOPICS[key].people  # billed per person: a people search runs only when asked for
+            and not LINKEDIN_TOPICS[key].starter]  # the Starter Pack finder runs its own
     return keys or within_budget(session)
 
 
-def start_linkedin(app) -> None:
+def start_linkedin(app, keys: Optional[list[str]] = None) -> None:
     from .routes_linkedin import search_in_background, start_search
 
     with Session(app.state.engine) as session:
-        search = start_search(app, session, linkedin_topics(session))
+        search = start_search(app, session, keys or linkedin_topics(session))
     in_thread(search_in_background, app, search.id, f"linkedin-{search.id}", False)
+
+
+STARTER_LINKEDIN = ("starter_posts",)  # the Starter Pack finder's people half: posts, billed per post, not per person
+
+
+def start_starter(app) -> Optional[str]:
+    """The Starter Pack finder: its organizations by country, then its people on LinkedIn when an Apify token is set,
+    the spend limit allows and no LinkedIn search is running. Returns why the people half didn't start, if it didn't."""
+    from .routes_linkedin import over_budget
+
+    start_outreach(app, "starter")
+    with Session(app.state.engine) as session:
+        if app.state.linkedin_fetch(session) is None:
+            return NO_TOKEN
+        refused = over_budget(session, list(STARTER_LINKEDIN))
+        if refused:
+            return refused
+        if running(session, "linkedin") is not None:
+            return "A LinkedIn search is already running: the Starter Pack people search waits for the next run."
+    start_linkedin(app, list(STARTER_LINKEDIN))
+    return None
 
 
 def missing_setup(app, session: Session, agent: str) -> Optional[str]:
@@ -160,16 +180,16 @@ def start(app, agent: str, today: date) -> None:
 
     if agent == "radar":
         start_run_in_background(app, "manual")
-    elif agent == "screen":
-        start_screen(app, today)
     elif agent == "conferences":
         start_conferences(app, today)
     elif agent == "content":
         start_content(app)
     elif agent == "linkedin":
         start_linkedin(app)
+    elif agent == "starter":
+        start_starter(app)
     else:
-        start_outreach(app, agent)
+        raise ValueError(f"Unknown agent: {agent}")
 
 
 @router.get("/status")

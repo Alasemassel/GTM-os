@@ -14,7 +14,7 @@ import pytest
 from issue_radar.priorities import CTR, FORUM_SEARCHES, build
 from issue_radar.seo_hub import dashboard
 
-SITE = "sc-domain:wasat.com"
+SITE = "sc-domain:hyko.ai"
 
 
 @pytest.fixture()
@@ -28,27 +28,27 @@ def pull(session: Session, **terms: tuple[int, float]) -> SearchConsolePull:
     session.commit()
     for query, (impressions, position) in terms.items():
         query = query.replace("_", " ")
-        session.add(SearchTerm(pull_id=done.id, query=query, impressions=impressions, clicks=0, position=position, page="https://wasat.com/"))
-        session.add(SearchTermSnapshot(pull_id=done.id, query=query, impressions=impressions, clicks=0, position=position, page="https://wasat.com/"))
+        session.add(SearchTerm(pull_id=done.id, query=query, impressions=impressions, clicks=0, position=position, page="https://hyko.ai/"))
+        session.add(SearchTermSnapshot(pull_id=done.id, query=query, impressions=impressions, clicks=0, position=position, page="https://hyko.ai/"))
     session.commit()
     return done
 
 
 def test_every_priority_shows_how_its_score_was_worked_out(session):
-    done = pull(session, halal_401k=(40, 12.0), is_crypto_halal=(30, 45.0))
-    session.add(ContentQuestion(key="401k-halal", question="Is a 401k halal?", angle="", audience="new", topic="islamic", url="https://x/1", seen=3, status="new"))
+    done = pull(session, automate_invoices=(40, 12.0), is_n8n_free=(30, 45.0))
+    session.add(ContentQuestion(key="invoices", question="How do I automate invoices?", angle="", audience="new", topic="automation", url="https://x/1", seen=3, status="new"))
     session.commit()
     topics = {topic["title"].lower(): topic for topic in build(
         list(session.exec(select(ContentQuestion)).all()), list(session.exec(select(SearchTerm).where(SearchTerm.pull_id == done.id)).all())
     )}
-    close = next(topic for title, topic in topics.items() if "401k" in title)
+    close = next(topic for title, topic in topics.items() if "invoice" in title)
     b = close["breakdown"]
     assert b["forum_estimate"] == FORUM_SEARCHES * b["forum_seen"] == 75
     assert b["demand"] == 75 and b["basis"] == "forums"  # the forums show more than Google's 40
     assert b["ctr_now"] == 0.01 and b["target"] == 3 and b["ctr_target"] == 0.11
     assert close["score"] == b["extra_clicks"] == pytest.approx(75 * (0.11 - 0.01), abs=0.06)
     assert "position 12" in b["gain_reason"]
-    far = next(topic for title, topic in topics.items() if "crypto" in title)
+    far = next(topic for title, topic in topics.items() if "n8n" in title)
     assert far["breakdown"]["ctr_now"] == 0 and far["breakdown"]["basis"] == "google"
 
 
@@ -67,10 +67,10 @@ def test_with_no_google_data_the_dashboard_says_to_connect(session):
 def test_the_dashboard_judges_where_seo_stands(session):
     today = date(2026, 12, 19)
     if True:
-        pull(session, wasat=(100, 6.0), halal_401k=(20, 2.0), zakat_on_stocks=(10, 8.0), sukuk_etf=(5, 15.0), riba_meaning=(4, 70.0))
-        session.add(SeoCluster(name="Retirement", keyword="halal 401k", priority=1))
-        session.add(SeoPost(title="Halal 401k guide", keyword="halal 401k", status="planned", due=(today - timedelta(days=2)).isoformat()))
-        session.add(SeoPost(title="Zakat on stocks", keyword="zakat on stocks", status="drafting", due=(today + timedelta(days=5)).isoformat()))
+        pull(session, hyko=(100, 6.0), automate_invoices=(20, 2.0), ai_agent_builder=(10, 8.0), agentic_ai_tools=(5, 15.0), what_is_rpa=(4, 70.0))
+        session.add(SeoCluster(name="Finance", keyword="automate invoices", priority=1))
+        session.add(SeoPost(title="Automate invoices guide", keyword="automate invoices", status="planned", due=(today - timedelta(days=2)).isoformat()))
+        session.add(SeoPost(title="AI agent builders compared", keyword="ai agent builder", status="drafting", due=(today + timedelta(days=5)).isoformat()))
         session.commit()
         state = dashboard(session, SITE, today)
     titles = {signal["title"]: signal["level"] for signal in state["signals"]}
@@ -83,8 +83,8 @@ def test_the_dashboard_judges_where_seo_stands(session):
     assert state["non_brand"]["page_one"] == 2 and state["non_brand"]["close"] == 2
     by_label = {bucket["label"]: bucket["searches"] for bucket in state["positions"]}
     assert by_label == {"Top 3": 1, "4 to 10": 1, "11 to 20": 1, "21 to 50": 0, "Past 50": 1}
-    assert [post["title"] for post in state["content"]["overdue"]] == ["Halal 401k guide"]
-    assert [post["title"] for post in state["content"]["upcoming"]] == ["Zakat on stocks"]
+    assert [post["title"] for post in state["content"]["overdue"]] == ["Automate invoices guide"]
+    assert [post["title"] for post in state["content"]["upcoming"]] == ["AI agent builders compared"]
     assert state["clusters"]["by_state"]["top 3"] == 1
 
 
@@ -93,32 +93,32 @@ def test_the_dashboard_route_answers(client):
 
 
 def test_you_can_track_keywords_and_see_where_you_rank(client, session):
-    pull(session, halal_401k=(40, 12.0), best_halal_401k_funds=(9, 25.0), riba_meaning=(6, 70.0))
-    session.add(ContentQuestion(key="q1", question="Is my 401k halal?", angle="", audience="new", topic="islamic", url="https://x/1", seen=4, status="new"))
+    pull(session, automate_invoices=(40, 12.0), automate_invoices_with_ai=(9, 25.0), what_is_rpa=(6, 70.0))
+    session.add(ContentQuestion(key="q1", question="How do I automate invoices?", angle="", audience="new", topic="automation", url="https://x/1", seen=4, status="new"))
     session.commit()
-    assert client.post("/api/seo/keywords", json={"keyword": "  Halal   401K "}).json()["keyword"] == "halal 401k"
-    assert client.post("/api/seo/keywords", json={"keyword": "halal 401k"}).status_code == 409
-    assert client.post("/api/seo/keywords", json={"keyword": "sukuk etf"}).status_code == 201
+    assert client.post("/api/seo/keywords", json={"keyword": "  Automate   Invoices "}).json()["keyword"] == "automate invoices"
+    assert client.post("/api/seo/keywords", json={"keyword": "automate invoices"}).status_code == 409
+    assert client.post("/api/seo/keywords", json={"keyword": "agentic ai tools"}).status_code == 201
     state = client.get("/api/seo/dashboard").json()["keywords"]
     tracked = {row["keyword"]: row for row in state["tracked"]}
-    close = tracked["halal 401k"]
+    close = tracked["automate invoices"]
     assert close["match"] == "exact" and close["position"] == 12.0 and close["state"] == "close"
-    assert [term["query"] for term in close["related"]] == ["best halal 401k funds"]
+    assert [term["query"] for term in close["related"]] == ["automate invoices with ai"]
     kinds = [idea["kind"] for idea in close["ideas"]]
     assert "expand" in kinds and "answer" in kinds
-    assert any(idea["title"] == "Is my 401k halal?" for idea in close["ideas"])
-    missing = tracked["sukuk etf"]
+    assert any(idea["title"] == "How do I automate invoices?" for idea in close["ideas"])
+    missing = tracked["agentic ai tools"]
     assert missing["position"] is None and missing["state"] == "not ranking"
-    assert missing["ideas"][0]["kind"] == "write" and missing["ideas"][0]["title"] == "Sukuk etf"
+    assert missing["ideas"][0]["kind"] == "write" and missing["ideas"][0]["title"] == "Agentic ai tools"
     found = [row["keyword"] for row in state["found"]]
-    assert "halal 401k" not in found and "best halal 401k funds" in found
+    assert "automate invoices" not in found and "automate invoices with ai" in found
     assert client.delete(f"/api/seo/keywords/{missing['id']}").status_code == 204
     assert client.delete(f"/api/seo/keywords/{missing['id']}").status_code == 404
 
 
 def test_a_keyword_nobody_searched_exactly_takes_its_close_searches_position(client, session):
-    pull(session, halal_retirement_account=(30, 6.0))
-    client.post("/api/seo/keywords", json={"keyword": "halal retirement"})
+    pull(session, ai_invoice_automation_software=(30, 6.0))
+    client.post("/api/seo/keywords", json={"keyword": "invoice automation"})
     row = client.get("/api/seo/dashboard").json()["keywords"]["tracked"][0]
     assert row["match"] == "related" and row["position"] == 6.0 and row["state"] == "page one"
     assert row["ideas"][0]["kind"] == "improve"

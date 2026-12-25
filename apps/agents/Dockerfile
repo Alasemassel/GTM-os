@@ -1,4 +1,4 @@
-# GTM OS agents engine (formerly Issue Radar): FastAPI on the internal network only, no web app of its own.
+# GTM OS agents engine (Hyko's research agents): FastAPI on the internal network only, no web app of its own.
 FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

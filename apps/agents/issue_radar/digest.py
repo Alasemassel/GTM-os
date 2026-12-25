@@ -13,7 +13,7 @@ MAX_LINES = 150
 LINE_CHARS = 400
 MIN_TEXT = 20
 
-PROMPT = """You are a product analyst for a halal robo-advisor. Below are recent reviews and complaints about the competitor app {name}
+PROMPT = """You are a product analyst for Hyko.ai, a no-code AI agent builder. Below are recent reviews and complaints about the competitor {name}
 (store reviews show their stars; other lines say where they were found).
 Write it like a news desk. Give, in Markdown, these four sections, in this order. Start each section's heading with its
 label, a colon, then a CNN-style headline for that section: short, present tense, active verbs, specific, no clickbait

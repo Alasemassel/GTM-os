@@ -121,8 +121,8 @@ def test_searches_count_their_credits(app, session, monkeypatch):
     plain = SimpleNamespace(url="https://b.com", title="B", description="snippet")
     monkeypatch.setattr("issue_radar.agents.search.make_firecrawl", lambda key: SimpleNamespace(search=lambda query, **o: SimpleNamespace(web=[page, plain])))
     monkeypatch.setattr("issue_radar.agents.search.make_tavily", lambda key: SimpleNamespace(search=lambda query, **o: {"results": []}))
-    FirecrawlSearch("fc").search("halal etf")
-    TavilySearch("tv").search("halal etf")
+    FirecrawlSearch("fc").search("ai agent builder")
+    TavilySearch("tv").search("ai agent builder")
     report = usage.report(session)
     assert api_row(report, "firecrawl")["month"]["units"] == 3  # 2 for the search, 1 page read
     assert api_row(report, "tavily")["month"]["units"] == 1

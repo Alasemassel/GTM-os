@@ -15,18 +15,17 @@ from .agents.search import SearchHit, Window
 
 MARK = "Keyword match, not read by AI"
 
-# Agent 1: a complaint's theme, and the broad issue it is filed under, by the first rule its text matches.
+# Issues Radar: a complaint's theme, and the broad issue it is filed under, by the first rule its text matches.
 THEMES: tuple[tuple[str, str, re.Pattern[str]], ...] = tuple(
     (theme, title, re.compile(pattern, re.IGNORECASE))
     for theme, title, pattern in (
-        ("Trust", "Account locked, frozen or closed", r"\b(locked|froze|frozen|freez\w*|restricted|closed my account|account (was )?closed|suspended)\b"),
-        ("Trust", "Scam or fraud concerns", r"\b(scam\w*|fraud\w*|stole|stolen|theft|unauthori[sz]ed|hacked)\b"),
-        ("Funding", "Withdrawals and transfers", r"\b(withdraw\w*|deposit\w*|transfer\w*|acats?|payout|cash out|bank link\w*|funds? (are |is )?(stuck|held|missing))\b"),
-        ("Fees", "Fees and charges", r"\b(fees?|charged?|charges|expensive|overcharg\w*|subscription|pricing|commission)\b"),
-        ("Support", "Customer support", r"\b(support|customer service|no (one|reply|response)|never (replied|responded|answered)|hold for|chat bot|chatbot|ticket)\b"),
-        ("Reliability", "App crashes, bugs and outages", r"\b(crash\w*|bug\w*|glitch\w*|outage|down|error\w*|won'?t (load|open|work)|log ?in|sign ?in|loading)\b"),
-        ("Tax", "Tax documents", r"\b(tax\w*|1099|w-?8|w-?9|cost basis)\b"),
-        ("UX", "Confusing app or missing features", r"\b(confusing|clunky|interface|ui|ux|design|missing feature|can'?t find|hard to use)\b"),
+        ("Pricing", "Pricing, credits and usage limits", r"\b(pric\w*|expensive|costs?|credits?|tasks? limit|operations? limit|executions? limit|usage limit|overage|billing|billed|charged?|subscription|plan limits?|paywall)\b"),
+        ("Reliability", "Runs failing, bugs and outages", r"\b(crash\w*|bug\w*|glitch\w*|outage|down|error\w*|fail\w*|broke|broken|stopped working|timeouts?|timed out|flaky|unreliable|hallucinat\w*)\b"),
+        ("Learning", "Hard to learn and set up", r"\b(learning curve|steep|complicated|complex|confusing|hard to (learn|use|set up|understand)|too technical|need(s)? (a )?developer|documentation|docs)\b"),
+        ("Integrations", "Missing or broken integrations", r"\b(integrations?|connectors?|api keys?|oauth|webhooks?|doesn'?t (connect|integrate)|no (integration|connector)|sync\w*)\b"),
+        ("Privacy", "Data privacy and self-hosting", r"\b(privacy|gdpr|data (leak|security|residency)|self.?host\w*|on.?prem\w*|compliance|soc ?2|security review|where (my|our) data)\b"),
+        ("Support", "Customer support", r"\b(support|customer service|no (one|reply|response)|never (replied|responded|answered)|ticket)\b"),
+        ("UX", "Confusing interface or missing features", r"\b(clunky|interface|ui|ux|design|missing feature|can'?t find|hard to use|slow editor|canvas)\b"),
     )
 )
 OTHER = ("Other", "Other complaints")
@@ -60,71 +59,50 @@ def group_one(complaint: RawComplaint, issues: list[IssueRef], keep_all: bool) -
 
 
 def group_by_rules(complaints: list[RawComplaint], issues: list[IssueRef], keep_all: bool = False) -> list[Assignment]:
-    """Agent 1's grouping without AI. `keep` is False for text that doesn't sound like a problem; the pipeline still
+    """Issues Radar's grouping without AI. `keep` is False for text that doesn't sound like a problem; the pipeline still
     keeps store reviews, whose low rating makes them complaints, and `keep_all` marks every one kept."""
     return [group_one(complaint, issues, keep_all) for complaint in complaints]
 
 
-# Agent 2: a news result is a deal when it names the company, Israel and a deal word; its kind is the first rule matched.
-ISRAEL = re.compile(r"\b(israel\w*|tel aviv|jerusalem|haifa|herzliya|idf|west bank|golan)\b", re.IGNORECASE)
-DEAL_KINDS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
-    (kind, re.compile(pattern, re.IGNORECASE))
-    for kind, pattern in (
-        ("settlements", r"\b(settlements?|west bank|east jerusalem|golan heights|occupied territor\w*)\b"),
-        ("government_military", r"\b(idf|israel defen[cs]e forces|ministry of defen[cs]e|imod|israeli (army|military|government|air force|navy)|defen[cs]e contract)\b"),
-        ("israeli_company", r"\b(acquir\w*|acquisition|buys?|bought|invest\w*|stake in|partner\w*|merger|startup)\b"),
-        ("operations", r"\b(r&d|research (and|&) development|cent(er|re)|office|campus|factory|plant|fab|data ?cent(er|re)|hiring|expan\w*|opens?|opened)\b"),
-    )
-)
-
-
-def keyword_deals(company: str, hits: list[SearchHit], window: Window) -> list[dict[str, Any]]:
-    """Agent 2's reading without AI. Only results dated inside the window: an undated result can't be checked."""
-    from .screen import find_date, within
-
-    name = re.compile(rf"(?<!\w){re.escape(company)}(?!\w)", re.IGNORECASE)
-    deals = []
-    for hit in hits:
-        text = f"{hit.title} {hit.text}"
-        day = find_date("", hit.published)
-        if not name.search(text) or not ISRAEL.search(text) or day is None or not within(day, window):
-            continue
-        kind = next((kind for kind, rule in DEAL_KINDS if rule.search(text)), None)
-        if kind is None:
-            continue
-        deals.append({"kind": kind, "deal_date": day, "summary": f"{MARK}: {hit.title}"[:400], "url": hit.url, "title": hit.title[:200]})
-    return deals
-
-
-# Agent 3: an event is a result whose title names an event and one of the topics, with a start date in its text.
+# The events finder: an event is a result whose title names an event and one of the topics, with a start date in its text.
 EVENT = re.compile(
     r"\b(conference|summit|forum|expo|exhibition|congress|convention|week|festival|meetup|symposium|dialogues?|roundtable|"
-    r"awards|fair|show|hackathon|demo day|retreat|gathering)\b",
+    r"awards|fair|show|hackathon|demo day|retreat|gathering|salon|rencontres?|journées?)\b",
     re.IGNORECASE,
 )
 TOPIC = re.compile(
-    r"\b(islamic|halal|muslim\w*|shari'?ah?|takaful|sukuk|ummah|zakat|waqf|ijarah?|murabaha|ethical finance|ifn)\b", re.IGNORECASE
+    r"\b(ai|a\.i\.|artificial intelligence|intelligence artificielle|ia|genai|generative|llm|agents?|agentic|automation|"
+    r"automatisation|no-?code|low-?code|machine learning|data|cio|digital transformation|transformation numérique)\b",
+    re.IGNORECASE,
 )
-# Longest first, so a place is taken whole: "Saudi Arabia" before "Saudi".
+# Longest first, so a place is taken whole: "United Kingdom" before "UK".
 COUNTRY_WORDS = {
-    "United States": r"united states of america|united states|usa|u\.s\.a?\.|america",
-    "United Arab Emirates": r"united arab emirates|uae|u\.a\.e\.|emirates",
-    "Qatar": r"state of qatar|qatar",
-    "Saudi Arabia": r"kingdom of saudi arabia|saudi arabia|saudi|ksa",
+    "France": r"france",
+    "United Kingdom": r"united kingdom|great britain|england|scotland|u\.k\.|uk",
+    "Germany": r"germany|deutschland",
+    "Netherlands": r"the netherlands|netherlands|holland",
+    "Belgium": r"belgium|belgique|belgië",
+    "Spain": r"spain|españa",
+    "Switzerland": r"switzerland|suisse|schweiz",
+    "United States": r"united states of america|united states|usa|u\.s\.a?\.",
 }
 # The cities an event is most likely in, biggest first: the first one a result names is taken for the event's.
 CITY_NAMES = {
-    "United States": ("New York", "Chicago", "Houston", "Dallas", "Los Angeles", "Washington", "San Francisco", "Atlanta",
-                      "Detroit", "Boston", "Seattle", "Miami", "Orlando", "Philadelphia", "Minneapolis", "Austin", "San Jose"),
-    "United Arab Emirates": ("Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Ras Al Khaimah"),
-    "Qatar": ("Doha", "Lusail"),
-    "Saudi Arabia": ("Riyadh", "Jeddah", "Dammam", "Khobar", "Makkah", "Madinah", "Medina", "NEOM", "AlUla"),
+    "France": ("Paris", "Lyon", "Marseille", "Toulouse", "Lille", "Bordeaux", "Nantes", "Nice", "Strasbourg", "Montpellier", "Rennes"),
+    "United Kingdom": ("London", "Manchester", "Birmingham", "Edinburgh", "Glasgow", "Leeds", "Bristol", "Cambridge", "Oxford"),
+    "Germany": ("Berlin", "Munich", "Hamburg", "Frankfurt", "Cologne", "Stuttgart", "Düsseldorf"),
+    "Netherlands": ("Amsterdam", "Rotterdam", "Utrecht", "The Hague", "Eindhoven"),
+    "Belgium": ("Brussels", "Bruxelles", "Antwerp", "Ghent", "Liège"),
+    "Spain": ("Madrid", "Barcelona", "Valencia", "Bilbao", "Málaga"),
+    "Switzerland": ("Zurich", "Geneva", "Genève", "Lausanne", "Basel", "Bern"),
+    "United States": ("New York", "San Francisco", "Las Vegas", "Austin", "Boston", "Chicago", "Los Angeles", "Seattle",
+                      "Washington", "Atlanta", "Miami", "Denver", "San Jose", "San Diego"),
 }
-CITY_SPELLINGS = {"Jiddah": "Jeddah", "Mecca": "Makkah", "Medina": "Madinah"}
-STATES = r"texas|california|illinois|michigan|virginia|new jersey|maryland|georgia|florida|minnesota"
+CITY_SPELLINGS = {"Bruxelles": "Brussels", "Genève": "Geneva"}
+STATES = r"california|new york|texas|nevada|massachusetts|washington|illinois|florida|georgia|colorado"
 PLACES = {
     country: rf"\b({words}|{'|'.join(re.escape(city.lower()) for city in CITY_NAMES[country])}"
-    rf"{'|jiddah|mecca' if country == 'Saudi Arabia' else ''}{'|' + STATES if country == 'United States' else ''})\b"
+    rf"{'|' + STATES if country == 'United States' else ''})\b"
     for country, words in COUNTRY_WORDS.items()
 }
 MONTHS = {name: number for number, names in enumerate((
@@ -143,7 +121,7 @@ PUBLISHED = re.compile(
 )
 TITLE_YEAR = re.compile(r"\b(20\d\d)\b")
 RAW_CHARS = 6000  # an event page gives its dates near the top; further down they are often other events'
-# Posts are titled with who posted them ("Doha News on Facebook: ..."), not the event: the AI can read them, the rules can't.
+# Posts are titled with who posted them ("Paris News on Facebook: ..."), not the event: the AI can read them, the rules can't.
 SOCIAL = ("facebook.com", "instagram.com", "//x.com", "twitter.com", "linkedin.com/posts", "tiktok.com", "youtube.com")
 # A recap of an edition that took place, or a listicle: not an event's own page.
 NOT_AN_EVENT_PAGE = re.compile(
@@ -159,7 +137,7 @@ def without_published(snippet: str) -> str:
 
 
 def title_year(title: str, window: Window) -> Optional[tuple[date, Optional[date], str]]:
-    """An upcoming edition announced by its year only: "Islamic Finance Summit 2027". As with the AI, a year at the start
+    """An upcoming edition announced by its year only: "AI Agents Summit 2027". As with the AI, a year at the start
     of a window that opens late in that year is most likely an edition already past."""
     for match in TITLE_YEAR.finditer(title):
         year = int(match.group(1))
@@ -204,10 +182,11 @@ def month_key(name: str) -> str:
 
 
 def event_name(title: str, country: str = "") -> str:
-    """A result's title without the site's name, the year and a trailing place: "Islamic Fintech Summit 2027 | Events",
-    "Saudi International Halal Expo, Riyadh, Saudi Arabia" → the summit, the expo."""
+    """A result's title without the site's name, the year and a trailing place: "AI Agents Summit 2027 | Events",
+    "International AI Expo, Paris, France" → the summit, the expo."""
     parts = re.split(r"\s+[|–—]\s+|\s+-\s+", title)
-    name = next((part for part in parts if EVENT.search(part)), parts[0])  # "About | Islamic Fintech Forum": the forum
+    name = next((part for part in parts if EVENT.search(part)), parts[0])  # "About | AI Agents Forum": the forum
+    name = MONTH_FIRST.sub(" ", DAY_FIRST.sub(" ", name))  # "AI Agents Summit, Paris, 12-13 March 2027": not the name
     name = re.sub(r"\s+", " ", re.sub(r"\b20\d\d\b", " ", name)).strip(" ,:-")
     name = re.sub(r"\s+(in|at|on|for|of)$", "", name, flags=re.IGNORECASE)  # "... Expo in 2027" lost its year
     if country:
@@ -229,9 +208,9 @@ def city_in(country: str, *texts: str) -> str:
 
 
 def keyword_events(country: str, hits: list[SearchHit], window: Window) -> list[dict[str, Any]]:
-    """Agent 3's reading without AI. Only results that give a start date inside the window, or an upcoming year in their
+    """The events finder's reading without AI. Only results that give a start date inside the window, or an upcoming year in their
     title: a guessed date is worse than none."""
-    from .screen import within
+    from .finder import within
 
     place = re.compile(PLACES[country], re.IGNORECASE)
     elsewhere = re.compile("|".join(pattern for other, pattern in PLACES.items() if other != country), re.IGNORECASE)
@@ -243,7 +222,7 @@ def keyword_events(country: str, hits: list[SearchHit], window: Window) -> list[
             continue
         if any(site in hit.url for site in SOCIAL) or NOT_AN_EVENT_PAGE.search(hit.title):
             continue
-        if elsewhere.search(hit.title) and not place.search(hit.title):  # "Islamic Fintech Forum in Madinah" isn't the UAE's
+        if elsewhere.search(hit.title) and not place.search(hit.title):  # "AI Forum in Berlin" isn't France's
             continue
         dated = next(((start, end, known) for start, end, known in dates_in(text) if within(start, window, known)), None)
         dated = dated or title_year(hit.title, window)

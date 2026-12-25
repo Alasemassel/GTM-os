@@ -55,11 +55,11 @@ class ScriptedModel(BaseChatModel):
 
 
 def found(url: str, text: str) -> str:
-    return json.dumps({"complaints": [{"url": url, "text": text, "summary": "slow withdrawal"}]})
+    return json.dumps({"complaints": [{"url": url, "text": text, "summary": "failed runs"}]})
 
 
 def delegate(source: str, call_id: str) -> AIMessage:
-    return AIMessage(content="", tool_calls=[{"name": "task", "id": call_id, "args": {"subagent_type": source, "description": f"Find Betterment complaints on {source}"}}])
+    return AIMessage(content="", tool_calls=[{"name": "task", "id": call_id, "args": {"subagent_type": source, "description": f"Find n8n complaints on {source}"}}])
 
 
 def tool(name: str, call_id: str, **args) -> AIMessage:
@@ -71,20 +71,20 @@ def merged(*items: tuple[str, str]) -> AIMessage:
 
 
 def run(model: ScriptedModel, memory_dir):
-    return orchestrate(model, NoSearch(), "Betterment", memory_dir=memory_dir, sleep=lambda _s: None)
+    return orchestrate(model, NoSearch(), "n8n", memory_dir=memory_dir, sleep=lambda _s: None)
 
 
 def test_the_orchestrator_delegates_to_every_source(tmp_path):
     model = ScriptedModel(scripts={
         "orchestrator": [delegate("reddit", "1"), delegate("review_sites", "2"), delegate("web", "3"),
                          merged(("https://reddit.com/a", "reddit"), ("https://trustpilot.com/b", "review_sites"))],
-        "reddit": [AIMessage(content=found("https://reddit.com/a", "Six days to withdraw"))],
+        "reddit": [AIMessage(content=found("https://reddit.com/a", "Six days of failed runs"))],
         "review_sites": [AIMessage(content=found("https://trustpilot.com/b", "Fees went up"))],
         "web": [AIMessage(content='{"complaints": []}')],
     })
     result = run(model, tmp_path / "agent-memory")
     assert [item.url for item in result.found["reddit"]] == ["https://reddit.com/a"]
-    assert result.found["reddit"][0].text == "Six days to withdraw"  # the sub-agent's words, not the orchestrator's copy
+    assert result.found["reddit"][0].text == "Six days of failed runs"  # the sub-agent's words, not the orchestrator's copy
     assert [item.url for item in result.found["review_sites"]] == ["https://trustpilot.com/b"]
     assert result.found["web"] == []
     assert result.failed == {}
@@ -157,7 +157,7 @@ def test_a_source_the_orchestrator_skipped_still_runs(tmp_path):
 def test_search_notes_are_loaded_and_only_their_folder_can_be_written(tmp_path):
     memory_dir = tmp_path / "agent-memory"
     memory_dir.mkdir()
-    (memory_dir / "search-notes.md").write_text("# Search notes\n- reddit: 'withdrawal pending' finds real posts\n", encoding="utf-8")
+    (memory_dir / "search-notes.md").write_text("# Search notes\n- reddit: 'workflow failed' finds real posts\n", encoding="utf-8")
     model = ScriptedModel(scripts={
         "orchestrator": [
             tool("write_file", "w1", file_path="/elsewhere.md", content="should not exist"),
@@ -171,7 +171,7 @@ def test_search_notes_are_loaded_and_only_their_folder_can_be_written(tmp_path):
     })
     run(model, memory_dir)
     first_prompt = next(system for role, system in model.seen if role == "orchestrator")
-    assert "'withdrawal pending' finds real posts" in first_prompt
+    assert "'workflow failed' finds real posts" in first_prompt
     assert "permission" in model.tool_results["w1"].lower()  # refused, not just kept in memory
     assert (memory_dir / "other-notes.md").read_text(encoding="utf-8") == "- web: forums beat news"
     written = sorted(path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*") if path.is_file())

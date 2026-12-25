@@ -1,4 +1,4 @@
-"""Agents 5, 6 and 7's routes: search US states for MSAs, mosques or professional networks, and sort the organizations found. {kind} is msa, mosque or network."""
+"""The Starter Pack finder's routes: search countries for organizations that gather independent experts, and sort the organizations found. {kind} is starter."""
 
 import io
 from typing import Literal, Optional
@@ -17,7 +17,7 @@ from .search_job import begin, in_background, request_stop
 
 router = APIRouter(prefix="/api/outreach/{kind}")
 
-KindKey = Literal["msa", "mosque", "network"]
+KindKey = Literal["starter"]
 Status = Literal["new", "interested", "contacted", "talking", "partner", "not_for_us"]
 
 
@@ -48,7 +48,7 @@ def org_view(org: OutreachOrg) -> dict:
 
 @router.get("/states")
 def states(kind: KindKey) -> dict:
-    return {"states": [{"code": code, "name": name} for code, name in STATES.items()], "default": list(DEFAULT_STATES)}
+    return {"states": [{"code": code, "name": country.name} for code, country in STATES.items()], "default": list(DEFAULT_STATES)}
 
 
 def search_in_background(app, search_id: int) -> None:
@@ -60,7 +60,7 @@ def start_search(kind: KindKey, body: SearchRequest, request: Request, backgroun
     refuse_if_hibernated(session, kind)
     chosen = [code for code in STATES if code in body.states]
     if not chosen:
-        raise HTTPException(422, "Choose at least one state.")
+        raise HTTPException(422, "Choose at least one country.")
     search = begin(session, OutreachSearch(kind=kind, states=",".join(chosen)),
                    f"A search for {KINDS[kind].many} is already running.", OutreachSearch.kind == kind)
     background.add_task(search_in_background, request.app, search.id)
@@ -106,9 +106,9 @@ def chosen_orgs(session: Session, kind: str, state: Optional[str], status: Optio
 @router.get("/orgs.csv")  # before /orgs/{id}
 def orgs_csv(kind: KindKey, state: Optional[str] = None, status: Optional[Status] = None, session: Session = Depends(get_session)) -> Response:
     out = io.StringIO()
-    out.write("\ufeff")  # so a spreadsheet opens it as UTF-8, not as mojibake ("ICWC â€“ Islamic Center")
+    out.write("\ufeff")  # so a spreadsheet opens it as UTF-8, not as mojibake ("CJD â€“ Centre des Jeunes Dirigeants")
     writer = csv_safe.writer(out, lineterminator="\n")
-    writer.writerow(["name", "school", "city", "state", "size", "fit", "why", "contact", "status", "times_found", "source"])
+    writer.writerow(["name", "type", "city", "country", "size", "fit", "why", "contact", "status", "times_found", "source"])
     for org in chosen_orgs(session, kind, state, status):
         writer.writerow([org.name, org.school, org.city, org.state, org.size, org.fit or "", org.why, general_contact(org.contact), org.status, org.seen, org.url])
     name = f"{KINDS[kind].many.lower()}.csv"

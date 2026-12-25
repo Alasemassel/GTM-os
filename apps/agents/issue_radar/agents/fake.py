@@ -12,7 +12,7 @@ class FakeAgent:
         self.prompts: list[str] = []  # what `ask` was given, such as a digest
         self.digest_reply = ""
 
-    def collect(self, app_name: str, source: str, kind: str = "robo") -> list[RawComplaint]:
+    def collect(self, app_name: str, source: str, kind: str = "agent_builder") -> list[RawComplaint]:
         self.calls.append((app_name, source))
         self.kinds[app_name] = kind
         result = self.canned.get((app_name, source), [])

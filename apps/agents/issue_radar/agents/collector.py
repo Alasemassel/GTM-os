@@ -24,13 +24,13 @@ SOURCE_HINT = {
 }
 
 KIND_FOCUS = {
-    "robo": (
-        "robo-advisors (automated investing and wealth management apps)",
-        "withdrawal, fees, advisory fee, portfolio rebalancing, performance, tax-loss harvesting, transfer, support, goals, account closure",
+    "agent_builder": (
+        "AI agent builders (tools to build AI agents and assistants without code)",
+        "pricing, credits, agent errors, hallucinations, integrations, learning curve, browser automation, support, data privacy, self-hosting",
     ),
-    "trading": (
-        "trading apps (self-directed brokerage apps)",
-        "withdrawal, fees, order execution, outage, margin, frozen account, support, tax, deposit",
+    "automation": (
+        "workflow automation platforms (tools that connect apps and run automated workflows)",
+        "pricing, task or execution limits, failed runs, broken integrations, learning curve, AI steps, support, self-hosting",
     ),
 }
 
@@ -43,11 +43,11 @@ Never invent a complaint or a URL: every item must come from a search result.
 Finish with ONLY a JSON object, no other text:
 {{"complaints": [{{"url": "<result url>", "author": "<handle or empty>", "posted_at": "<ISO date from the result if it shows one, otherwise empty>",
 "text": "<the complaint in the user's words, under 500 characters>", "summary": "<the problem in 3 to 8 words>", "severity": <1 minor, 2 real, 3 severe>,
-"mentions": ["<other investing apps the person names, such as one they switched to; empty if none>"]}}]}}
+"mentions": ["<other AI or automation tools the person names, such as one they switched to; empty if none>"]}}]}}
 If you find nothing, return {{"complaints": []}}."""
 
-def system_prompt(source: str, kind: str = "robo") -> str:
-    focus, topics = KIND_FOCUS.get(kind, KIND_FOCUS["robo"])
+def system_prompt(source: str, kind: str = "agent_builder") -> str:
+    focus, topics = KIND_FOCUS.get(kind, KIND_FOCUS["agent_builder"])
     return SYSTEM_PROMPT.format(focus=focus, topics=topics, hint=SOURCE_HINT[source])
 
 
@@ -128,7 +128,7 @@ def last_text(result: dict) -> str:
 
 
 def collect_with_deep_agent(
-    model, search: SearchTool, source: str, app_name: str, sleep: Callable[[float], None] = time.sleep, kind: str = "robo",
+    model, search: SearchTool, source: str, app_name: str, sleep: Callable[[float], None] = time.sleep, kind: str = "agent_builder",
     brief: str = "",
     callbacks: Optional[list] = None,
 ) -> list[RawComplaint]:

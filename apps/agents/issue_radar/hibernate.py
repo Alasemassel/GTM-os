@@ -11,11 +11,11 @@ from .models import Setting
 
 router = APIRouter(prefix="/api/agents")
 
-AgentId = Literal["radar", "screen", "conferences", "content", "msa", "mosque", "network", "linkedin"]
+AgentId = Literal["radar", "linkedin", "starter", "content", "conferences"]
 AGENTS: tuple[str, ...] = get_args(AgentId)
 NAMES = {
-    "radar": "Issue Radar", "screen": "The Israel screen", "conferences": "The conference search", "content": "Content ideas",
-    "msa": "The MSA finder", "mosque": "The mosque finder", "network": "The network finder", "linkedin": "The LinkedIn finder",
+    "radar": "Issues Radar", "linkedin": "The LinkedIn finder", "starter": "The Starter Pack finder",
+    "content": "Marketing content ideas", "conferences": "The events finder",
 }
 KEY = "hibernated"
 

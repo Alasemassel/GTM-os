@@ -17,7 +17,6 @@ from .guard import LocalOnlyMiddleware
 from .backup import BackupScheduler, router as backup_router, settings_from_env as backup_settings
 from .routes import router
 from .routes_work import router as work_router
-from .routes_screen import router as screen_router
 from .routes_conferences import router as conference_router
 from .routes_content import router as content_router
 from .routes_seo import router as seo_router
@@ -37,7 +36,8 @@ from .agent_runs import router as agent_runs_router
 from .hibernate import router as hibernate_router
 from .model_list import router as model_list_router
 from .conferences import Finder
-from .screen import NoScreener, Screener, build_screener
+from .finder import NoFinder, build_finder
+from .focus import seed_competitors
 from .cadence import AgentScheduler
 from .setup import router as setup_router
 
@@ -50,7 +50,6 @@ def create_app(
     agent: Optional[Agent] = None,
     agent_factory: Optional[AgentFactory] = None,
     daily_schedule: bool = False,
-    screener_factory: Optional[Callable[[Session], Screener]] = None,
     finder_factory: Optional[Callable[[Session], Finder]] = None,
     search_console_factory: Optional[Callable[[Session], Optional[SearchConsoleSource]]] = None,
     linkedin_fetch: Optional[Callable[[Session], Optional[Fetch]]] = None,
@@ -74,25 +73,23 @@ def create_app(
         if backups:
             backups.stop()
 
-    app = FastAPI(title="Issue Radar", lifespan=lifespan)
+    app = FastAPI(title="Hyko agents", lifespan=lifespan)
     app.state.engine = make_engine(database_url)
     usage.attach(app.state.engine)  # count outside API calls for the Costs card
     fixed = agent or FakeAgent({})
     app.state.agent_factory = agent_factory or (lambda _session: fixed)
     app.state.bus = EventBus()
     app.state.stop_requests = set()  # ids of runs the user asked to stop
-    app.state.screener_factory = screener_factory or (lambda _session: NoScreener())  # Agent 2
-    app.state.finder_factory = finder_factory or (lambda _session: NoScreener())  # Agents 3 to 7
+    app.state.finder_factory = finder_factory or (lambda _session: NoFinder())  # the events, content and Starter Pack finders
     app.state.stops = set()  # searches the user asked to stop (search_job.stop_key)
-    app.state.linkedin_fetch = linkedin_fetch or default_fetch  # Agent 8: None until an Apify token is set
-    app.state.search_console_factory = search_console_factory or source_for  # Agent 4's content priorities
+    app.state.linkedin_fetch = linkedin_fetch or default_fetch  # the LinkedIn finders: None until an Apify token is set
+    app.state.search_console_factory = search_console_factory or source_for  # the content agent's SEO priorities
     app.state.backup_dir = backup_dir
     app.state.backup_keep = backup_keep
     app.add_middleware(LocalOnlyMiddleware)
     app.include_router(backup_router)
     app.include_router(router)
     app.include_router(work_router)
-    app.include_router(screen_router)
     app.include_router(conference_router)
     app.include_router(content_router)
     app.include_router(seo_router)
@@ -127,7 +124,10 @@ def app_from_env() -> FastAPI:
     # Inside GTM OS its scheduler keeps the time (it calls POST /api/agents/tick every minute); on its own the engine
     # keeps its own schedule thread.
     in_gtmos = bool(os.environ.get("GTMOS_AI_URL"))
-    return create_app(url, agent_factory=build_real_agent, daily_schedule=not in_gtmos, screener_factory=build_screener, finder_factory=build_screener, **hosting)
+    app = create_app(url, agent_factory=build_real_agent, daily_schedule=not in_gtmos, finder_factory=build_finder, **hosting)
+    with Session(app.state.engine) as session:
+        seed_competitors(session)  # Issues Radar starts with gtm/ICP.md's competitors
+    return app
 
 
 def hosting_from_env() -> dict:

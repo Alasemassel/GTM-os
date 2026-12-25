@@ -11,8 +11,8 @@ import httpx
 
 log = logging.getLogger(__name__)
 
-# The agent each search table belongs to; outreach searches say theirs (msa, mosque, network) in their kind.
-AGENT_OF_TABLE = {"screen_run": "screen", "conference_search": "conferences", "content_search": "content",
+# The agent each search table belongs to; outreach searches say theirs (starter) in their kind.
+AGENT_OF_TABLE = {"conference_search": "conferences", "content_search": "content",
                   "linkedin_search": "linkedin", "run": "radar"}
 
 

@@ -1,25 +1,23 @@
-"""Agent 8, the LinkedIn finder: people who post or comment in public about halal or ethical investing, or about
-rolling over a 401(k), so the team can write to them; and the professionals who post about it, as possible partners.
+"""The LinkedIn finder: people who post or comment in public about AI agents, automating their own work, the automation
+tools they use or running AI in their own house, so the team can write to them; the agencies and consultants who build
+automations for others, as possible partners; and, for the Starter Pack finder, independent experts who say they want
+AI to take over part of their own work (gtm/ICP.md "Starter Pack fit").
 
 A lead is what someone said, never who they are: the finder searches public posts for each topic's words, and the
-comments under popular posts about halal investing, and keeps the person who wrote one, with their words as the reason.
-It never guesses anyone's religion or ethnicity, from a name or anything else, and keeps no field for either. Nothing it
-finds is sent to an AI: keyword rules decide.
+comments under popular posts about AI agents, and keeps the person who wrote one, with their words as the reason.
+Nothing it finds is sent to an AI: keyword rules decide. gtm/RULES.md's LinkedIn exception holds: it only finds people,
+nothing is ever sent from here, and a person writes each first message by hand, to US people only.
 
-Someone whose headline says they work in finance (an advisor, an Islamic finance banker) posts for work: on the topics
-where that helps, they are kept as a partner (a referral partner, a webinar co-host), on a board of their own.
+Someone whose headline says they build automations for others (an agency, an automation consultant) is kept as a
+partner on a board of their own; an independent expert found on a Starter Pack topic is kept as a Starter Pack prospect.
 
 The posts and comments come from HarvestAPI's LinkedIn Post Search actor
 (https://apify.com/harvestapi/linkedin-post-search), run with the team's own Apify token: no LinkedIn account or
 cookies. Apify bills per post and per comment (COST_PER_ITEM when this was written), so each topic is capped: at most
 `max_posts` posts per query from the last three months, and MAX_COMMENTS comments per post where comments are read.
 
-The people searches find people by their profile instead of a post, through three more actors: who started a new job in
-the last 90 days (HarvestAPI's LinkedIn Profile Search), whose profile says they work in Islamic finance (Data Slayer's
-LinkedIn People Search), and who graduated recently from the schools the team chose (Baldiga's LinkedIn Alumni Finder),
-in any field or only in the Islam-related FIELDS the team ticked. A field is what a person published they studied; the
-finder still keeps no field for religion or ethnicity and never guesses either. Each people search is capped at
-PEOPLE_PER_RUN people a run.
+The people searches find people by the words on their profile instead of a post (Data Slayer's LinkedIn People Search),
+in the United States only, capped at PEOPLE_PER_RUN people a run.
 """
 
 import math
@@ -38,7 +36,7 @@ from .agents.retry import StopRequested
 from .freshness import aware
 from .models import LinkedInLead, LinkedInSearch, utcnow
 from .search_job import Noun, Outcome, Plan, Step
-from .settings import Settings, read
+from .settings import read
 
 ACTOR = "harvestapi~linkedin-post-search"
 COMPANY_ACTOR = "harvestapi~linkedin-company-posts"  # a page's own posts, with who liked them
@@ -49,73 +47,63 @@ POPULAR_POSTS = 15  # per query, the most relevant, when their comments are read
 MAX_COMMENTS = 30  # per post
 COST_PER_ITEM = 0.002  # dollars per post or comment, Apify's price for this actor when this was written
 # People searches: found by their profile, not a post. Prices are Apify's when this was written, per person returned.
-PROFILE_ACTOR = "harvestapi~linkedin-profile-search"  # filters LinkedIn's own people search, with "changed jobs in 90 days"
-PROFILE_PRICE = 0.004  # $0.10 a search page of 25 short profiles
 ICP_ACTOR = "data-slayer~linkedin-people-search"  # people by the words on their profile
 ICP_PRICE = 0.004
-ALUMNI_ACTOR = "baldiga~linkedin-alumni-finder"  # one school's graduates, by field of study and year
-ALUMNI_PRICE = 0.0006
-# The fields of study the graduates search can narrow to, ticked on the LinkedIn page; none ticked is every graduate.
-# Each is asked for by its name, and a graduate's own field must match its pattern: the actor's filter is loose.
-FIELDS = {
-    "Islamic studies": r"islamic stud",
-    "Islamic finance": r"islamic financ",
-    "Islamic banking": r"islamic bank",
-    "Islamic economics": r"islamic econ",
-    "Shariah": r"shari|syari",  # and the Malaysian spelling
-    "Islamic law": r"islamic law|fiqh|islamic jurisprudence",
-    "Quranic studies": r"qur.?an|koran",
-    "Hadith studies": r"hadith",
-    "Islamic theology": r"islamic theolog|aqid|\bkalam\b",
-    "Arabic and Islamic studies": r"arabic (and|&) islamic",  # not Arabic alone: a language degree
-    "Middle Eastern and Islamic studies": r"middle east\w* (and|&) islamic",  # nor Middle Eastern studies alone
-}
-RECENT_YEARS = 2  # graduated this year or in the two before
-GRADUATES_PER_RUN = 50
-MAX_SCHOOLS = 10
+PEOPLE_LOCATION = "United States"  # gtm/RULES.md: first messages to US people only
 PEOPLE_PER_RUN = 100
 STATUSES = ("new", "interested", "contacted", "talking", "client", "not_for_us")
-KINDS = ("lead", "partner")
-Kind = Literal["lead", "partner"]
+KINDS = ("lead", "partner", "starter")
+Kind = Literal["lead", "partner", "starter"]
 
-# People at a halal or robo investing firm post about it for work: they are the competition, neither leads nor partners.
-COMPETITORS = ("wahed", "musaffa", "zoya", "sp funds", "amana", "betterment", "wealthfront", "sarwa", "wasat")
-# A headline that says someone works in finance: they post about these topics for work. A possible partner.
-FINANCE = re.compile(
-    r"advis|wealth|financ|insurance|annuit|\bcfp\b|\bplanner|broker|registered rep|esg|sustainab|csrd|"
-    r"retirement (specialist|plan|operations|income)|asset management|fund manager|portfolio manager|"
-    r"help(ing)? (people|you|clients) (find|roll|invest|retire)|invest|islamic (finance|bank)|mutual fund",
+# Someone who works at a competitor (or at Hyko) posts about it for work: neither a lead nor a partner. "| n8n expert"
+# is a builder on the tool, not its staff (BUILDER).
+COMPETITOR_NAMES = ("n8n", "zapier", "make", "make.com", "lindy", "relevance ai", "gumloop", "mindstudio", "dust", "sim ai",
+                    "vellum", "stack ai", "botpress", "activepieces", "hyko", "bigmama", "big mama")
+AT_COMPETITOR = re.compile(r"(?:\bat\b|@|\|)\s*(?:" + "|".join(re.escape(name) for name in COMPETITOR_NAMES) + r")\b"
+                           r"(?!\s+(?:expert|partner|certified|consultant|developer))", re.IGNORECASE)
+# A headline that says someone builds automations or AI agents for others: a possible partner (an agency, an integrator).
+BUILDER = re.compile(
+    r"agency|agence|integrator|automation (consultant|expert|specialist|engineer|architect|developer|partner)|"
+    r"no-?code (developer|builder|expert|agency)|low-?code|workflow automation|\bai (agency|consultant|automation|solutions)|"
+    r"(n8n|zapier|make|airtable) (expert|partner|certified|consultant|developer)|automation agency|rpa",
+    re.IGNORECASE,
+)
+# A headline that says someone works for themselves: the Starter Pack's people.
+INDEPENDENT = re.compile(
+    r"independent|freelanc|self-employed|fractional|interim|solopreneur|consultant|advisor|adviser|founder of (a )?(small|solo)|"
+    r"\bsolo\b|portage|indépendant|independant",
     re.IGNORECASE,
 )
 # People who write posts on any topic to be noticed: neither a lead nor a partner.
-NOT_A_LEAD = re.compile(r"coach|\bseo\b|marketing|marketer|content (creator|writer|strateg)|copywrit|consult", re.IGNORECASE)
+NOT_A_LEAD = re.compile(r"\bcoach|\bseo\b|copywrit|ghostwrit|recruit|talent acquisition|\bstudent\b|influencer", re.IGNORECASE)
 ENGLISH = frozenset("the and to of a in is my for it you i that with on this what your are be have was not do how but".split())
-STOCKS = ("stock", "portfolio", "invest", "divest", "shares", "401", "etf")
-# ESG is mostly talked about by people who work in it: a lead talks about their own money.
-OWN_MONEY = ("my portfolio", "my 401", "my retirement", "my investment", "my money", "my savings", "i invest", "investing my",
-             "our portfolio", "our retirement", "our savings")
-HALAL_WORDS = ("halal invest", "halal 401", "halal stock", "halal etf", "halal portfolio", "halal fund", "halal retirement",
-               "shariah", "sharia", "islamic finance", "zakat", "riba")
-# Faith words a general topic (a 401(k) rollover) needs too, so only posts where halal or Islamic investing comes up
-# are kept: without them the topic is every retirement advisor's post.
-FAITH_WORDS = ("halal", "shariah", "sharia", "islamic", "muslim", "zakat", "riba", "takaful", "deen")
-APP_WORDS = ("wahed", "spus", "sp funds", "amana fund", "amana mutual", "musaffa", "zoya")
 MIN_COMMENT_WORDS = 5  # "Congratulations!" says nothing
-# Halal investing firms and creators on LinkedIn. Their own posts get likes far more than comments, so those who like a
-# post about investing are kept. Their staff are dropped with the competitors, others in finance become partners.
-HALAL_PAGES = tuple(
+AGENT_WORDS = ("ai agent", "agentic", "ai assistant", "no-code ai", "no code ai", "nocode ai", "llm agent", "ai workflow",
+               "ai automation", "automate", "automating", "automation")
+# Someone talking about their own work, not selling: what makes a post a lead's.
+OWN_WORK = ("my team", "our team", "i spend", "we spend", "i spent", "we spent", "hours a week", "hours every", "my job",
+            "my work", "my business", "our business", "my clients", "our clients", "manually", "by hand", "every week",
+            "every day", "every month", "we use", "i use", "anyone", "how do you", "looking for", "help me", "recommend")
+TOOL_WORDS = ("n8n", "zapier", "make.com", "lindy", "relevance ai", "gumloop", "copilot studio", "power automate")
+TOOL_TROUBLE = ("problem", "struggl", "frustrat", "expensive", "price", "pricing", "alternative", "switch", "broke",
+                "broken", "error", "fail", "limit", "complicated", "learning curve", "help", "anyone", "how do")
+SOVEREIGN_WORDS = ("self-host", "self host", "on-prem", "on prem", "air-gapped", "air gapped", "sovereign", "data residency",
+                   "private llm", "private ai", "gdpr", "our own infrastructure", "own servers")
+AI_WORDS = ("ai", "llm", "genai", "generative", "agent", "model", "chatgpt", "copilot")
+# Automation platforms on LinkedIn. Their posts get likes far more than comments, so those who like a post about
+# automation or AI agents are kept: they follow the topic. Their staff are dropped with the competitors.
+AUTOMATION_PAGES = tuple(
     f"https://www.linkedin.com/company/{page}"
-    for page in ("wahedinvest", "zoya-finance", "musaffa", "azzad-asset-management", "spfundsonline",
-                 "saturna-capital-corporation", "islamiclyapp", "manzilusa", "practical-islamic-finance")
+    for page in ("n8n", "zapier", "itsmaker", "lindyai", "relevanceai", "gumloop")
 )
-COMPETITORS_TOO = ("azzad", "saturna", "amana", "islamicly", "manzil", "practical islamic finance")
-# A page's post is about investing, not hiring or an award, when it says one of these.
-INVESTING = HALAL_WORDS + APP_WORDS + ("invest", "401", "ira", "retirement", "portfolio", "stock", "etf", "fund", "wealth", "saving")
 
 Fetch = Callable[[dict], list[dict]]
 
 
-PARTNER_PITCH_TEXT = "Wasat is a halal investing app in the US, and we're looking for advisors and creators in this space to work with."
+PARTNER_PITCH_TEXT = ("Hyko.ai is a no-code AI agent builder, and we're looking for agencies and consultants who build "
+                      "automations for their clients to work with.")
+STARTER_PITCH_TEXT = ("Hyko's Starter Pack is a 6-month guided cohort, at most 10 people, where experts build their own AI "
+                      "agents without code. I thought of you when I read your post.")
 
 
 @dataclass(frozen=True)
@@ -126,15 +114,15 @@ class Topic:
     words: tuple[str, ...]  # a post must say one of these itself: the search is loose
     reason: str  # why someone found on this topic is worth a message
     opener: str  # how a first message starts: what they said
-    pitch: str  # the line about Wasat a first message carries
+    pitch: str  # the line about Hyko a first message carries
     also: tuple[str, ...] = ()  # and, when set, one of these too
-    faith: tuple[str, ...] = ()  # and, when set, one of these as well: a general topic kept only where faith comes up
-    partners: bool = False  # professionals found here are kept as partners
+    partners: bool = False  # automation builders found here are kept as partners
     comments: bool = False  # the people kept are those commenting on the posts, not those who wrote them
     max_posts: int = POSTS_PER_QUERY
     pages: tuple[str, ...] = ()  # when set, the people kept are those who liked these pages' posts
-    people: str = ""  # a people search, kept for their profile: "job_change", "profile_words" or "graduates"
-    partners_only: bool = False  # everyone kept works in the field: a partner, never a lead
+    people: str = ""  # a people search, kept for their profile: "profile_words"
+    partners_only: bool = False  # everyone kept builds automations for others: a partner, never a lead
+    starter: bool = False  # a Starter Pack finder topic: independent experts are kept as Starter Pack prospects
     price: float = COST_PER_ITEM  # dollars per item Apify returns
 
 
@@ -142,132 +130,132 @@ TOPICS: dict[str, Topic] = {
     topic.key: topic
     for topic in (
         Topic(
-            key="halal",
-            label="Halal investing",
-            queries=("halal investing", "shariah compliant investing", "halal 401k", "islamic finance investing", "zakat 401k"),
-            words=HALAL_WORDS,
+            key="agents",
+            label="AI agents for their own work",
+            queries=("AI agents for my business", "building AI agents no code", "automate my work with AI", "agentic AI workflow"),
+            words=AGENT_WORDS,
+            also=OWN_WORK,
             partners=True,
-            reason="Asked in public about investing in a halal way: the question Wasat answers.",
-            opener="I saw your post about halal investing.",
-            pitch="Wasat is a halal investing app in the US, built for people asking exactly this.",
+            reason="Asked in public how to put AI agents to work in their own job or team: the problem Hyko is built for.",
+            opener="I saw your post about putting AI agents to work.",
+            pitch="Hyko.ai lets you teach an agent a task in plain language, without code, and you approve before anything sends.",
+        ),
+        Topic(
+            key="repetitive",
+            label="Repetitive work they want gone",
+            queries=("manual data entry every week", "repetitive tasks automate", "too much time on reports", "invoice reconciliation manual"),
+            words=("manual", "manually", "repetitive", "copy paste", "copy-paste", "data entry", "reconcil", "by hand", "spreadsheet"),
+            also=("automat", "ai", "chatgpt", "agent", "tool"),
+            reason="Says a repetitive task eats their week and wants it automated: a first agent to build.",
+            opener="I saw your post about the time that repetitive work takes.",
+            pitch="Hyko.ai is a no-code AI agent builder: you show an agent the task once, in plain language, and it does it after.",
         ),
         Topic(
             key="comments",
-            label="Comments on halal investing posts",
-            queries=("halal investing", "halal 401k", "shariah compliant investing", "Wahed Invest", "Zoya halal stocks", "Musaffa", "SP Funds"),
-            words=HALAL_WORDS + APP_WORDS,  # the post commented on must say one
+            label="Comments on AI agent posts",
+            queries=("AI agents", "no-code AI agents", "agentic AI", "AI automation for business"),
+            words=AGENT_WORDS,  # the post commented on must say one
             partners=True,
             comments=True,
             max_posts=POPULAR_POSTS,
-            reason="Joined a conversation about halal investing: interested enough to comment.",
-            opener="I saw your comment on a post about halal investing.",
-            pitch="Wasat is a halal investing app in the US, and I'd love to hear what you look for in one.",
+            reason="Joined a conversation about AI agents: interested enough to comment.",
+            opener="I saw your comment on a post about AI agents.",
+            pitch="We're building Hyko.ai, a no-code AI agent builder, and I'd love to hear what you'd want an agent to do for you.",
+        ),
+        Topic(
+            key="tools",
+            label="Trouble with automation tools",
+            queries=("n8n", "Zapier", "Make.com automation", "Lindy AI", "Power Automate"),
+            words=TOOL_WORDS,
+            also=TOOL_TROUBLE,
+            partners=True,
+            reason="Weighs or struggles with an automation tool: compares options, open to another way.",
+            opener="I saw your post about automation tools.",
+            pitch="Hyko.ai takes a different approach: you teach an agent in plain language, and it gets its own browser for the steps no integration covers.",
         ),
         Topic(
             key="likes",
-            label="Liked posts from halal investing firms",
+            label="Liked posts from automation platforms",
             queries=(),
-            pages=HALAL_PAGES,
-            words=INVESTING,  # the post liked must say one
+            pages=AUTOMATION_PAGES,
+            words=AGENT_WORDS,  # the post liked must say one
             partners=True,
             max_posts=PAGE_POSTS,
-            reason="Liked a post about halal investing from a firm in the field: follows the topic, open to an app for it.",
-            opener="I see you follow halal investing here on LinkedIn.",
-            pitch="We're building Wasat, a halal investing app in the US, and I'd love to hear what you look for in one.",
+            reason="Liked a post about automation or AI agents from a platform in the field: follows the topic.",
+            opener="I see you follow AI automation here on LinkedIn.",
+            pitch="We're building Hyko.ai, a no-code AI agent builder, and I'd love to hear what you'd want an agent to do for you.",
         ),
         Topic(
-            key="apps",
-            label="Halal investing apps and funds",
-            queries=("Wahed Invest", "SP Funds SPUS", "Amana Funds", "Musaffa", "Zoya halal stocks"),
-            words=APP_WORDS,
-            partners=True,
-            reason="Already uses or weighs a halal investing app or fund: compares options, open to a better one.",
-            opener="I saw your post about halal investing apps.",
-            pitch="Wasat is a halal investing app in the US, and I'd love to hear what you look for in one.",
+            key="sovereignty",
+            label="AI in their own house",
+            queries=("self-hosted AI", "on-premise LLM", "AI data sovereignty", "private AI enterprise"),
+            words=SOVEREIGN_WORDS,
+            also=AI_WORDS,
+            reason="Wants AI that runs in their own infrastructure: Hyko can be self-hosted, on-prem or air-gapped.",
+            opener="I saw your post about running AI in your own infrastructure.",
+            pitch="Hyko.ai can be self-hosted on your cloud, your VPC, on-prem or air-gapped, with models from several providers.",
         ),
         Topic(
-            key="esg",
-            label="Ethical and ESG investing",
-            queries=("ESG investing", "values-based investing", "socially responsible investing"),
-            words=("esg", "values-based invest", "values based invest", "socially responsible invest"),
-            also=OWN_MONEY,
-            reason="Invests by values: Shariah screens leave out much of what ESG investors avoid.",
-            opener="I saw your post about investing by your values.",
-            pitch="Shariah-compliant investing leaves out alcohol, gambling and tobacco companies, which overlaps with what many ESG investors want.",
-        ),
-        Topic(
-            key="avoid",
-            label="Avoiding tobacco, alcohol or weapons stocks",
-            queries=("divest tobacco stocks", "avoid alcohol stocks", "no weapons stocks portfolio", "sin stocks"),
-            words=("tobacco stock", "tobacco compan", "alcohol stock", "alcohol compan", "weapons stock", "weapon stock",
-                   "weapons maker", "weapons manufactur", "gambling stock", "gambling compan", "sin stock", "firearms compan",
-                   "divest from"),
-            also=STOCKS,
-            reason="Wants a portfolio without tobacco, alcohol or weapons: a Shariah screen does that by design.",
-            opener="I saw your post about keeping tobacco, alcohol and weapons out of your portfolio.",
-            pitch="Shariah-compliant investing already leaves out alcohol, gambling and tobacco companies, so it may fit what you described.",
-        ),
-        Topic(
-            key="rollover",
-            label="401(k) rollover",
-            queries=("401k rollover", "rolled over my 401k", "new job 401k", "old 401k"),
-            words=("rollover", "roll over", "rolled over", "rolling over", "old 401", "previous employer"),
-            also=("401", "ira", "retirement"),
-            faith=FAITH_WORDS,
-            partners=True,
-            reason="Moving a 401(k) after a job change: the moment to choose where it is invested.",
-            opener="I saw your post about rolling over a 401(k).",
-            pitch="If you'd like the 401(k) invested in a Shariah-compliant way, Wasat may help.",
-        ),
-        Topic(
-            key="changed_jobs",
-            label="Changed jobs in the last 90 days",
-            queries=(),
+            key="ops_leaders",
+            label="Operations and finance leaders working on automation",
+            queries=("head of operations automation", "revops automation", "finance automation CFO", "CIO generative AI"),
             words=(),
-            people="job_change",
-            price=PROFILE_PRICE,
-            reason="Started a new job in the last 90 days: the old employer's 401(k) is waiting to be rolled over.",
-            opener="Congratulations on the new job.",
-            pitch="If you're deciding where your old 401(k) goes, Wasat may help you invest it in a Shariah-compliant way.",
+            people="profile_words",
+            price=ICP_PRICE,
+            reason="Leads operations, finance or IT and says automation or AI is part of the job, by their own profile.",
+            opener="I came across your work on automation.",
+            pitch="Hyko.ai is a no-code AI agent builder: teams teach agents their own tasks, and approve before anything sends.",
         ),
         Topic(
-            key="islamic_finance_pros",
-            label="Islamic finance professionals",
-            queries=("islamic finance", "halal investing", "shariah compliant"),  # words their profile says
+            key="builders",
+            label="Automation agencies and consultants",
+            queries=("AI automation agency", "no-code automation consultant", "AI agents consultant"),
             words=(),
             people="profile_words",
             partners_only=True,
             price=ICP_PRICE,
-            reason="Works in Islamic finance in the US, by their own profile: a possible referral partner or webinar co-host.",
-            opener="I came across your work in Islamic finance.",
+            reason="Builds automations or AI agents for clients, by their own profile: a possible partner.",
+            opener="I came across your work building automations for clients.",
             pitch=PARTNER_PITCH_TEXT,
         ),
         Topic(
-            key="graduates",
-            label="Recent graduates",
-            queries=(),
+            key="starter_posts",
+            label="Starter Pack: independent experts using AI",
+            queries=("freelance consultant AI agents", "independent consultant automate my work", "fractional CFO AI",
+                     "fractional COO automation", "solopreneur AI workflow"),
+            words=("ai", "agent", "automat", "chatgpt", "gpt", "claude", "copilot"),
+            also=("freelance", "independent", "consultant", "fractional", "solopreneur", "my clients", "my business", "my practice"),
+            starter=True,
+            reason="An independent expert who wants AI to take over part of their own work: who the Starter Pack is for.",
+            opener="I saw your post about using AI in your own practice.",
+            pitch=STARTER_PITCH_TEXT,
+        ),
+        Topic(
+            key="starter_people",
+            label="Starter Pack: independent experts",
+            queries=("independent consultant", "freelance consultant", "fractional CFO", "fractional COO", "interim manager"),
             words=(),
-            people="graduates",
-            partners=True,
-            price=ALUMNI_PRICE,
-            reason="Graduated recently from a school you chose: starting a career, and choosing where to invest.",
-            opener="Congratulations on graduating.",
-            pitch="Wasat is a halal investing app in the US, and as you start your career I'd value your view on how it's designed to screen investments.",
+            people="profile_words",
+            starter=True,
+            price=ICP_PRICE,
+            reason="Works as an independent expert, by their own profile: who the Starter Pack is for.",
+            opener="I came across your work as an independent expert.",
+            pitch=STARTER_PITCH_TEXT,
         ),
     )
 }
-PARTNER_REASON = "Talks about this for work: a possible referral partner, or a co-host for a webinar on halal investing."
+PARTNER_REASON = "Builds automations for others: a possible partner, or a co-host for a webinar on AI agents."
 PARTNER_PITCH = PARTNER_PITCH_TEXT
 
 
 def says(text: str, words: tuple[str, ...]) -> bool:
-    return any(re.search(rf"\b{re.escape(word)}", text) for word in words)
+    """A word starts a word in the text; a short one ("ai", "gpt") must be the whole word, not the start of "aim"."""
+    return any(re.search(rf"\b{re.escape(word)}" + (r"\b" if len(word) <= 3 else ""), text) for word in words)
 
 
 def on_topic(text: str, topic: Topic) -> bool:
     lowered = text.lower()
-    return (says(lowered, topic.words) and (not topic.also or says(lowered, topic.also))
-            and (not topic.faith or says(lowered, topic.faith)))
+    return says(lowered, topic.words) and (not topic.also or says(lowered, topic.also))
 
 
 def word_count(text: str) -> int:
@@ -282,11 +270,15 @@ def in_english(text: str) -> bool:
 
 
 def kind_of(headline: str, topic: Topic) -> Optional[Kind]:
-    """Who wrote words already found on topic: a lead, a possible partner, or neither."""
-    if says(headline.lower(), COMPETITORS + COMPETITORS_TOO):
+    """Who wrote words already found on topic: a lead, a possible partner, a Starter Pack prospect, or neither."""
+    if AT_COMPETITOR.search(headline):
         return None
-    if FINANCE.search(headline):
-        return "partner" if topic.partners else None
+    if BUILDER.search(headline):
+        return "partner" if topic.partners or topic.partners_only else None
+    if topic.partners_only:
+        return None
+    if topic.starter:
+        return "starter" if INDEPENDENT.search(headline) else None
     if NOT_A_LEAD.search(headline):
         return None
     return "lead"
@@ -301,46 +293,10 @@ def said_enough(text: str, topic: Topic) -> bool:
     return word_count(text) >= MIN_COMMENT_WORDS if topic.comments else on_topic(text, topic)
 
 
-NEEDS = {"graduates": ["schools"]}  # the boxes on the LinkedIn page a people search needs filled in
-
-
-def listed(text: str) -> list[str]:
-    """A setting typed as a list: comma or line separated, each once."""
-    return list(dict.fromkeys(part.strip() for part in re.split(r"[,\n]", text) if part.strip()))
-
-
-def schools_listed(text: str) -> list[str]:
-    """The schools typed on the LinkedIn page: separated by semicolons or lines, since a school's name may hold a comma."""
-    return list(dict.fromkeys(part.strip() for part in re.split(r"[;\n]", text) if part.strip()))
-
-
-def fields_ticked(current: Settings) -> list[str]:
-    """The fields of study ticked on the LinkedIn page, in FIELDS' order; a name it doesn't offer is left out."""
-    ticked = set(listed(current.linkedin_fields))
-    return [name for name in FIELDS if name in ticked]
-
-
-def actor_inputs(topic: Topic, current: Optional[Settings] = None) -> list[dict]:
-    """What a topic asks Apify for: one run, or one per search a people topic needs. The graduates search needs the
-    schools typed on the LinkedIn page, and says so without them: one run per school, or per school and field ticked."""
-    current = current or Settings()
-    if topic.people == "graduates":
-        schools = schools_listed(current.linkedin_schools)
-        if not schools:
-            raise ValueError("Type the schools to look in on the LinkedIn page first.")
-        if len(schools) > MAX_SCHOOLS:
-            raise ValueError(f"Type at most {MAX_SCHOOLS} schools on the LinkedIn page: {len(schools)} were typed.")
-        since = utcnow().year - RECENT_YEARS
-        asked = {"graduatedFromYear": since, "countryCode": "US", "maxResults": GRADUATES_PER_RUN}
-        fields = fields_ticked(current)
-        if not fields:
-            return [{"school": school, **asked} for school in schools]
-        return [{"school": school, "fieldOfStudy": name, **asked} for school in schools for name in fields]
-    if topic.people == "job_change":
-        return [{"profileScraperMode": "Short", "locations": ["United States"], "recentlyChangedJobs": True,
-                 "maxItems": PEOPLE_PER_RUN, "takePages": PEOPLE_PER_RUN // 25}]
+def actor_inputs(topic: Topic) -> list[dict]:
+    """What a topic asks Apify for: one run, or one per profile search a people topic makes."""
     if topic.people == "profile_words":
-        return [{"keywords": words, "location": ["United States"], "max_results": PEOPLE_PER_RUN} for words in topic.queries]
+        return [{"keywords": words, "location": [PEOPLE_LOCATION], "max_results": PEOPLE_PER_RUN} for words in topic.queries]
     return [actor_input(topic)]
 
 
@@ -360,21 +316,14 @@ def actor_input(topic: Topic) -> dict:
 
 def actor_name(asked: dict) -> str:
     """Which actor an input is for: pages by the company posts actor, people by the profile search, posts by the post search."""
-    if "recentlyChangedJobs" in asked:
-        return PROFILE_ACTOR
     if "max_results" in asked:
         return ICP_ACTOR
-    if "school" in asked:
-        return ALUMNI_ACTOR
     return COMPANY_ACTOR if "targetUrls" in asked else ACTOR
 
 
 def most_items(topic: Topic) -> int:
     if topic.people:
-        if topic.people == "graduates":  # at most every school, for every field ticked
-            return MAX_SCHOOLS * len(FIELDS) * GRADUATES_PER_RUN
-        runs = len(topic.queries) if topic.people == "profile_words" else 1
-        return runs * PEOPLE_PER_RUN
+        return len(topic.queries) * PEOPLE_PER_RUN
     if topic.pages:
         return len(topic.pages) * topic.max_posts * (1 + MAX_LIKES)
     per_post = 1 + (MAX_COMMENTS if topic.comments else 0)
@@ -447,7 +396,7 @@ def from_comments(records: list[dict], topic: Topic) -> list[dict[str, Any]]:
 
 
 def from_likes(records: list[dict], topic: Topic) -> list[dict[str, Any]]:
-    """Those who liked a page's post about investing, with that post. Likes come nested in their post, or as records of
+    """Those who liked a page's post about automation or AI agents, with that post. Likes come nested in their post, or as records of
     their own carrying the post's id."""
     posts = [record for record in records if record.get("type", "post") == "post" and "reactionType" not in record]
     loose: dict[str, list[dict]] = {}
@@ -482,37 +431,25 @@ def headline_of(person: dict) -> str:
     return str(person.get("headline") or "").strip() or (f"{title} at {company}" if title and company else title or company)
 
 
-def from_profiles(records: list[dict], topic: Topic, fields: Optional[list[str]] = None) -> list[dict[str, Any]]:
-    """People found by their profile: kept with their headline, the profile being what shows why they're worth a message.
-    A graduate is kept when their own field matches one of the fields ticked, or always when none is."""
-    studied = re.compile("|".join(FIELDS[name] for name in fields), re.IGNORECASE) if fields else None
+def from_profiles(records: list[dict], topic: Topic) -> list[dict[str, Any]]:
+    """People found by their profile: kept with their headline, the profile being what shows why they're worth a message."""
     people = []
     for record in records:
         headline = headline_of(record)
-        text = headline
-        at_competitor = says(headline.lower(), COMPETITORS + COMPETITORS_TOO)
-        if topic.people == "graduates":
-            study, school, year = (str(record.get(name) or "").strip() for name in ("fieldOfStudy", "school", "endYear"))
-            if (studied and not studied.search(study)) or (year.isdigit() and int(year) > utcnow().year):
-                continue  # not in a field ticked, or not graduated yet
-            text = (f"Studied {study} at {school}" if study else f"Graduated from {school}") + (f", {year}." if year else ".")
-            # Kept whatever their job, being found for their degree: a partner if they work in finance.
-            kind: Optional[Kind] = None if at_competitor else "partner" if FINANCE.search(headline) else "lead"
-        elif topic.partners_only:
-            kind = None if at_competitor else "partner"
-        else:
-            kind = kind_of(headline, topic)
+        kind = kind_of(headline, topic)
+        if topic.starter and kind is None and not AT_COMPETITOR.search(headline) and not BUILDER.search(headline):
+            kind = "starter"  # found for their profile's own words, which said they work as an independent expert
         if kind:
-            people.append(found({**record, "name": full_name(record)}, headline, kind, "", text, None))
+            people.append(found({**record, "name": full_name(record)}, headline, kind, "", headline, None))
     return people
 
 
-def leads_from(records: list[dict], topic: Topic, fields: Optional[list[str]] = None) -> list[dict[str, Any]]:
-    """The people the topic keeps, leads and partners: one each, with their newest words. Company pages and people at a
-    competitor are left out. `fields`: the graduates search's fields ticked."""
+def leads_from(records: list[dict], topic: Topic) -> list[dict[str, Any]]:
+    """The people the topic keeps (leads, partners, Starter Pack prospects): one each, with their newest words. Company
+    pages and people at a competitor are left out."""
     people: dict[str, dict[str, Any]] = {}
     if topic.people:
-        kept = from_profiles(records, topic, fields)
+        kept = from_profiles(records, topic)
     else:
         kept = (from_likes if topic.pages else from_comments if topic.comments else from_posts)(records, topic)
     for person in kept:
@@ -524,8 +461,8 @@ def leads_from(records: list[dict], topic: Topic, fields: Optional[list[str]] = 
     return list(people.values())
 
 
-PEOPLE_LIMITS = ("maxResults", "max_results", "maxItems")  # how each people actor's input caps the people it returns
-PEOPLE_PRICES = {PROFILE_ACTOR: PROFILE_PRICE, ICP_ACTOR: ICP_PRICE, ALUMNI_ACTOR: ALUMNI_PRICE}
+PEOPLE_LIMITS = ("max_results",)  # how the people actor's input caps the people it returns
+PEOPLE_PRICES = {ICP_ACTOR: ICP_PRICE}
 
 
 def run_limits(actor_input: dict) -> Optional[dict]:
@@ -585,7 +522,7 @@ def default_fetch(session: Session) -> Optional[Fetch]:
     return apify_fetch(token) if token else None
 
 
-NO_TOKEN = "Add your Apify token in Settings first: the LinkedIn finder reads posts through Apify."
+NO_TOKEN = "Add your Apify token in GTM OS (Settings → Integrations → Research agents) first: the LinkedIn finder reads posts through Apify."
 
 
 def plural(count: int, one: str, many: str) -> str:
@@ -602,6 +539,7 @@ class Reader:
     people_cost: float = 0.0
     leads: int = 0
     partners: int = 0
+    starters: int = 0
     errors: list[str] = field(default_factory=list)
 
     def count(self, records: list[dict], topic: Optional[Topic] = None) -> None:
@@ -626,13 +564,17 @@ class Reader:
         if self.people:
             did.append("found " + plural(self.people, "person", "people"))
         cost = (self.posts + self.comments) * COST_PER_ITEM + self.people_cost
-        kept = f"{plural(self.leads, 'lead', 'leads')} and {plural(self.partners, 'possible partner', 'possible partners')} kept"
+        found = [plural(self.leads, "lead", "leads"), plural(self.partners, "possible partner", "possible partners")]
+        if self.starters:
+            found.append(plural(self.starters, "Starter Pack prospect", "Starter Pack prospects"))
+        kept = ", ".join(found[:-1]) + " and " + found[-1] + " kept"
         said = [f"Apify {' and '.join(did)}, about ${cost:.2f}: {kept}."] if did else []
         return [*said, *dict.fromkeys(self.errors)]
 
 
-def save_lead(session: Session, search: LinkedInSearch, topic: Topic, person: dict[str, Any], seen: set[int]) -> None:
-    """New, or found again: counted once more per search, with the newer words, keeping its stage and its board."""
+def save_lead(session: Session, search: LinkedInSearch, topic: Topic, person: dict[str, Any], seen: set[int]) -> bool:
+    """New, or found again: counted once more per search, with the newer words, keeping its stage and its board. True
+    the first time this search finds the person."""
     key = person["profile_url"].lower()
     lead = session.exec(select(LinkedInLead).where(LinkedInLead.key == key)).first()
     if lead is None:
@@ -648,8 +590,10 @@ def save_lead(session: Session, search: LinkedInSearch, topic: Topic, person: di
     session.add(lead)
     session.commit()
     session.refresh(lead)
+    first = lead.id not in seen
     if lead.id is not None:
         seen.add(lead.id)
+    return first
 
 
 def recheck(session: Session, include_set_aside: bool = False) -> dict[str, int]:
@@ -680,24 +624,23 @@ def recheck(session: Session, include_set_aside: bool = False) -> dict[str, int]
 def run_linkedin_search(session: Session, fetch: Fetch, search: LinkedInSearch, should_stop: Callable[[], bool] = lambda: False) -> LinkedInSearch:
     reader = Reader()
     seen: set[int] = set()
-    current = read(session)
-
-    fields = fields_ticked(current)
-
     def read_topic(key: str, _ai: bool) -> Outcome:  # no AI at all: the topic's words decide
         topic = TOPICS[key]
-        for run_number, asked in enumerate(actor_inputs(topic, current)):
+        for run_number, asked in enumerate(actor_inputs(topic)):
             first = run_number == 0  # the search checks for Stop before each topic's first run
             if not first and should_stop():  # each run is paid: Stop holds before the next one, not after the topic's last
                 raise StopRequested
             records = fetch(asked)
             reader.count(records, topic)
-            for person in leads_from(records, topic, fields):
+            for person in leads_from(records, topic):
+                if not save_lead(session, search, topic, person, seen):
+                    continue  # one person found by two queries or topics is kept, and counted, once
                 if person["kind"] == "partner":
                     reader.partners += 1
+                elif person["kind"] == "starter":
+                    reader.starters += 1
                 else:
                     reader.leads += 1
-                save_lead(session, search, topic, person, seen)
         return "read"
 
     steps = [Step(key, TOPICS[key].label) for key in search.topics.split(",") if key in TOPICS]

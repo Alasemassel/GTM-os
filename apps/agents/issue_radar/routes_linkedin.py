@@ -1,4 +1,4 @@
-"""Agent 8's routes: search recent public LinkedIn posts by topic, and move the people found along the board."""
+"""The LinkedIn finder's routes: search recent public LinkedIn posts by topic, and move the people found along the board."""
 
 import io
 from typing import Literal, Optional
@@ -10,7 +10,7 @@ from sqlmodel import Session, func, select
 from . import csv_safe
 from .db import get_session
 from .hibernate import refuse_if_hibernated
-from .linkedin import FIELDS, NEEDS, NO_TOKEN, PARTNER_PITCH, PARTNER_REASON, STATUSES, TOPICS, estimated_cost, most_items, run_linkedin_search
+from .linkedin import NO_TOKEN, PARTNER_PITCH, PARTNER_REASON, STATUSES, TOPICS, estimated_cost, most_items, run_linkedin_search
 from .models import LinkedInLead, LinkedInSearch  # gitleaks:allow (class names, not a LinkedIn client id)
 from .search_job import begin, in_background, request_stop
 from .settings import read
@@ -18,7 +18,7 @@ from .settings import read
 router = APIRouter(prefix="/api/linkedin")
 
 Status = Literal["new", "interested", "contacted", "talking", "client", "not_for_us"]
-KindKey = Literal["lead", "partner"]
+KindKey = Literal["lead", "partner", "starter"]
 
 
 class SearchRequest(BaseModel):
@@ -57,13 +57,11 @@ def topics(session: Session = Depends(get_session)) -> dict:
     return {
         "budget": current.linkedin_budget,  # the most one search may cost: Settings, or the LinkedIn page
         "topics": [
-            {"key": topic.key, "label": topic.label, "queries": list(topic.queries), "reason": topic.reason, "needs": NEEDS.get(topic.people, []),
+            {"key": topic.key, "label": topic.label, "queries": list(topic.queries), "reason": topic.reason,
              "people": bool(topic.people),  # found by profile; never ticked for you, being billed per person
-             **({"fields": list(FIELDS)} if topic.people == "graduates" else {})}  # what it can be narrowed to
+             "starter": topic.starter}  # the Starter Pack finder's topics
             for topic in TOPICS.values()
         ],
-        # what the people searches look for, typed on the LinkedIn page
-        "filters": {"schools": current.linkedin_schools, "fields": current.linkedin_fields},
         "items": {key: most_items(topic) for key, topic in TOPICS.items()},  # the most posts and comments each can read
         "cost": {key: estimated_cost([topic]) for key, topic in TOPICS.items()},
     }
@@ -83,8 +81,8 @@ def within_budget(session: Session) -> list[str]:
     """The topics in order, as many as fit the spend limit together: what a first search from the Agents page covers."""
     budget, chosen, spent = read(session).linkedin_budget, [], 0.0
     for key, topic in TOPICS.items():
-        if topic.people:
-            continue  # billed per person, some need boxes filled in: only when ticked on the LinkedIn page
+        if topic.people or topic.starter:
+            continue  # billed per person: only when asked; the Starter Pack topics run with the Starter Pack finder
         cost = estimated_cost([topic])
         if spent + cost <= budget:
             chosen.append(key)
@@ -159,13 +157,13 @@ def leads_csv(kind: KindKey = "lead", topic: Optional[str] = None, session: Sess
 
 @router.get("/leads")
 def leads(kind: KindKey = "lead", topic: Optional[str] = None, session: Session = Depends(get_session)) -> dict:
-    """One board: leads, or partners. Its counts by stage, and how many the other board has."""
+    """One board: leads, partners or Starter Pack prospects. Its counts by stage, and how many the other boards have."""
     counts = dict(session.exec(select(LinkedInLead.status, func.count(LinkedInLead.id)).where(LinkedInLead.kind == kind).group_by(LinkedInLead.status)).all())
     kinds = dict(session.exec(select(LinkedInLead.kind, func.count(LinkedInLead.id)).where(LinkedInLead.status != "not_for_us").group_by(LinkedInLead.kind)).all())
     return {
         "leads": [lead_view(lead) for lead in chosen_leads(session, kind, topic, set_aside=True)],
         "counts": {name: counts.get(name, 0) for name in STATUSES},
-        "kinds": {"lead": kinds.get("lead", 0), "partner": kinds.get("partner", 0)},
+        "kinds": {name: kinds.get(name, 0) for name in ("lead", "partner", "starter")},
     }
 
 

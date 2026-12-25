@@ -1,7 +1,7 @@
 """Headlines for whatever part of the dashboard you are looking at, written like a news desk.
 
 Each view (the whole dashboard, the board filtered to one source, one competitor, one issue, the content ideas for one
-audience, the events, the MSAs or mosques, the decisions overview) is a scope with filters. The facts for that view are
+audience, the events, the Starter Pack organizations, the decisions overview) is a scope with filters. The facts for that view are
 counted here from the database; one AI call turns them into a few short headlines, each with a one-line dek. The model
 sees only counts, issue titles and short complaint summaries: never who wrote anything.
 """
@@ -18,16 +18,16 @@ from .content import TOPICS
 from .dashboard import slug
 from .models import Complaint, Conference, ContentQuestion, HeadlineSet, Issue, OutreachOrg, TrackedApp
 
-SCOPES = ("overview", "complaints", "content", "events", "msa", "mosque", "network")
+SCOPES = ("overview", "complaints", "content", "events", "starter")
 TOP = 8
 SUMMARY_CHARS = 160
 
-PROMPT = """You are the news desk for Wasat, a halal investing app in the US. Below are the facts for one view of its
+PROMPT = """You are the news desk for Hyko.ai, a no-code AI agent builder. Below are the facts for one view of its
 research dashboard: {label}.
 
 Write {count} headlines about what matters most in these facts, like CNN: short (under 12 words), present tense, active
 verbs, specific (name the app, the issue, the number), no clickbait, no questions, no exclamation marks. Each gets a dek:
-one sentence under 30 words that gives the key number and why it matters to Wasat. Most important first. Use only these
+one sentence under 30 words that gives the key number and why it matters to Hyko. Most important first. Use only these
 facts; never invent a number.
 
 Answer with only a JSON array, no other text: [{{"headline": "...", "dek": "..."}}]
@@ -144,19 +144,17 @@ def outreach_facts(session: Session, kind: str, snapshot: Snapshot) -> None:
     snapshot.empty = not orgs
     snapshot.add(f"Organizations: {len(orgs)}; with a contact: {sum(bool(org.contact) for org in orgs)}.")
     snapshot.add(f"By status: {ranked(Counter(org.status for org in orgs))}.")
-    snapshot.add(f"By state: {ranked(Counter(org.state for org in orgs))}.")
+    snapshot.add(f"By country: {ranked(Counter(org.state for org in orgs))}.")
     for org in sorted(orgs, key=lambda item: (-item.fit, -item.seen))[:TOP]:
         snapshot.add(f"{org.name} ({org.city}, {org.state}): fit {org.fit} of 5, status {org.status}. {' '.join(org.why.split())[:SUMMARY_CHARS]}")
 
 
 LABELS = {
     "overview": "the decisions overview across every agent",
-    "complaints": "complaints about competing investing apps",
+    "complaints": "complaints about competing AI agent builders and automation tools",
     "content": "questions people ask, for content ideas",
     "events": "conferences and events",
-    "msa": "Muslim Student Associations to reach out to",
-    "mosque": "mosques to reach out to",
-    "network": "Muslim professional associations and networks to partner with",
+    "starter": "organizations that gather independent experts, to reach out to about the Starter Pack",
 }
 
 
@@ -172,7 +170,7 @@ def snapshot_for(session: Session, scope: str, filters: dict[str, str], now: Opt
         content_facts(session, filters, snapshot)
     elif scope == "events":
         event_facts(session, now.date(), snapshot)
-    elif scope in ("msa", "mosque", "network"):
+    elif scope == "starter":
         outreach_facts(session, scope, snapshot)
     else:
         days = filters.get("days", "")
@@ -181,9 +179,7 @@ def snapshot_for(session: Session, scope: str, filters: dict[str, str], now: Opt
             ("Complaints", lambda shot: complaint_facts(session, {"days": days}, now, shot)),
             ("Content ideas", lambda shot: content_facts(session, {}, shot)),
             ("Events", lambda shot: event_facts(session, now.date(), shot)),
-            ("MSAs", lambda shot: outreach_facts(session, "msa", shot)),
-            ("Mosques", lambda shot: outreach_facts(session, "mosque", shot)),
-            ("Networks", lambda shot: outreach_facts(session, "network", shot)),
+            ("Starter Pack organizations", lambda shot: outreach_facts(session, "starter", shot)),
         ):
             part_shot = Snapshot(part)
             gather(part_shot)

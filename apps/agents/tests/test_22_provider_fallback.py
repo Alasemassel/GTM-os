@@ -31,11 +31,11 @@ class Model:
         self.prompts.append(prompt)
         if self.out_of_requests:
             raise DailyError(DAILY)
-        return Reply('{"issue_id": 1, "title": "Slow withdrawals"}')
+        return Reply('{"issue_id": 1, "title": "Failed runs"}')
 
 
 ITEM = RawComplaint(url="https://reddit.com/a", author="u", posted_at=datetime(2026, 12, 1, tzinfo=timezone.utc), text="Six days", summary="slow")
-ISSUES = [IssueRef(id=1, title="Slow withdrawals")]
+ISSUES = [IssueRef(id=1, title="Failed runs")]
 
 
 def agent(primary: Model, backup: Model | None) -> RealAgent:
@@ -56,11 +56,11 @@ def test_grouping_moves_to_the_backup_when_the_daily_cap_is_hit():
 def test_without_a_backup_keyword_rules_take_over_from_the_ai():
     model = Model("openrouter", out_of_requests=True)
     bot = agent(model, None)
-    withdrawal = RawComplaint(url="https://reddit.com/b", author="", posted_at=ITEM.posted_at, text="My withdrawal is stuck for a week", summary="")
-    assert bot.assign(withdrawal, ISSUES).title == "Withdrawals and transfers"
+    failing = RawComplaint(url="https://reddit.com/b", author="", posted_at=ITEM.posted_at, text="My agent keeps failing for a week", summary="")
+    assert bot.assign(failing, ISSUES).title == "Runs failing, bugs and outages"
     assert bot.ai_out
     assert bot.notes == [real.NO_AI_NOTE]
-    bot.assign_many([withdrawal], ISSUES)
+    bot.assign_many([failing], ISSUES)
     assert len(model.prompts) == 1  # once out, the AI is not asked again this run
 
 
@@ -74,8 +74,8 @@ def test_the_backup_is_the_other_provider_with_a_saved_key(session):
 
 
 def test_the_run_says_it_switched(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
-    fake = FakeAgent({("Betterment", "reddit"): [ITEM]})
+    client.post("/api/apps", json={"name": "Lindy"})
+    fake = FakeAgent({("Lindy", "reddit"): [ITEM]})
     fake.notes = ["OpenRouter's daily limit was used up, so this run switched to Groq."]
     run = run_collection(session, fake)
     assert run.status == "completed"

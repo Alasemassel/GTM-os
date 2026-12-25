@@ -33,13 +33,13 @@ def write_settings(changes: dict[str, Any] = Body(...), session: Session = Depen
     return settings.view(session)
 
 
-AppKind = Literal["robo", "trading"]
+AppKind = Literal["agent_builder", "automation"]
 
 
 class AppCreate(BaseModel):
     name: str
     aliases: list[str] = []
-    kind: AppKind = "robo"
+    kind: AppKind = "agent_builder"
     starred: bool = False
 
 

@@ -1,7 +1,7 @@
 """Rules that keep web pages that are not complaints out of Issue Radar, and say what a stored complaint can be trusted for.
 
 The web sweep reads whole pages: app reviews written by publishers, how-to guides, promotion terms, statistics tables,
-company descriptions. A passage from those can mention fees or withdrawals without anyone complaining. A complaint is
+company descriptions. A passage from those can mention pricing or failed runs without anyone complaining. A complaint is
 someone's own experience ("I", "my") or a report of what users say ("customers complain", "users report").
 """
 

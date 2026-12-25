@@ -13,7 +13,7 @@ from issue_radar.agents.fake import FakeAgent
 from issue_radar.main import create_app
 from issue_radar.models import Complaint, Digest, StoreReview, TrackedApp
 from issue_radar.pipeline import run_collection
-from issue_radar.stores import KNOWN_STORE_IDS, StoreReader, find_android_package, parse_ios, rating_stats
+from issue_radar.stores import KNOWN_STORE_IDS, StoreReader, find_android_package, parse_ios, rating_stats, store_ids
 
 NOW = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
 
@@ -23,7 +23,7 @@ def ios_entry(review_id: str, rating: int, text: str, days_ago: int = 1, votes: 
         "id": {"label": review_id}, "im:rating": {"label": str(rating)}, "title": {"label": f"Title {review_id}"},
         "content": {"label": text}, "author": {"name": {"label": f"user{review_id}"}}, "im:version": {"label": "5.2"},
         "im:voteSum": {"label": str(votes)}, "updated": {"label": (NOW - timedelta(days=days_ago)).isoformat()},
-        "link": {"attributes": {"href": "https://apps.apple.com/us/app/wahed/id1440724971"}},
+        "link": {"attributes": {"href": "https://apps.apple.com/us/app/zapier/id1234567890"}},
     }
 
 
@@ -63,44 +63,52 @@ def reader(feed=None, play=None) -> StoreReader:
     return StoreReader(apple(feed or {}), play=play or FakePlay([]), sleep=lambda _s: None, ios_countries=("us", "ae"), android_countries=("us",))
 
 
-def wahed(session) -> TrackedApp:
-    app = TrackedApp(name="Wahed", name_key="wahed")
+def zapier(session) -> TrackedApp:
+    """A competitor with its store IDs pinned: none come known, so a test sets them as Settings would."""
+    app = TrackedApp(name="Zapier", name_key="zapier", ios_id="1234567890", android_package="com.zapier.mobile")
     session.add(app)
     session.commit()
     session.refresh(app)
     return app
 
 
-def test_known_competitors_come_with_their_store_ids():
-    assert KNOWN_STORE_IDS["wahed"] == ("1440724971", "com.wahed.mobile")
-    assert KNOWN_STORE_IDS["sarwa"] == ("1554353496", "co.sarwa")  # searching Play for "Sarwa" finds a real-estate app
+def test_an_app_with_no_store_listing_is_skipped(session):
+    assert KNOWN_STORE_IDS == {}  # Hyko's competitors are mostly web products
+    app = TrackedApp(name="Relevance AI", name_key="relevance ai")
+    session.add(app)
+    session.commit()
+    play = FakePlay([play_item("p1", 1, "Not this app")], hits=[{"appId": "com.relevance.other", "title": "Relevant News"}])
+    stores = reader(play=play)
+    assert stores.sync(session, app, "app_store") == [] and stores.sync(session, app, "google_play") == []
+    assert (app.ios_id, app.android_package, play.calls) == ("", "", [])
+    assert store_ids(app) == {"app_store": "", "google_play": ""}
 
 
 def test_apple_entries_keep_id_rating_version_and_votes():
-    rows = parse_ios([{"im:name": {"label": "Wahed"}}, ios_entry("r1", 2, "Stuck", votes=3)], country="us")
+    rows = parse_ios([{"im:name": {"label": "Zapier"}}, ios_entry("r1", 2, "Stuck", votes=3)], country="us")
     assert len(rows) == 1  # the app's own entry has no rating
     assert (rows[0].review_id, rows[0].rating, rows[0].app_version, rows[0].thumbs_up) == ("r1", 2, "5.2", 3)
     assert parse_ios(ios_entry("r2", 5, "Great"), country="us")[0].review_id == "r2"  # a one-review feed is a dict
 
 
 def test_every_review_is_stored_and_low_ones_come_back_as_complaints(session):
-    app = wahed(session)
-    feed = {"us": [ios_entry("r1", 1, "Withdrawal stuck for a week"), ios_entry("r2", 5, "Love it")], "ae": [ios_entry("r1", 1, "Withdrawal stuck for a week")]}
-    play = FakePlay([play_item("p1", 2, "Verification keeps failing", reply="Sorry, write to support"), play_item("p2", 4, "Fine")])
+    app = zapier(session)
+    feed = {"us": [ios_entry("r1", 1, "Zap failed for a week"), ios_entry("r2", 5, "Love it")], "ae": [ios_entry("r1", 1, "Zap failed for a week")]}
+    play = FakePlay([play_item("p1", 2, "Login keeps failing", reply="Sorry, write to support"), play_item("p2", 4, "Fine")])
     stores = reader(feed, play)
     ios = stores.sync(session, app, "app_store")
     android = stores.sync(session, app, "google_play")
-    assert [item.text for item in ios] == ["Withdrawal stuck for a week"]
-    assert [(item.text, item.source) for item in android] == [("Verification keeps failing", "google_play")]
-    assert android[0].url == "https://play.google.com/store/apps/details?id=com.wahed.mobile&reviewId=p1"
+    assert [item.text for item in ios] == ["Zap failed for a week"]
+    assert [(item.text, item.source) for item in android] == [("Login keeps failing", "google_play")]
+    assert android[0].url == "https://play.google.com/store/apps/details?id=com.zapier.mobile&reviewId=p1"
     rows = session.exec(select(StoreReview)).all()
     assert sorted((row.store, row.review_id, row.rating) for row in rows) == [
         ("app_store", "r1", 1), ("app_store", "r2", 5), ("google_play", "p1", 2), ("google_play", "p2", 4)]
-    assert play.calls == [("com.wahed.mobile", "us")]
+    assert play.calls == [("com.zapier.mobile", "us")]
 
 
 def test_an_edited_review_is_updated_not_duplicated(session):
-    app = wahed(session)
+    app = zapier(session)
     reader({"us": [ios_entry("r1", 1, "Terrible")]}).sync(session, app, "app_store")
     reader({"us": [ios_entry("r1", 4, "They fixed it")]}).sync(session, app, "app_store")
     rows = session.exec(select(StoreReview)).all()
@@ -108,22 +116,23 @@ def test_an_edited_review_is_updated_not_duplicated(session):
 
 
 def test_an_unknown_app_is_looked_up_once_and_its_ids_saved(session):
-    app = TrackedApp(name="Musaffa", name_key="musaffa")
+    app = TrackedApp(name="Gumloop", name_key="gumloop")
     session.add(app)
     session.commit()
-    play = FakePlay([], hits=[{"appId": "com.schwab.mobile", "title": "Schwab Mobile"}, {"appId": "com.axonlogic.stocktrade", "title": "Musaffa: Halal Investing"}])
+    play = FakePlay([], hits=[{"appId": "com.zapier.mobile", "title": "Zapier"}, {"appId": "com.gumloop.app", "title": "Gumloop: AI Automation"}])
     reader(play=play).sync(session, app, "google_play")
     session.refresh(app)
-    assert app.android_package == "com.axonlogic.stocktrade"
+    assert app.android_package == "com.gumloop.app"
 
 
 def test_play_search_needs_the_name_at_the_start_of_the_title():
-    hits = [{"appId": "com.acorns.android", "title": "Acorns: Save & Invest"}]
-    assert find_android_package("Wealthfront", FakePlay([], hits=hits).search) == ""
+    hits = [{"appId": "com.notion.id", "title": "Notion: Notes, Docs, Tasks"}, {"appId": "com.makeup.cam", "title": "Makeup Camera"}]
+    assert find_android_package("Lindy", FakePlay([], hits=hits).search) == ""
+    assert find_android_package("Make", FakePlay([], hits=hits).search) == ""  # "Makeup" is not "Make"
 
 
 def test_rating_stats_per_store_for_the_last_days(session):
-    app = wahed(session)
+    app = zapier(session)
     feed = {"us": [ios_entry("a", 1, "Bad"), ios_entry("b", 2, "Meh"), ios_entry("c", 5, "Good"), ios_entry("d", 4, "Old", days_ago=60)]}
     play = FakePlay([play_item("p1", 1, "Broken", reply="We are on it"), play_item("p2", 3, "Ok")])
     reader(feed, play).sync(session, app, "app_store")
@@ -134,13 +143,13 @@ def test_rating_stats_per_store_for_the_last_days(session):
 
 
 def test_the_run_reads_both_stores_and_keeps_complaints_when_grouping_fails(session):
-    app = wahed(session)
+    app = zapier(session)
     agent = FakeAgent({}, assign_error=RuntimeError("model down"))
     agent.sources = ("app_store", "google_play")
-    agent.stores = reader({"us": [ios_entry("r1", 1, "Withdrawal stuck")]}, FakePlay([play_item("p1", 2, "Login broken")]))
+    agent.stores = reader({"us": [ios_entry("r1", 1, "Zap failed")]}, FakePlay([play_item("p1", 2, "Login broken")]))
     run = run_collection(session, agent)
     saved = session.exec(select(Complaint)).all()
-    assert sorted(row.text for row in saved) == ["Login broken", "Withdrawal stuck"]
+    assert sorted(row.text for row in saved) == ["Login broken", "Zap failed"]
     assert all(row.issue_id is None for row in saved)  # kept, to be grouped when the model is back
     assert run.status == "failed"
     agent.assign_error = None
@@ -149,7 +158,7 @@ def test_the_run_reads_both_stores_and_keeps_complaints_when_grouping_fails(sess
     assert len(session.exec(select(Complaint)).all()) == 2
 
 
-def seeded_client(tmp_path, digest_reply="## Top complaints\n- Withdrawals"):
+def seeded_client(tmp_path, digest_reply="## Top complaints\n- Failed runs"):
     agent = FakeAgent({})
     agent.digest_reply = digest_reply
     app = create_app(database_url=f"sqlite:///{tmp_path / 'radar.db'}", agent_factory=lambda _s: agent)
@@ -158,43 +167,43 @@ def seeded_client(tmp_path, digest_reply="## Top complaints\n- Withdrawals"):
 
     client = TestClient(app, base_url="http://127.0.0.1:8000")
     with Session(app.state.engine) as session:
-        wahed_app = wahed(session)
-        reader({"us": [ios_entry("r1", 1, "Withdrawal stuck for a week, support silent"), ios_entry("r2", 5, "Love the halal portfolios")]}).sync(
-            session, wahed_app, "app_store")
+        zapier_app = zapier(session)
+        reader({"us": [ios_entry("r1", 1, "Zap failed for a week, support silent"), ios_entry("r2", 5, "Love the ready-made templates")]}).sync(
+            session, zapier_app, "app_store")
     return client, agent
 
 
 def test_competitor_page_and_dashboard_show_rating_stats(tmp_path):
     client, _agent = seeded_client(tmp_path)
-    page = client.get("/api/competitors/wahed").json()
+    page = client.get("/api/competitors/zapier").json()
     assert page["ratings"][0]["store"] == "app_store" and page["ratings"][0]["count"] == 2
-    assert page["store_ids"] == {"app_store": "1440724971", "google_play": "com.wahed.mobile"} and page["app_id"] > 0
-    assert client.get("/api/dashboard").json()["ratings"][0]["app"] == "Wahed"
+    assert page["store_ids"] == {"app_store": "1234567890", "google_play": "com.zapier.mobile"} and page["app_id"] > 0
+    assert client.get("/api/dashboard").json()["ratings"][0]["app"] == "Zapier"
 
 
 def test_reviews_export_as_csv(tmp_path):
     client, _agent = seeded_client(tmp_path)
-    response = client.get("/api/reviews.csv", params={"app": "wahed"})
+    response = client.get("/api/reviews.csv", params={"app": "zapier"})
     assert response.headers["content-type"].startswith("text/csv")
     rows = list(csv.DictReader(io.StringIO(response.text)))
     assert {row["review_id"] for row in rows} == {"r1", "r2"}
-    assert rows[0]["competitor"] == "Wahed" and "developer_reply" in rows[0]
+    assert rows[0]["competitor"] == "Zapier" and "developer_reply" in rows[0]
 
 
 def test_a_digest_reads_the_reviews_without_authors_and_is_kept(tmp_path):
     client, agent = seeded_client(tmp_path)
-    made = client.post("/api/competitors/wahed/digest", json={"days": 30}).json()
+    made = client.post("/api/competitors/zapier/digest", json={"days": 30}).json()
     assert made["text"].startswith("## Top complaints")
     prompt = agent.prompts[0]
-    assert "Withdrawal stuck for a week" in prompt and "Love the halal portfolios" in prompt
+    assert "Zap failed for a week" in prompt and "Love the ready-made templates" in prompt
     assert "userr1" not in prompt  # no author names go to the model
-    assert client.get("/api/competitors/wahed").json()["digest"]["text"] == made["text"]
+    assert client.get("/api/competitors/zapier").json()["digest"]["text"] == made["text"]
 
 
 def test_store_ids_can_be_corrected(client, session):
-    app = wahed(session)
-    changed = client.patch(f"/api/apps/{app.id}", json={"android_package": "com.wahed.other", "ios_id": ""}).json()
-    assert changed["android_package"] == "com.wahed.other" and changed["ios_id"] == ""
+    app = zapier(session)
+    changed = client.patch(f"/api/apps/{app.id}", json={"android_package": "com.zapier.other", "ios_id": ""}).json()
+    assert changed["android_package"] == "com.zapier.other" and changed["ios_id"] == ""
 
 
 def test_the_real_agent_reads_both_stores_first(session):
@@ -210,16 +219,16 @@ def test_the_real_agent_reads_both_stores_first(session):
 def test_with_the_model_out_for_the_day_the_stores_are_still_read(session):
     from issue_radar.agents.retry import DailyLimitReached
 
-    first, second = wahed(session), TrackedApp(name="Sarwa", name_key="sarwa")
+    first, second = zapier(session), TrackedApp(name="Make", name_key="make", ios_id="1234567891", android_package="com.make.mobile")
     session.add(second)
     session.commit()
     agent = FakeAgent({}, assign_error=DailyLimitReached("OpenRouter's daily limit is used up."))
     agent.sources = ("app_store", "web")
-    agent.stores = reader({"us": [ios_entry("r1", 1, "Withdrawal stuck")]})
+    agent.stores = reader({"us": [ios_entry("r1", 1, "Zap failed")]})
     run_collection(session, agent)
     saved = session.exec(select(Complaint)).all()
     assert {row.app_id for row in saved} == {first.id, second.id}  # the second app's reviews too, ungrouped
-    assert ("Sarwa", "web") not in agent.calls  # the web sweep needs the model to sort its finds, so it waits
+    assert ("Make", "web") not in agent.calls  # the web sweep needs the model to sort its finds, so it waits
 
 
 def test_digest_prompt_asks_for_news_style_headlines():

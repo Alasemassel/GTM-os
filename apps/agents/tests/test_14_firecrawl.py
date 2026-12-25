@@ -21,11 +21,11 @@ def page(url, markdown, title="Title", published=None):
 
 
 def test_firecrawl_returns_the_page_text_and_publish_date(monkeypatch):
-    client = FakeFirecrawl([page("https://trustpilot.com/review/betterment", "Stuck withdrawal. " * 10, published="2026-11-30")])
+    client = FakeFirecrawl([page("https://trustpilot.com/review/n8n", "Stuck workflow. " * 10, published="2026-11-30")])
     monkeypatch.setattr("issue_radar.agents.search.make_firecrawl", lambda key: client)
-    hits = FirecrawlSearch("fc-key").search("betterment withdrawal", include_domains=["trustpilot.com"], max_results=5)
-    assert hits[0].url == "https://trustpilot.com/review/betterment"
-    assert hits[0].text.startswith("Stuck withdrawal.")
+    hits = FirecrawlSearch("fc-key").search("n8n failed runs", include_domains=["trustpilot.com"], max_results=5)
+    assert hits[0].url == "https://trustpilot.com/review/n8n"
+    assert hits[0].text.startswith("Stuck workflow.")
     assert hits[0].published == "2026-11-30"
     query, options = client.calls[0]
     assert options["include_domains"] == ["trustpilot.com"]

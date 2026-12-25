@@ -166,24 +166,24 @@ def signals(latest: Optional[SearchConsolePull], brand: dict[str, Any], other: d
     if position is None:
         found.append(signal("warn", "Nobody searched for your name", "No brand searches in the last 90 days."))
     elif position <= 1.5:
-        found.append(signal("good", "First for your own name", f"Searches for Wasat find you at position {position:.1f}."))
+        found.append(signal("good", "First for your own name", f"Searches for Hyko find you at position {position:.1f}."))
     else:
         found.append(signal("bad" if position > 3 else "warn", "Not first for your own name",
-                            f"Searches for Wasat find you around position {position:.1f}, so people looking for you can land elsewhere. "
+                            f"Searches for Hyko find you around position {position:.1f}, so people looking for you can land elsewhere. "
                             "Fix the homepage title, add Organization markup, and use one description everywhere."))
     total = brand["impressions"] + other["impressions"]
     share = other["impressions"] / total if total else 0.0
     if share < 0.1:
         found.append(signal("bad", "Almost nobody finds you without your name",
-                            f"Only {share:.0%} of your Google impressions come from searches that don't name Wasat. Content is how that grows."))
+                            f"Only {share:.0%} of your Google impressions come from searches that don't name Hyko. Content is how that grows."))
     elif share < 0.3:
-        found.append(signal("warn", "Few people find you without your name", f"{share:.0%} of your Google impressions don't name Wasat."))
+        found.append(signal("warn", "Few people find you without your name", f"{share:.0%} of your Google impressions don't name Hyko."))
     else:
-        found.append(signal("good", "People find you without your name", f"{share:.0%} of your Google impressions don't name Wasat."))
+        found.append(signal("good", "People find you without your name", f"{share:.0%} of your Google impressions don't name Hyko."))
     if page_one:
         found.append(signal("good", f"On page one for {page_one} {'search' if page_one == 1 else 'searches'}", "Besides your name, in the top 10."))
     else:
-        found.append(signal("bad", "Not on page one for anything but your name", "No search besides Wasat puts you in Google's top 10 yet."))
+        found.append(signal("bad", "Not on page one for anything but your name", "No search besides Hyko puts you in Google's top 10 yet."))
     if close:
         found.append(signal("warn", f"{close} {'search is' if close == 1 else 'searches are'} close to page one",
                             "Ranked 4th to 20th: the quickest wins. See them in the SEO hub's Overview."))

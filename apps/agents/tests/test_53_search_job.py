@@ -10,7 +10,7 @@ from issue_radar.agents.retry import DailyLimitReached, StopRequested
 from issue_radar.models import ContentSearch, OutreachSearch
 from issue_radar.search_job import Noun, Plan, Step, begin, in_background, request_stop, run
 
-STATES = [Step("CA", "California"), Step("TX", "Texas"), Step("NY", "New York")]
+COUNTRIES = [Step("FR", "France"), Step("BE", "Belgium"), Step("ES", "Spain")]
 
 
 class Finder:
@@ -22,12 +22,12 @@ class Finder:
         return self.spend
 
 
-def plan(read, *, rule=None, steps=STATES, finder=None, noun=Noun("state", "states"), **more):
+def plan(read, *, rule=None, steps=COUNTRIES, finder=None, noun=Noun("country", "countries"), **more):
     return Plan(steps=steps, read=read, noun=noun, keyword_rule=rule, finder=finder or Finder(), **more)
 
 
 def new_search(session):
-    search = OutreachSearch(kind="msa", states="CA,TX,NY")
+    search = OutreachSearch(kind="starter", states="FR,BE,ES")
     session.add(search)
     session.commit()
     session.refresh(search)
@@ -37,7 +37,7 @@ def new_search(session):
 def test_a_search_reads_every_step_and_completes(session):
     read = []
     search = run(session, new_search(session), plan(lambda item, ai: read.append((item, ai)) or "read"))
-    assert read == [("CA", True), ("TX", True), ("NY", True)]
+    assert read == [("FR", True), ("BE", True), ("ES", True)]
     assert (search.status, search.total, search.done, search.note) == ("completed", 3, 3, "")
     assert search.finished_at is not None
 
@@ -61,27 +61,27 @@ def test_one_step_failing_never_stops_the_search(session):
     failed = []
 
     def read(item, ai):
-        if item == "TX":
+        if item == "BE":
             raise RuntimeError("timeout")
         return "read"
 
     search = run(session, new_search(session), plan(read, failed=lambda item, error: failed.append((item, error))))
     assert (search.status, search.done) == ("completed", 3)
-    assert search.note == "Couldn't search Texas."
-    assert failed == [("TX", "timeout")]
+    assert search.note == "Couldn't search Belgium."
+    assert failed == [("BE", "timeout")]
 
 
 def test_without_keyword_rules_the_ai_running_out_leaves_the_rest_for_later(session):
     def read(item, ai):
-        if item == "TX":
+        if item == "BE":
             raise DailyLimitReached("cap")
         return "read"
 
     search = run(session, new_search(session), plan(read))
     assert (search.status, search.done) == ("completed", 1)
     assert search.note == (
-        "The AI's daily limits ran out, so the search stopped before Texas and New York. "
-        "Search those states again once the limits reset, or with another AI provider."
+        "The AI's daily limits ran out, so the search stopped before Belgium and Spain. "
+        "Search those countries again once the limits reset, or with another AI provider."
     )
 
 
@@ -90,16 +90,16 @@ def test_with_keyword_rules_the_rest_is_read_without_the_ai_and_the_note_says_so
 
     def read(item, ai):
         calls.append((item, ai))
-        if ai and item == "TX":
+        if ai and item == "BE":
             raise DailyLimitReached("cap")
         return "read" if ai else "keywords"
 
-    search = run(session, new_search(session), plan(read, rule="only results that name a school are kept."))
-    assert calls == [("CA", True), ("TX", True), ("TX", False), ("NY", False)]
+    search = run(session, new_search(session), plan(read, rule="only results that name a network of independent experts are kept."))
+    assert calls == [("FR", True), ("BE", True), ("BE", False), ("ES", False)]
     assert (search.status, search.done) == ("completed", 3)
     assert search.note == (
-        "The AI's daily limits ran out, so Texas and New York were read with keyword rules instead: "
-        "only results that name a school are kept. Search again later to have the AI read them."
+        "The AI's daily limits ran out, so Belgium and Spain were read with keyword rules instead: "
+        "only results that name a network of independent experts are kept. Search again later to have the AI read them."
     )
 
 
@@ -124,24 +124,24 @@ def test_long_lists_become_a_count(session):
 
 
 def test_steps_the_deep_agent_could_not_run_are_named(session):
-    search = run(session, new_search(session), plan(lambda item, ai: "fixed" if item == "CA" else "read"))
-    assert search.note == "The deep agent couldn't run for California, so the fixed searches covered it."
+    search = run(session, new_search(session), plan(lambda item, ai: "fixed" if item == "FR" else "read"))
+    assert search.note == "The deep agent couldn't run for France, so the fixed searches covered it."
 
 
 def test_notes_come_in_order_the_agents_first_then_what_happened_then_the_spend(session):
     finder = Finder(notes=["Switched to Groq.", "Switched to Groq."], spend="2 AI calls, about $0.01.")
 
     def read(item, ai):
-        if item == "NY":
+        if item == "ES":
             raise RuntimeError("down")
         return "read"
 
     search = run(session, new_search(session), plan(read, finder=finder, notes=["Couldn't read the list."]))
-    assert search.note == "Switched to Groq. Couldn't read the list. Couldn't search New York. 2 AI calls, about $0.01."
+    assert search.note == "Switched to Groq. Couldn't read the list. Couldn't search Spain. 2 AI calls, about $0.01."
 
 
 def test_steps_already_done_count_toward_the_progress(session):
-    search = run(session, new_search(session), plan(lambda item, ai: "read", already_done=2, word="screen"))
+    search = run(session, new_search(session), plan(lambda item, ai: "read", already_done=2, word="run"))
     assert (search.total, search.done) == (5, 5)
 
 
@@ -165,7 +165,7 @@ def test_a_search_that_crashes_in_the_background_is_marked_failed_never_left_run
 
 
 def test_a_stop_request_reaches_the_running_search_and_no_other(app, session):
-    search, other = new_search(session), ContentSearch(audiences="1", topics="saving")
+    search, other = new_search(session), ContentSearch(audiences="1", topics="ai_agents")
     session.add(other)
     session.commit()
     request_stop(app, search)
@@ -177,8 +177,8 @@ def test_a_stop_request_reaches_the_running_search_and_no_other(app, session):
 
 def test_stopping_needs_a_running_search(app, session):
     with pytest.raises(HTTPException) as missing:
-        request_stop(app, None, "screen")
-    assert (missing.value.status_code, missing.value.detail) == (404, "No such screen.")
+        request_stop(app, None, "run")
+    assert (missing.value.status_code, missing.value.detail) == (404, "No such run.")
     search = new_search(session)
     search.status = "completed"
     with pytest.raises(HTTPException) as done:
@@ -187,11 +187,11 @@ def test_stopping_needs_a_running_search(app, session):
 
 
 def test_only_one_search_runs_at_a_time(session):
-    mosques = begin(session, OutreachSearch(kind="mosque", states="TX"), "Busy.", OutreachSearch.kind == "mosque")
-    assert mosques.id is not None and mosques.status == "running"
-    begin(session, OutreachSearch(kind="msa", states="TX"), "Busy.", OutreachSearch.kind == "msa")  # another agent may run alongside
+    starter = begin(session, OutreachSearch(kind="starter", states="FR"), "Busy.", OutreachSearch.kind == "starter")
+    assert starter.id is not None and starter.status == "running"
+    begin(session, ContentSearch(audiences="1", topics="ai_agents"), "Busy.")  # another agent may run alongside
     with pytest.raises(HTTPException) as busy:
-        begin(session, OutreachSearch(kind="msa", states="TX"), "Busy.", OutreachSearch.kind == "msa")
+        begin(session, OutreachSearch(kind="starter", states="BE"), "Busy.", OutreachSearch.kind == "starter")
     assert (busy.value.status_code, busy.value.detail) == (409, "Busy.")
 
 
@@ -217,7 +217,7 @@ def test_two_starts_at_once_cannot_both_pass_the_check(tmp_path):
         with SlowSession(engine) as session:
             gate.wait()
             try:
-                begin(session, OutreachSearch(kind="mosque", states="TX"), "Busy.", OutreachSearch.kind == "mosque")
+                begin(session, OutreachSearch(kind="starter", states="FR"), "Busy.", OutreachSearch.kind == "starter")
                 answers.append(200)
             except HTTPException as refused:
                 answers.append(refused.status_code)

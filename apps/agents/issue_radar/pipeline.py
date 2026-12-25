@@ -121,8 +121,8 @@ def run_collection(
 
     # Main competitors first, so a run cut short by rate limits still covers them.
     query = select(TrackedApp).where(TrackedApp.status == "tracked").order_by(TrackedApp.starred.desc(), TrackedApp.id)
-    if not read(session).search_trading:  # robo-advisors are the focus; trading apps only when turned on
-        query = query.where(TrackedApp.kind == "robo")
+    if not read(session).search_automation:  # agent builders are the focus; automation platforms unless turned off
+        query = query.where(TrackedApp.kind == "agent_builder")
     apps = session.exec(query).all()
     attempts = failures = 0
     stopped = ""  # set when the provider's daily cap is used up: nothing more can succeed today

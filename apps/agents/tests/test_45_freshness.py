@@ -49,19 +49,19 @@ def test_only_a_successful_read_by_an_earlier_run_counts(session):
     for run in (old, failed, current):
         session.add(run)
     session.commit()
-    session.add(SourceResult(run_id=old.id, app_name="Wahed", source="web", status="ok"))
-    session.add(SourceResult(run_id=failed.id, app_name="Wahed", source="web", status="failed"))
-    session.add(SourceResult(run_id=current.id, app_name="Wahed", source="web", status="ok"))
+    session.add(SourceResult(run_id=old.id, app_name="Dust", source="web", status="ok"))
+    session.add(SourceResult(run_id=failed.id, app_name="Dust", source="web", status="failed"))
+    session.add(SourceResult(run_id=current.id, app_name="Dust", source="web", status="ok"))
     session.commit()
-    assert last_read(session, "Wahed", "web", current.id) == NOW - timedelta(days=10)
-    assert last_read(session, "Wahed", "reddit", current.id) is None
-    assert last_read(session, "Sarwa", "web", current.id) is None
+    assert last_read(session, "Dust", "web", current.id) == NOW - timedelta(days=10)
+    assert last_read(session, "Dust", "reddit", current.id) is None
+    assert last_read(session, "Vellum", "web", current.id) is None
 
 
 def test_apify_asks_for_the_period():
-    assert actor_input("Wahed")["timeFilter"] == "year"
-    assert actor_input("Wahed", lookback=5)["timeFilter"] == "week"
-    assert actor_input("Wahed", lookback=730)["timeFilter"] == "all"
+    assert actor_input("Dust")["timeFilter"] == "year"
+    assert actor_input("Dust", lookback=5)["timeFilter"] == "week"
+    assert actor_input("Dust", lookback=730)["timeFilter"] == "all"
 
 
 def test_the_chain_sets_every_tool_to_the_period(monkeypatch):
@@ -76,11 +76,11 @@ def test_the_chain_sets_every_tool_to_the_period(monkeypatch):
             return {"results": []}
 
     monkeypatch.setattr("issue_radar.agents.search.make_tavily", lambda key: FakeTavily())
-    tools[1].search("wahed problems")
+    tools[1].search("dust problems")
     assert asked["time_range"] == "month"
     tools[1].lookback = 730
     asked.clear()
-    tools[1].search("wahed problems")
+    tools[1].search("dust problems")
     assert "time_range" not in asked and asked["start_date"]
 
 
@@ -106,12 +106,12 @@ class Watching(FakeAgent):
 
 
 def test_the_second_run_looks_back_only_past_the_first(client, session):
-    client.post("/api/apps", json={"name": "Wahed"})
-    item = RawComplaint(url="https://x.com/1", author="", posted_at=NOW, text="withdrawals take a week", summary="slow withdrawals")
-    first = Watching({("Wahed", "reddit"): [item]})
+    client.post("/api/apps", json={"name": "Dust"})
+    item = RawComplaint(url="https://x.com/1", author="", posted_at=NOW, text="my agent runs take a week", summary="slow agent runs")
+    first = Watching({("Dust", "reddit"): [item]})
     run_collection(session, first)
     assert first.asked and all(days == 365 for days, _known in first.asked)
-    second = Watching({("Wahed", "reddit"): [item]})
+    second = Watching({("Dust", "reddit"): [item]})
     run_collection(session, second)
     assert all(days in (2, 3) for days, _known in second.asked)  # same day: the slack, rounded up
     assert any("https://x.com/1" in known for _period, known in second.asked)

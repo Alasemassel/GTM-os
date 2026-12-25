@@ -1,4 +1,4 @@
-"""Agent 3's routes: search for conferences, read a search, and move events along the events board."""
+"""The events finder's routes: search for events, read a search, and move events along the events board."""
 
 import io
 from datetime import date, timedelta
@@ -17,7 +17,7 @@ from .search_job import begin, in_background, request_stop
 
 router = APIRouter(prefix="/api/conferences")
 
-Country = Literal["United States", "United Arab Emirates", "Qatar", "Saudi Arabia"]
+Country = Literal["France", "United Kingdom", "Germany", "Netherlands", "Belgium", "Spain", "Switzerland", "United States"]  # conferences.COUNTRIES
 Stage = Literal["found", "interested", "going", "went", "not_for_us"]
 LONGEST = timedelta(days=2 * 366)
 
@@ -161,8 +161,8 @@ def event_ics(event_id: int, session: Session = Depends(get_session)) -> Respons
     event = event_or_404(session, event_id)
     last = event.end_date or event.start_date
     lines = [
-        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Wasat//Agents//EN", "BEGIN:VEVENT",
-        f"UID:conference-{event.id}@wasat-agents", f"DTSTAMP:{utcnow().strftime('%Y%m%dT%H%M%SZ')}",
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hyko//Agents//EN", "BEGIN:VEVENT",
+        f"UID:conference-{event.id}@hyko-agents", f"DTSTAMP:{utcnow().strftime('%Y%m%dT%H%M%SZ')}",
         f"DTSTART;VALUE=DATE:{event.start_date.strftime('%Y%m%d')}", f"DTEND;VALUE=DATE:{(last + timedelta(days=1)).strftime('%Y%m%d')}",
         f"SUMMARY:{ics_text(event.name)}", f"LOCATION:{ics_text(', '.join(part for part in (event.city, event.country) if part))}",
         f"DESCRIPTION:{ics_text(event.summary + ' ' + event.url)}", f"URL:{event.url}", "END:VEVENT", "END:VCALENDAR",

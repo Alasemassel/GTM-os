@@ -31,7 +31,7 @@ DEFAULT_WORDS, MIN_WORDS, MAX_WORDS = 1200, 500, 3000
 KINDS = ("guide", "how-to", "question", "comparison", "checklist", "list")
 
 SEO_RULES = """Don't make up statistics, quotes, studies or sources: where a figure would help, write [source needed].
-Don't say any scholar or board approved anything, and don't promise returns or call any investment safe."""
+Don't claim certifications, customers or results for Hyko, and don't attack or give numbers about other tools."""
 
 TITLES_PROMPT = """{rules}
 {seo_rules}
@@ -53,7 +53,7 @@ Answer with only a JSON object, no other text:
 POST_PROMPT = """{rules}
 {seo_rules}
 
-Write a blog post for Wasat's website that can rank on Google for the search "{keyword}".
+Write a blog post for Hyko's website (hyko.ai) that can rank on Google for the search "{keyword}".
 Title: {title}
 What it covers: {angle}
 Close searches to cover where they fit (search: position, impressions):
@@ -198,7 +198,7 @@ def write_post(post_id: int, body: WriteRequest, request: Request, session: Sess
     keyword = normal(post.keyword) or normal(post.title)
     known = context(session, current_site(request, session), keyword)
     idea = session.exec(select(SeoTitleIdea).where(SeoTitleIdea.post_id == post.id)).first()
-    angle = (idea.angle if idea else "") or post.notes.strip() or f"Answer the search \u201c{keyword}\u201d completely for someone new to halal investing."
+    angle = (idea.angle if idea else "") or post.notes.strip() or f"Answer the search \u201c{keyword}\u201d completely for someone who wants AI agents to take work off their plate."
     length = max(MIN_WORDS, min(MAX_WORDS, body.length or DEFAULT_WORDS))
     found = ask(request, session, POST_PROMPT.format(
         rules=RULES, seo_rules=SEO_RULES, keyword=keyword, title=post.title, angle=angle, related=known["related"],

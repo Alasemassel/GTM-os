@@ -1,5 +1,5 @@
-"""A deep agent (github.com/langchain-ai/deepagents) for one research task of Agents 2 and 3: one company to screen,
-or one country to search for events.
+"""A deep agent (github.com/langchain-ai/deepagents) for one research task of the finders: one country to search for
+events.
 
 The agent plans its own searches with the search_web tool and, when allowed, opens pages with read_page. Code keeps
 it honest and cheap:

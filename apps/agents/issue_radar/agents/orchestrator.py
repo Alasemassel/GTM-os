@@ -129,7 +129,7 @@ def orchestrate(
     search: SearchTool,
     app_name: str,
     memory_dir: Path,
-    kind: str = "robo",
+    kind: str = "agent_builder",
     sleep: Callable[[float], None] = time.sleep,
     callbacks: Optional[list[BaseCallbackHandler]] = None,
     should_stop: Callable[[], bool] = lambda: False,
@@ -167,7 +167,7 @@ def orchestrate(
 
         return CompiledSubAgent(name=source, description=SUBAGENT_DESCRIPTIONS[source], runnable=RunnableLambda(call))
 
-    focus, _topics = KIND_FOCUS.get(kind, KIND_FOCUS["robo"])
+    focus, _topics = KIND_FOCUS.get(kind, KIND_FOCUS["agent_builder"])
     orchestrator = create_deep_agent(
         model=model,
         tools=[],

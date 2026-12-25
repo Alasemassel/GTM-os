@@ -184,15 +184,15 @@ class DemoSearchConsole:
     def rows(self, start: date, end: date) -> list[Row]:
         page = "https://example.com"
         return [
-            Row("is 401k halal", f"{page}/learn/401k", 40, 2600, 8.4),
-            Row("halal 401k options", f"{page}/learn/401k", 12, 900, 11.2),
-            Row("zakat on stocks", f"{page}/learn/zakat", 3, 1400, 24.0),
-            Row("how to calculate zakat on 401k", f"{page}/learn/zakat", 0, 600, 41.5),
-            Row("halal etf", f"{page}/", 210, 3100, 2.1),
-            Row("is crypto halal", f"{page}/blog/crypto", 1, 800, 37.0),
-            Row("shariah compliant roth ira", f"{page}/learn/ira", 9, 450, 14.6),
-            Row("sukuk vs bonds", f"{page}/blog/sukuk", 0, 120, 52.0),
-            Row("wasat app", f"{page}/", 300, 500, 1.0),
+            Row("no code ai agent builder", f"{page}/", 40, 2600, 8.4),
+            Row("ai agent for invoice reconciliation", f"{page}/use-cases/finance", 12, 900, 11.2),
+            Row("automate lead follow up with ai", f"{page}/use-cases/sales", 3, 1400, 24.0),
+            Row("self hosted ai agents", f"{page}/self-hosted", 0, 600, 41.5),
+            Row("ai agents for small business", f"{page}/", 210, 3100, 2.1),
+            Row("how to build an ai agent without code", f"{page}/blog/build-an-agent", 1, 800, 37.0),
+            Row("ai employee onboarding automation", f"{page}/use-cases/hr", 9, 450, 14.6),
+            Row("ai agent vs workflow automation", f"{page}/blog/agents-vs-workflows", 0, 120, 52.0),
+            Row("hyko ai", f"{page}/", 300, 500, 1.0),
         ]
 
     def days(self, start: date, end: date) -> list[DayRow]:

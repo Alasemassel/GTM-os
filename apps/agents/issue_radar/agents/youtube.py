@@ -16,7 +16,7 @@ from .retry import StopRequested
 
 API = "https://www.googleapis.com/youtube/v3"
 APP_VIDEO_QUERIES = ("{app} review", "{app} app problems")
-MARKET_VIDEO_QUERIES = ("robo advisor review", "best robo advisor")
+MARKET_VIDEO_QUERIES = ("no code ai agent builder review", "best ai agent builder")
 VIDEOS_PER_QUERY = 4
 FOCUS_VIDEO_QUERIES = 3  # a YouTube search costs 100 of the 10,000 daily quota units
 COMMENTS_PER_VIDEO = 100

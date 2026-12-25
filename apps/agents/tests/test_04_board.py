@@ -2,7 +2,7 @@ from issue_radar.models import InterviewNote, Issue
 
 
 def make_issue(session, **fields):
-    issue = Issue(title="Withdrawals take 5+ days", theme="Funding", **fields)
+    issue = Issue(title="Runs fail after 5+ steps", theme="Reliability", **fields)
     session.add(issue)
     session.commit()
     session.refresh(issue)
@@ -69,7 +69,7 @@ def test_moved_card_goes_to_the_end_of_its_column(client, session):
 def test_the_agent_helper_only_creates_inbox_cards(session):
     from issue_radar.board import create_inbox_issue
 
-    issue = create_inbox_issue(session, title="Fees are unclear", theme="Fees")
+    issue = create_inbox_issue(session, title="Fees are unclear", theme="Pricing")
     assert issue.column == "inbox"
     import inspect
     assert "column" not in inspect.signature(create_inbox_issue).parameters

@@ -13,7 +13,7 @@ TODAY = date(2026, 12, 19)
 
 
 class Source:
-    site = "sc-domain:wasat.com"
+    site = "sc-domain:hyko.ai"
 
     def __init__(self, rows, days=None):
         self._rows, self._days = rows, days
@@ -49,15 +49,15 @@ def pull(session, rows, days=None):
 
 
 FIRST = [
-    Row("wasat", "https://getwasat.com/", 10, 3000, 7.0),
-    Row("halal etf", "https://getwasat.com/blog/etfs", 2, 400, 14.0),
-    Row("is investing in stocks halal", "https://getwasat.com/blog/stocks", 0, 150, 35.0),
+    Row("hyko", "https://hyko.ai/", 10, 3000, 7.0),
+    Row("ai agent builder", "https://hyko.ai/blog/agent-builders", 2, 400, 14.0),
+    Row("can chatgpt do bookkeeping", "https://hyko.ai/blog/bookkeeping", 0, 150, 35.0),
 ]
 SECOND = [
-    Row("wasat", "https://getwasat.com/", 30, 3200, 3.0),
-    Row("halal etf", "https://getwasat.com/blog/etfs", 9, 600, 8.0),
-    Row("is investing in stocks halal", "https://getwasat.com/blog/stocks", 0, 300, 41.0),
-    Row("zakat on stocks", "https://getwasat.com/blog/zakat", 0, 80, 18.0),
+    Row("hyko", "https://hyko.ai/", 30, 3200, 3.0),
+    Row("ai agent builder", "https://hyko.ai/blog/agent-builders", 9, 600, 8.0),
+    Row("can chatgpt do bookkeeping", "https://hyko.ai/blog/bookkeeping", 0, 300, 41.0),
+    Row("automate invoices", "https://hyko.ai/blog/invoices", 0, 80, 18.0),
 ]
 
 
@@ -78,32 +78,32 @@ def test_overview_splits_brand_from_the_rest_and_compares_pulls(client, session)
     assert view["brand"]["impressions"] == 3200 and view["brand"]["position"] == 3.0
     assert view["brand"]["previous"]["position"] == 7.0
     assert view["non_brand"]["impressions"] == 980
-    assert [term["query"] for term in view["climbed"]] == ["halal etf", "wasat"]  # the biggest move first
+    assert [term["query"] for term in view["climbed"]] == ["ai agent builder", "hyko"]  # the biggest move first
     assert view["climbed"][0]["previous_position"] == 14.0
-    assert [term["query"] for term in view["dropped"]] == ["is investing in stocks halal"]
-    assert [term["query"] for term in view["new"]] == ["zakat on stocks"]
-    assert [term["query"] for term in view["close_to_page_one"]] == ["halal etf", "zakat on stocks"]
+    assert [term["query"] for term in view["dropped"]] == ["can chatgpt do bookkeeping"]
+    assert [term["query"] for term in view["new"]] == ["automate invoices"]
+    assert [term["query"] for term in view["close_to_page_one"]] == ["ai agent builder", "automate invoices"]
 
 
 def test_page_one_searches_with_few_clicks_are_flagged(client, session):
     pull(session, FIRST)
     view = client.get("/api/seo/overview").json()
-    assert [term["query"] for term in view["unclicked"]] == ["wasat"]  # 10 clicks from 3,000 impressions at position 7
+    assert [term["query"] for term in view["unclicked"]] == ["hyko"]  # 10 clicks from 3,000 impressions at position 7
 
 
 def test_a_pull_from_before_snapshots_still_shows(client, session):
     record = SearchConsolePull(status="completed", start_date="2026-09-18", end_date="2026-12-16", site=Source.site)
     session.add(record)
     session.commit()
-    session.add(SearchTerm(query="wasat", impressions=3461, clicks=12, position=7.0, page="https://getwasat.com/", pull_id=record.id))
+    session.add(SearchTerm(query="hyko", impressions=3461, clicks=12, position=7.0, page="https://hyko.ai/", pull_id=record.id))
     session.commit()
     assert client.get("/api/seo/overview").json()["brand"]["clicks"] == 12
 
 
 def test_the_hub_shows_only_the_property_set_now(client, session):
     pull(session, FIRST, [DayRow("2026-12-15", 3, 100, 9.0)])
-    cluster = client.post("/api/seo/clusters", json={"name": "Halal ETFs", "keyword": "halal etf"}).json()
-    post = client.post("/api/seo/posts", json={"title": "Halal ETFs", "status": "published", "url": "https://getwasat.com/blog/etfs"}).json()
+    cluster = client.post("/api/seo/clusters", json={"name": "Agent builders", "keyword": "ai agent builder"}).json()
+    post = client.post("/api/seo/posts", json={"title": "Agent builders", "status": "published", "url": "https://hyko.ai/blog/agent-builders"}).json()
     assert cluster["google"]["impressions"] == 400 and post["page"]["impressions"] == 400
 
     CONNECTED["site"] = "sc-domain:other.com"  # switched: the other site's numbers are not this one's
@@ -120,36 +120,36 @@ def test_the_hub_shows_only_the_property_set_now(client, session):
 
 def test_a_cluster_gathers_its_searches_and_questions(client, session):
     pull(session, SECOND)
-    session.add(ContentQuestion(key="q1", question="Are halal ETFs actually halal?", audience="New investors", topic="islamic", url="https://reddit.com/1", seen=3))
-    session.add(ContentQuestion(key="q2", question="How do I pay zakat?", audience="New investors", topic="islamic", url="https://reddit.com/2"))
+    session.add(ContentQuestion(key="q1", question="Is an AI agent builder actually worth it?", audience="Department leaders", topic="ai_agents", url="https://reddit.com/1", seen=3))
+    session.add(ContentQuestion(key="q2", question="How do I pay suppliers faster?", audience="Department leaders", topic="automation", url="https://reddit.com/2"))
     session.commit()
-    made = client.post("/api/seo/clusters", json={"name": "Halal ETFs", "keyword": "halal etf", "keywords": "shariah etf\nislamic etf", "priority": 1})
+    made = client.post("/api/seo/clusters", json={"name": "Agent builders", "keyword": "ai agent builder", "keywords": "nocode agent platform\nagent creator", "priority": 1})
     assert made.status_code == 201
     cluster = made.json()
     assert cluster["google"]["impressions"] == 600 and cluster["google"]["position"] == 8.0
     assert cluster["state"] == "ranking"
     assert cluster["forum"] == {"questions": 1, "seen": 3}
-    edited = client.patch(f"/api/seo/clusters/{cluster['id']}", json={"keyword": "zakat"}).json()
+    edited = client.patch(f"/api/seo/clusters/{cluster['id']}", json={"keyword": "invoices"}).json()
     assert edited["google"]["impressions"] == 80 and edited["state"] == "ranking"
     assert client.delete(f"/api/seo/clusters/{cluster['id']}").status_code == 204
     assert client.get("/api/seo/clusters").json() == []
 
 
 def test_a_cluster_with_no_searches_is_not_ranking(client):
-    cluster = client.post("/api/seo/clusters", json={"name": "Sukuk", "keyword": "sukuk vs bonds"}).json()
+    cluster = client.post("/api/seo/clusters", json={"name": "Agents vs workflows", "keyword": "ai agent vs workflow automation"}).json()
     assert cluster["state"] == "not ranking" and cluster["google"]["position"] is None
 
 
 def test_posts_move_through_the_calendar(client, session):
     pull(session, SECOND)
-    cluster = client.post("/api/seo/clusters", json={"name": "Halal ETFs", "keyword": "halal etf"}).json()
-    made = client.post("/api/seo/posts", json={"title": "Are halal ETFs halal?", "keyword": "halal etf", "cluster_id": cluster["id"], "due": "2026-12-29", "body": "# Title\n\nShort answer."})
+    cluster = client.post("/api/seo/clusters", json={"name": "Agent builders", "keyword": "ai agent builder"}).json()
+    made = client.post("/api/seo/posts", json={"title": "Is an AI agent builder worth it?", "keyword": "ai agent builder", "cluster_id": cluster["id"], "due": "2026-12-29", "body": "# Title\n\nShort answer."})
     assert made.status_code == 201
     post = made.json()
     assert post["status"] == "idea" and post["words"] == 4 and post["body"].startswith("# Title")
     assert post["keyword_rank"]["position"] == 8.0
     assert post["page"]["impressions"] == 0  # no live URL yet
-    published = client.patch(f"/api/seo/posts/{post['id']}", json={"status": "published", "url": "https://www.getwasat.com/blog/etfs/"}).json()
+    published = client.patch(f"/api/seo/posts/{post['id']}", json={"status": "published", "url": "https://www.hyko.ai/blog/agent-builders/"}).json()
     assert published["published_at"] is not None
     assert published["page"]["impressions"] == 600 and published["page"]["clicks"] == 9
     assert client.get("/api/seo/clusters").json()[0]["posts"]["published"] == 1
@@ -161,15 +161,15 @@ def test_posts_move_through_the_calendar(client, session):
 
 def test_posts_check_what_they_are_given(client):
     assert client.post("/api/seo/posts", json={"title": "X", "due": "next week"}).status_code == 422
-    assert client.post("/api/seo/posts", json={"title": "X", "url": "getwasat.com/x"}).status_code == 422
+    assert client.post("/api/seo/posts", json={"title": "X", "url": "hyko.ai/x"}).status_code == 422
     assert client.post("/api/seo/posts", json={"title": "X", "cluster_id": 99}).status_code == 422
     assert client.post("/api/seo/posts", json={"title": "X", "status": "live"}).status_code == 422
     assert client.get("/api/seo/posts/99").status_code == 404
 
 
 def test_deleting_a_cluster_keeps_its_posts(client):
-    cluster = client.post("/api/seo/clusters", json={"name": "Zakat", "keyword": "zakat on stocks"}).json()
-    post = client.post("/api/seo/posts", json={"title": "Zakat on stocks", "cluster_id": cluster["id"]}).json()
+    cluster = client.post("/api/seo/clusters", json={"name": "Invoices", "keyword": "automate invoices"}).json()
+    post = client.post("/api/seo/posts", json={"title": "Automate invoices", "cluster_id": cluster["id"]}).json()
     client.delete(f"/api/seo/clusters/{cluster['id']}")
     assert client.get(f"/api/seo/posts/{post['id']}").json()["cluster_id"] is None
 
@@ -177,5 +177,5 @@ def test_deleting_a_cluster_keeps_its_posts(client):
 def test_misspellings_of_the_brand_count_as_brand():
     from issue_radar.priorities import is_brand
 
-    assert all(is_brand(query) for query in ("wasat app", "wasrat", "wasast", "was at", "wat sat", "wasatha", "wsaat", "wassatweb"))
-    assert not any(is_brand(query) for query in ("halal etf", "salat times", "waste", "what is zakat", "investment myths"))
+    assert all(is_brand(query) for query in ("hyko app", "hyko ai", "hykoai", "hyk o", "hy ko", "hiko", "hyoko", "hkyo", "hykoweb"))
+    assert not any(is_brand(query) for query in ("ai agent builder", "haiku", "hockey", "hook", "make automation", "hyper automation"))

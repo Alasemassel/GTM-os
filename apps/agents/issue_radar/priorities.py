@@ -1,8 +1,8 @@
-"""Content priorities: the questions people ask on forums (Agent 4) joined with the searches Google shows the site for
+"""Content priorities: the questions people ask on forums (the content agent) joined with the searches Google shows the site for
 (search_console.py), ranked by what to write or improve first.
 
 Matching is by words, with no AI: a search matches a question when all but one of the search's own words are in the
-question, or all of them for a search of one or two words ("halal 401k" matches "Is it halal to put money in my 401k?").
+question, or all of them for a search of one or two words ("automate invoices" matches "How do I automate my invoices?").
 Questions that share a search land in one topic, so each topic is one piece of content: the questions it should answer
 and the searches it should rank for.
 
@@ -38,7 +38,7 @@ CTR = {1: 0.285, 2: 0.157, 3: 0.11, 4: 0.08, 5: 0.072, 6: 0.051, 7: 0.04, 8: 0.0
 PAGE_TWO = 0.01  # Sistrix measured "significantly less than one percent" for each position on page two: 1% is the cap
 CTR_SOURCE = "Sistrix, 2020: average click rate by position across 80 million keywords, on mobile"
 MIN_GOOGLE_ONLY = 10  # impressions a search needs to stand as a topic with no forum question
-BRAND = ("wasat",)  # searches for the brand itself are not content to make
+BRAND = ("hyko",)  # searches for the brand itself are not content to make
 LIMIT = 300
 SHOWN = 8  # questions and searches listed per topic
 
@@ -50,7 +50,7 @@ STOPWORDS = frozenset(
     you your""".split()
 )
 QUESTION_WORDS = re.compile(r"^(how|what|which|why|when|where|who|is|are|can|could|should|would|do|does|did|will)\b")
-SPELLINGS = ((r"401\s*\(?k\)?", "401k"), (r"403\s*\(?b\)?", "403b"), (r"shari'?a(h)?\b", "shariah"), (r"\bsukook\b", "sukuk"), (r"\bh(a|e)lal\b", "halal"))
+SPELLINGS = ((r"\bno[\s-]code\b", "nocode"), (r"\blow[\s-]code\b", "lowcode"), (r"\be-mail", "email"), (r"\bself[\s-]host", "selfhost"), (r"\bon[\s-]prem", "onprem"))
 
 
 def stem(word: str) -> str:
@@ -78,7 +78,7 @@ def matches(search: frozenset[str], question: frozenset[str]) -> bool:
     return shared >= len(search) - 1
 
 
-NOT_BRAND = {"wasatch", "wasatchfunds"}  # Wasatch Funds, the Wasatch Front: not Wasat
+NOT_BRAND: set[str] = set()  # names that only look like the brand
 
 
 def distance(first: str, second: str) -> int:
@@ -96,13 +96,18 @@ def distance(first: str, second: str) -> int:
 
 
 def is_brand(query: str) -> bool:
-    """A search for the brand, misspelled or split included: "wasat app", "wasrat", "was at", "wat sat". Other names that
-    only look like it don't count: "wasatch funds" is not the brand."""
+    """A search for the brand, misspelled or split included: "hyko app", "hyko ai", "hykoai", "hyk o". Names in NOT_BRAND
+    that only look like it don't count."""
     words = [word for word in re.findall(r"[a-z]+", query.lower()) if word not in NOT_BRAND]
     squashed = "".join(words)
     for name in BRAND:
         if name in words:
             return True
+        if len(name) <= 4:  # a short name: loose typos of it are other words ("myko", "hydropower"): stay close
+            for word in {*words, squashed}:
+                if name in word or (word[:1] == name[:1] and abs(len(word) - len(name)) <= 1 and distance(word, name) <= 1):
+                    return True
+            continue
         for word in {*words, squashed}:
             if len(word) >= len(name) - 1 and distance(word, name) <= (1 if len(word) <= len(name) else 2) and len(word) <= len(name) + 3:
                 return True
@@ -166,7 +171,7 @@ class Volumes:
 
 
 def countable(phrase: str) -> bool:
-    """A search a keyword tool can count: short enough, and not a search for Wasat itself."""
+    """A search a keyword tool can count: short enough, and not a search for Hyko itself."""
     return bool(phrase) and len(phrase) <= MAX_PHRASE_CHARS and len(phrase.split()) <= MAX_PHRASE_WORDS and not is_brand(phrase)
 
 
@@ -182,8 +187,8 @@ def phrases_of(questions: list[ContentQuestion], terms: list[SearchTerm], volume
 
 
 def monthly_of(phrases: list[str], volumes: Volumes) -> Optional[int]:
-    """Monthly searches across a topic's phrases, or None if none was looked up. Google merges close variants ("halal
-    etf", "halal etfs") and gives each the merged number, so phrases with the same words and the same number count once."""
+    """Monthly searches across a topic's phrases, or None if none was looked up. Google merges close variants ("ai
+    agent", "ai agents") and gives each the merged number, so phrases with the same words and the same number count once."""
     looked = [phrase for phrase in phrases if phrase in volumes.searches]
     if not looked:
         return None

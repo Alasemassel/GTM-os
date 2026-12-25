@@ -21,7 +21,7 @@ class TrackedApp(SQLModel, table=True):
     name_key: str = Field(index=True, unique=True)
     aliases: str = "[]"
     status: str = "tracked"
-    kind: str = Field(default="robo", sa_column=Column("kind", String, nullable=False, default="robo", server_default="robo"))
+    kind: str = Field(default="agent_builder", sa_column=Column("kind", String, nullable=False, default="agent_builder", server_default="agent_builder"))
     starred: bool = Field(default=False, sa_column=Column("starred", Boolean, nullable=False, default=False, server_default="0"))
     # Where the app is listed. Empty: looked up by name on the next run, then saved here. Known competitors come pinned.
     ios_id: str = Field(default="", sa_column_kwargs={"server_default": ""})
@@ -127,69 +127,12 @@ class Digest(SQLModel, table=True):
     text: str = ""
 
 
-class ScreenRun(SQLModel, table=True):
-    """Agent 2: one screen of the SPUS companies for deals with or in Israel between two dates."""
-
-    __tablename__ = "screen_run"
-
-    id: Optional[int] = Field(default=None, primary_key=True)
-    started_at: datetime = Field(default_factory=utcnow)
-    finished_at: Optional[datetime] = None
-    date_from: date
-    date_to: date
-    status: str = "running"  # running, completed, partial (the AI ran out), stopped, failed
-    total: int = 0
-    done: int = 0
-    note: str = ""
-    error: str = ""
 
 
-class ScreenCheck(SQLModel, table=True):
-    """One company in one screen: done (searched and judged) or failed (its search failed)."""
-
-    __tablename__ = "screen_check"
-
-    id: Optional[int] = Field(default=None, primary_key=True)
-    run_id: int = Field(foreign_key="screen_run.id", index=True)
-    ticker: str
-    name: str
-    weight: float = 0.0
-    status: str = "done"
-    error: str = ""
-
-
-class ScreenFinding(SQLModel, table=True):
-    """A deal with or in Israel, with the page it was read on."""
-
-    __tablename__ = "screen_finding"
-
-    id: Optional[int] = Field(default=None, primary_key=True)
-    run_id: int = Field(foreign_key="screen_run.id", index=True)
-    ticker: str
-    company: str
-    kind: str  # government_military, operations, israeli_company, settlements
-    deal_date: date
-    summary: str
-    url: str
-    title: str = ""
-
-
-class ScreenListing(SQLModel, table=True):
-    """A company in a screen that a public list names for operations in Israel or in settlements. Lists are undated."""
-
-    __tablename__ = "screen_listing"
-
-    id: Optional[int] = Field(default=None, primary_key=True)
-    run_id: int = Field(foreign_key="screen_run.id", index=True)
-    ticker: str
-    source: str  # the list's name
-    kinds: str  # comma-separated: operations, settlements
-    links: str  # newline-separated: the list's own sources
-    url: str  # the company's entry in the list
 
 
 class ConferenceSearch(SQLModel, table=True):
-    """Agent 3: one search for conferences on Muslim startups and Islamic finance, in some countries, between two dates."""
+    """The events finder: one search for AI, automation and no-code events, in some countries, between two dates."""
 
     __tablename__ = "conference_search"
 
@@ -238,7 +181,7 @@ class ConferenceFind(SQLModel, table=True):
 
 
 class Audience(SQLModel, table=True):
-    """Agent 4: a group of readers to find questions for. The user adds, renames and removes them."""
+    """The content agent: a group of readers to find questions for. The user adds, renames and removes them."""
 
     __tablename__ = "content_audience"
 
@@ -251,7 +194,7 @@ class Audience(SQLModel, table=True):
 
 
 class ContentSearch(SQLModel, table=True):
-    """Agent 4: one search for the questions some audiences ask about some topics."""
+    """The content agent: one search for the questions some audiences ask about some topics."""
 
     __tablename__ = "content_search"
 
@@ -277,7 +220,7 @@ class ContentQuestion(SQLModel, table=True):
     question: str
     angle: str = ""  # a content idea that answers it
     audience: str  # the audience's name when it was found
-    topic: str  # a topic key: islamic or us
+    topic: str  # a content.TOPICS key
     url: str
     source_title: str = ""
     posted: str = ""  # when the source says it was posted, as it says it
@@ -289,36 +232,37 @@ class ContentQuestion(SQLModel, table=True):
 
 
 class OutreachSearch(SQLModel, table=True):
-    """Agents 5, 6 and 7: one search for Muslim Student Associations (kind "msa"), mosques ("mosque") or professional
-    networks ("network") in some US states."""
+    """The Starter Pack finder (kind "starter"): one search for organizations that gather independent experts, in some
+    countries."""
 
     __tablename__ = "outreach_search"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    kind: str = Field(index=True)  # msa, mosque or network
+    kind: str = Field(index=True)  # starter
     started_at: datetime = Field(default_factory=utcnow)
     finished_at: Optional[datetime] = None
-    states: str  # comma-separated two-letter codes
+    states: str  # comma-separated two-letter country codes (outreach.STATES)
     status: str = "running"  # running, completed, stopped, failed
-    total: int = 0  # states to search
+    total: int = 0  # countries to search
     done: int = 0
     note: str = ""
     error: str = ""
 
 
 class OutreachOrg(SQLModel, table=True):
-    """An MSA or a mosque to reach out to, kept across searches: found again, it counts once more and keeps its status.
+    """An organization to reach out to about the Starter Pack, kept across searches: found again, it counts once more and
+    keeps its status.
     Only what the organization publishes about itself: never a person's name, personal email or phone number."""
 
     __tablename__ = "outreach_org"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    kind: str = Field(index=True)  # msa, mosque or network
-    key: str = Field(index=True, unique=True)  # kind, state and name reduced to letters and digits
+    kind: str = Field(index=True)  # starter
+    key: str = Field(index=True, unique=True)  # kind, country and name reduced to letters and digits
     name: str
-    school: str = ""  # the MSA's university, or a university near the mosque
+    school: str = ""  # the organization's type ("freelance network", "professional association"...)
     city: str = ""
-    state: str  # two-letter code
+    state: str  # two-letter country code
     size: str = ""  # what the source says about how big or active it is
     fit: int = 0  # 1 to 5 from the AI; 0 when keyword rules found it
     why: str = ""
@@ -332,26 +276,16 @@ class OutreachOrg(SQLModel, table=True):
     last_seen_at: datetime = Field(default_factory=utcnow)
 
 
-class ScreenRuling(SQLModel, table=True):
-    """The Decisions page: what the team decided about a holding the screen flagged. Kept across screens."""
-
-    __tablename__ = "screen_ruling"
-
-    ticker: str = Field(primary_key=True)
-    ruling: str  # exclude, watch, clear
-    decided_at: datetime = Field(default_factory=utcnow)
-
-
 class Draft(SQLModel, table=True):
     """A first draft the AI wrote from an item an agent found, which you then edit: a blog post or video script from a
-    content idea, a brief from an issue, an email to an MSA or mosque, a plan for an event."""
+    content idea, a brief from an issue, an email to an organization, a plan for an event."""
 
     __tablename__ = "draft"
 
     id: Optional[int] = Field(default=None, primary_key=True)
     kind: str = Field(index=True)  # content, issue, outreach, conference
     item_id: int = Field(index=True)
-    format: str  # blog, video, brief, email, plan
+    format: str  # blog, video, post, brief, email, plan
     length: int = 0  # words for a blog post, seconds for a video; 0 for the rest
     title: str = ""
     body: str = "{}"  # JSON: {"summary", "rows"} for a post or video, {"text"} (Markdown) for the rest
@@ -367,7 +301,7 @@ class HeadlineSet(SQLModel, table=True):
     __tablename__ = "headline_set"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    key: str = Field(index=True)  # the scope and its filters, e.g. "complaints?app=wahed&source=reddit"
+    key: str = Field(index=True)  # the scope and its filters, e.g. "complaints?app=zapier&source=reddit"
     label: str = ""  # what the view is, in words
     items: str = "[]"  # JSON: [{"headline", "dek"}]
     created_at: datetime = Field(default_factory=utcnow)
@@ -538,7 +472,7 @@ class SeoPost(SQLModel, table=True):
 
 
 class LinkedInSearch(SQLModel, table=True):
-    """Agent 8: one search of recent public LinkedIn posts, topic by topic (linkedin.TOPICS)."""
+    """The LinkedIn finder: one search of recent public LinkedIn posts or profiles, topic by topic (linkedin.TOPICS)."""
 
     __tablename__ = "linkedin_search"
 
@@ -555,9 +489,9 @@ class LinkedInSearch(SQLModel, table=True):
 
 class LinkedInLead(SQLModel, table=True):
     """Someone who posted or commented in public about one of the topics, kept across searches with their words as the
-    reason to write. A lead, or a partner when their headline says they work in finance.
-    Only what they published: their name, profile link, headline and the post. Never a guess at their religion or
-    ethnicity, and nothing here is sent to an AI."""
+    reason to write. A lead; a partner when their headline says they build automations for others; or a Starter Pack
+    prospect when a Starter Pack topic found an independent expert. Only what they published: their name, profile link,
+    headline and the post. Nothing here is sent to an AI."""
 
     __tablename__ = "linkedin_lead"
 
@@ -567,7 +501,7 @@ class LinkedInLead(SQLModel, table=True):
     headline: str = ""
     profile_url: str
     topic: str = Field(index=True)  # linkedin.TOPICS key of the post kept
-    kind: str = Field(default="lead", index=True)  # lead, or partner: someone in finance who posts about it for work
+    kind: str = Field(default="lead", index=True)  # lead, partner (builds automations for others) or starter
     post_url: str = ""
     post_text: str = ""
     posted_at: Optional[datetime] = None
@@ -587,47 +521,9 @@ class TriageItem(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     agent: str = Field(index=True)  # hibernate.AgentId
-    key: str  # the item's id, or a holding's ticker
+    key: str  # the item's id
     title: str = ""  # what it was called when decided, for the log
     shown_at: Optional[datetime] = None
     later_until: Optional[datetime] = None
-    action: str = ""  # act, drop, exclude, watch or clear once decided
+    action: str = ""  # act or drop once decided
     decided_at: Optional[datetime] = Field(default=None, index=True)
-
-
-class OdooLink(SQLModel, table=True):
-    """A find sent to the team's Odoo CRM, and the lead it became there, so it is never sent twice."""
-
-    __tablename__ = "odoo_link"
-    __table_args__ = (UniqueConstraint("kind", "item_id"),)
-
-    id: Optional[int] = Field(default=None, primary_key=True)
-    kind: str  # linkedin, organization or conference
-    item_id: int
-    odoo_id: int
-    sent_at: datetime = Field(default_factory=utcnow)
-
-
-class OdooExport(SQLModel, table=True):
-    """A find's identity in Odoo, fixed before its first send: the marker its lead carries. It never changes after,
-    even when the find's key is cleaned up, so a send retried after a lost answer still finds that lead."""
-
-    __tablename__ = "odoo_export"
-    __table_args__ = (UniqueConstraint("kind", "item_id"),)
-
-    id: Optional[int] = Field(default=None, primary_key=True)
-    kind: str
-    item_id: int
-    fingerprint: str
-
-
-class OdooAlias(SQLModel, table=True):
-    """A marker a merged find left behind: its lead may be in Odoo from a send whose answer was lost, so the find it
-    was merged into looks for that marker too, under its own number."""
-
-    __tablename__ = "odoo_alias"
-
-    id: Optional[int] = Field(default=None, primary_key=True)
-    kind: str
-    item_id: int  # the find that owns it now
-    marker: str

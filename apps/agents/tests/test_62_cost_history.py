@@ -33,7 +33,7 @@ def test_older_runs_claude_spend_shows_on_the_day_they_ran_and_only_once(client,
     three_days_ago, today = now - timedelta(days=3), now.date().isoformat()
     usage.record("anthropic", 100, cost=0.01)  # counting started today
     session.add(Run(started_at=three_days_ago, status="completed", note=noted(127, "888,491", "234,579", "0.18")))
-    session.add(ContentSearch(started_at=three_days_ago, status="completed", audiences="new", topics="islamic",
+    session.add(ContentSearch(started_at=three_days_ago, status="completed", audiences="new", topics="ai_agents",
                               note="8 Claude calls: 55,526 tokens in and 17,457 out, about $0.01"))
     session.add(Run(started_at=now, status="completed", note=noted(3, "16,339", "6,873", "0.05")))  # counted already, live
     session.commit()

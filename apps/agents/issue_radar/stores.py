@@ -1,7 +1,7 @@
 """App Store and Google Play reviews, after github.com/AmineMerad/competitor-reviews.
 
-- Each competitor has pinned store IDs: searching a store by name can find the wrong app (Google Play's "Sarwa" is a
-  real-estate app). Known competitors come pinned; others are looked up once and saved, and can be corrected in Settings.
+- Each competitor has pinned store IDs: searching a store by name can find the wrong app (a store's "Make" is
+  rarely Make.com). Known competitors come pinned; others are looked up once and saved, and can be corrected in Settings.
 - iOS: Apple's public customer-reviews feed, up to 10 pages of 50 per country.
 - Android: google-play-scraper, which reads Google Play's public pages. It is unofficial and can break when Google
   changes them; a failure only fails that step of the run.
@@ -24,21 +24,17 @@ from .agents.appstore import REVIEWS_URL, SEARCH_URL, SEVERITY, label, parse_tim
 from .models import StoreReview, TrackedApp
 
 STORES = ("app_store", "google_play")
-IOS_COUNTRIES = ("us", "gb", "ae", "sa", "my", "ca", "au")
-ANDROID_COUNTRIES = ("us", "ae")  # Google Play returns mostly the same English reviews whatever the country
+IOS_COUNTRIES = ("us", "gb", "fr", "ca", "au")
+ANDROID_COUNTRIES = ("us",)  # Google Play returns mostly the same English reviews whatever the country
 IOS_PAGES = 10  # Apple's feed stops at 10 pages (about 500 reviews)
 ANDROID_MAX = 500  # per country
 ANDROID_PAGE = 200
 COMPLAINT_STARS = 3
 RATING_DAYS = 30  # the window for rating stats, as in the reference project
 
-# name_key: (App Store ID, Google Play package), from the reference project's config.
-KNOWN_STORE_IDS: dict[str, tuple[str, str]] = {
-    "wahed": ("1440724971", "com.wahed.mobile"),
-    "betterment": ("393156562", "com.betterment"),
-    "moomoo": ("1440255819", "com.moomoo.trade"),
-    "sarwa": ("1554353496", "co.sarwa"),
-}
+# name_key: (App Store ID, Google Play package). Hyko's competitors are mostly web products: an app without a store
+# listing finds none by name and its store reviews are skipped.
+KNOWN_STORE_IDS: dict[str, tuple[str, str]] = {}
 
 
 @dataclass

@@ -157,13 +157,13 @@ def test_other_errors_are_not_retried():
 
 # ---------- structured output ----------
 
-GOOD = {"complaints": [{"url": "https://reddit.com/r/a/1", "author": "u/a", "posted_at": "2026-12-05", "text": "Withdrawal stuck for six days.", "summary": "Withdrawals are slow", "severity": 3}]}
+GOOD = {"complaints": [{"url": "https://reddit.com/r/a/1", "author": "u/a", "posted_at": "2026-12-05", "text": "Agent stuck for six days.", "summary": "Runs fail silently", "severity": 3}]}
 
 
 def test_parse_complaints_accepts_json_inside_text():
     items = parse_complaints("Here you go:\n```json\n" + json.dumps(GOOD) + "\n```")
     assert items == [RawComplaint(url="https://reddit.com/r/a/1", author="u/a", posted_at=datetime(2026, 12, 5, tzinfo=timezone.utc),
-                                  text="Withdrawal stuck for six days.", summary="Withdrawals are slow", severity=3)]
+                                  text="Agent stuck for six days.", summary="Runs fail silently", severity=3)]
 
 
 def test_parse_complaints_drops_items_without_a_real_url_or_text():
@@ -191,28 +191,28 @@ def fake_model(*replies):
 
 def test_deep_agent_returns_validated_complaints():
     search = StubSearch(hits=[SearchHit(url="https://reddit.com/r/a/1", title="t", text="x")])
-    items = collect_with_deep_agent(fake_model(json.dumps(GOOD)), search, "reddit", "Robinhood")
-    assert [i.summary for i in items] == ["Withdrawals are slow"]
+    items = collect_with_deep_agent(fake_model(json.dumps(GOOD)), search, "reddit", "Lindy")
+    assert [i.summary for i in items] == ["Runs fail silently"]
 
 
 def test_deep_agent_asks_once_more_when_the_first_answer_is_not_json():
-    items = collect_with_deep_agent(fake_model("Sorry, nothing.", json.dumps(GOOD)), StubSearch(), "web", "Robinhood")
+    items = collect_with_deep_agent(fake_model("Sorry, nothing.", json.dumps(GOOD)), StubSearch(), "web", "Lindy")
     assert len(items) == 1
 
 
 def test_deep_agent_gives_up_after_the_repair_attempt():
     with pytest.raises(ValueError):
-        collect_with_deep_agent(fake_model("no", "still no"), StubSearch(), "web", "Robinhood")
+        collect_with_deep_agent(fake_model("no", "still no"), StubSearch(), "web", "Lindy")
 
 
 # ---------- Apple reviews ----------
 
 def apple_handler(request: httpx.Request) -> httpx.Response:
     if "search" in request.url.path:
-        return httpx.Response(200, json={"results": [{"trackId": 123, "trackName": "Robinhood"}]})
+        return httpx.Response(200, json={"results": [{"trackId": 123, "trackName": "Lindy"}]})
     entries = [
-        {"im:name": {"label": "Robinhood"}},  # the app's own entry has no rating, so it is skipped
-        {"im:rating": {"label": "1"}, "title": {"label": "Money stuck"}, "content": {"label": "Cannot withdraw for a week."},
+        {"im:name": {"label": "Lindy"}},  # the app's own entry has no rating, so it is skipped
+        {"im:rating": {"label": "1"}, "title": {"label": "Agent stuck"}, "content": {"label": "Cannot run my agent for a week."},
          "author": {"name": {"label": "sam"}}, "updated": {"label": "2026-12-06T10:00:00-07:00"},
          "link": {"attributes": {"href": "https://apps.apple.com/review/1"}}},
         {"im:rating": {"label": "5"}, "title": {"label": "Great"}, "content": {"label": "Love it."},
@@ -223,9 +223,9 @@ def apple_handler(request: httpx.Request) -> httpx.Response:
 
 def test_app_store_keeps_only_low_star_reviews():
     client = httpx.Client(transport=httpx.MockTransport(apple_handler))
-    items = fetch_app_store_complaints(client, "Robinhood")
+    items = fetch_app_store_complaints(client, "Lindy")
     assert len(items) == 1
-    assert items[0].summary == "Money stuck" and items[0].severity == 3
+    assert items[0].summary == "Agent stuck" and items[0].severity == 3
     assert items[0].url == "https://apps.apple.com/review/1"
 
 
@@ -239,23 +239,23 @@ def test_app_store_returns_nothing_when_the_app_is_not_found():
 def test_real_agent_routes_app_store_to_apple_without_the_model():
     client = httpx.Client(transport=httpx.MockTransport(apple_handler))
     agent = RealAgent(model=fake_model(), search=StubSearch(), http=client, sleep=lambda _s: None)
-    assert len(agent.collect("Robinhood", "app_store")) == 1  # the other sources go through the orchestrator: test_19
+    assert len(agent.collect("Lindy", "app_store")) == 1  # the other sources go through the orchestrator: test_19
 
 
 def test_assign_reuses_an_exact_title_match_without_calling_the_model():
     agent = RealAgent(model=fake_model(), search=StubSearch(), http=httpx.Client(), sleep=lambda _s: None)
-    item = RawComplaint(url="u", author="a", posted_at=datetime.now(timezone.utc), text="t", summary="Withdrawals are slow")
-    assert agent.assign(item, [IssueRef(id=7, title="withdrawals are slow")]).issue_id == 7
+    item = RawComplaint(url="u", author="a", posted_at=datetime.now(timezone.utc), text="t", summary="Runs fail silently")
+    assert agent.assign(item, [IssueRef(id=7, title="runs fail silently")]).issue_id == 7
 
 
 def test_assign_uses_the_model_for_new_wording_and_falls_back_on_garbage():
-    item = RawComplaint(url="u", author="a", posted_at=datetime.now(timezone.utc), text="Cash took ages", summary="Slow payout")
-    good = '{"issue_id": 7, "title": "Withdrawals are slow", "theme": "Funding"}'
+    item = RawComplaint(url="u", author="a", posted_at=datetime.now(timezone.utc), text="My zap took ages", summary="Slow zap")
+    good = '{"issue_id": 7, "title": "Runs fail silently", "theme": "Reliability"}'
     agent = RealAgent(model=fake_model(good), search=StubSearch(), http=httpx.Client(), sleep=lambda _s: None)
-    assert agent.assign(item, [IssueRef(id=7, title="Withdrawals are slow")]).issue_id == 7
+    assert agent.assign(item, [IssueRef(id=7, title="Runs fail silently")]).issue_id == 7
     broken = RealAgent(model=fake_model("???"), search=StubSearch(), http=httpx.Client(), sleep=lambda _s: None)
-    result = broken.assign(item, [IssueRef(id=7, title="Withdrawals are slow")])
-    assert result.issue_id is None and result.title == "Slow payout"
+    result = broken.assign(item, [IssueRef(id=7, title="Runs fail silently")])
+    assert result.issue_id is None and result.title == "Slow zap"
 
 
 def test_assign_ignores_an_issue_id_that_is_not_in_the_list():
@@ -276,7 +276,7 @@ def test_a_run_without_a_key_fails_with_that_message(app, client):
     from issue_radar.agents.real import build_real_agent as factory
 
     app.state.agent_factory = factory
-    client.post("/api/apps", json={"name": "Robinhood"})
+    client.post("/api/apps", json={"name": "Lindy"})
     client.post("/api/runs")
     run = client.get("/api/runs").json()[0]
     detail = client.get(f"/api/runs/{run['id']}").json()
@@ -307,7 +307,7 @@ def test_live_smoke_one_app_one_source():
     model = ChatOpenAI(model="nvidia/nemotron-3-ultra-550b-a55b:free", api_key=os.environ["OPENROUTER_API_KEY"],
                        base_url="https://openrouter.ai/api/v1", temperature=0.2, timeout=180, max_retries=0)
     agent = RealAgent(model=model, search=FallbackSearch(None, DuckDuckGoSearch()), http=_httpx.Client())
-    items = agent.collect("Robinhood", "reddit")
+    items = agent.collect("Lindy", "reddit")
     assert isinstance(items, list)
     assert all(item.url.startswith("http") and item.text for item in items)
 
@@ -317,7 +317,7 @@ def test_assign_raises_when_the_provider_fails_so_no_junk_cards_are_made():
         def invoke(self, _prompt):
             raise RuntimeError("Error code: 401 - Missing Authentication header")
 
-    item = RawComplaint(url="u", author="a", posted_at=datetime.now(timezone.utc), text="x", summary="Slow payout")
+    item = RawComplaint(url="u", author="a", posted_at=datetime.now(timezone.utc), text="x", summary="Slow zap")
     agent = RealAgent(model=Broken(), search=StubSearch(), http=httpx.Client(), sleep=lambda _s: None)
     with pytest.raises(RuntimeError):
         agent.assign(item, [IssueRef(id=7, title="Other")])
@@ -330,7 +330,7 @@ def test_app_store_reads_every_page_in_every_store_the_app_is_in():
         asked.append(str(request.url))
         if "search" in request.url.path:
             country = request.url.params["country"]
-            name = {"us": "Sarwa: Invest & Trade", "ae": "Sarwa: Invest & Trade", "gb": "Some Other App"}.get(country)
+            name = {"us": "Relevance AI: Agents", "fr": "Relevance AI: Agents", "gb": "Some Other App"}.get(country)
             return httpx.Response(200, json={"results": [{"trackId": 7, "trackName": name}] if name else []})
         country = request.url.path.split("/")[1]
         page = int(request.url.path.split("page=")[1].split("/")[0])
@@ -341,8 +341,8 @@ def test_app_store_reads_every_page_in_every_store_the_app_is_in():
                   "link": {"attributes": {"href": f"https://apps.apple.com/{country}/review/{page}"}}}
         return httpx.Response(200, json={"feed": {"entry": [review]}})
 
-    items = fetch_app_store_complaints(httpx.Client(transport=httpx.MockTransport(handler)), "Sarwa")
-    assert sorted(item.summary for item in items) == ["ae 1", "ae 2", "us 1", "us 2"]  # not gb: that is another app
+    items = fetch_app_store_complaints(httpx.Client(transport=httpx.MockTransport(handler)), "Relevance AI")
+    assert sorted(item.summary for item in items) == ["fr 1", "fr 2", "us 1", "us 2"]  # not gb: that is another app
     assert not any("/gb/rss" in url for url in asked)
     assert not any("page=4" in url for url in asked)  # stops at the first empty page
 
@@ -354,15 +354,15 @@ def test_a_slow_app_store_page_keeps_what_was_already_read():
         if "search" in request.url.path:
             if request.url.params["country"] == "gb":
                 raise httpx.ReadTimeout("The read operation timed out", request=request)
-            return httpx.Response(200, json={"results": [{"trackId": 7, "trackName": "Wahed"}]})
+            return httpx.Response(200, json={"results": [{"trackId": 7, "trackName": "Gumloop"}]})
         page = int(request.url.path.split("page=")[1].split("/")[0])
         pages.append(page)
         if page == 2:
             raise httpx.ReadTimeout("The read operation timed out", request=request)
-        review = {"im:rating": {"label": "1"}, "title": {"label": "Stuck"}, "content": {"label": f"Withdrawal stuck {request.url.path}"},
+        review = {"im:rating": {"label": "1"}, "title": {"label": "Stuck"}, "content": {"label": f"Workflow stuck {request.url.path}"},
                   "author": {"name": {"label": "a"}}, "updated": {"label": "2026-12-06T10:00:00-07:00"}}
         return httpx.Response(200, json={"feed": {"entry": [review]}})
 
-    items = fetch_app_store_complaints(httpx.Client(transport=httpx.MockTransport(handler)), "Wahed", countries=("us", "gb"))
+    items = fetch_app_store_complaints(httpx.Client(transport=httpx.MockTransport(handler)), "Gumloop", countries=("us", "gb"))
     assert len(items) == 1  # page 1 of the US store; page 2 timed out twice, the UK lookup timed out
     assert pages.count(2) == 2  # one retry

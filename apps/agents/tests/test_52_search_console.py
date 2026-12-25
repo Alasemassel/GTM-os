@@ -28,16 +28,16 @@ KEY = {
 KEY_JSON = json.dumps(KEY)
 
 
-def question(qid: int, text: str, seen: int = 1, topic: str = "islamic", status: str = "new") -> ContentQuestion:
-    return ContentQuestion(id=qid, key=f"k{qid}", question=text, audience="New investors", topic=topic, url=f"https://reddit.com/{qid}", seen=seen, status=status)
+def question(qid: int, text: str, seen: int = 1, topic: str = "automation", status: str = "new") -> ContentQuestion:
+    return ContentQuestion(id=qid, key=f"k{qid}", question=text, audience="Department leaders", topic=topic, url=f"https://reddit.com/{qid}", seen=seen, status=status)
 
 
-def term(query: str, impressions: int, position: float, clicks: int = 0, page: str = "https://wasat.com/p") -> SearchTerm:
+def term(query: str, impressions: int, position: float, clicks: int = 0, page: str = "https://hyko.ai/p") -> SearchTerm:
     return SearchTerm(query=query, impressions=impressions, position=position, clicks=clicks, page=page)
 
 
 class FakeSource:
-    site = "sc-domain:wasat.com"
+    site = "sc-domain:hyko.ai"
 
     def __init__(self, rows=None, error=None):
         self._rows, self.error = rows or [], error
@@ -52,17 +52,18 @@ class FakeSource:
 
 
 def test_words_normalise_spellings_and_plurals():
-    assert words("Is my 401(k) Sharia compliant?") == words("401k shariah compliant")
-    assert "stock" in words("Zakat on stocks")
+    assert words("Are no-code agents self-hosted?") == words("nocode agent selfhosted")
+    assert words("low code e-mail agent") == words("lowcode email agents")
+    assert "invoice" in words("Automate the invoices")
 
 
 def test_a_search_matches_a_question_holding_its_words():
-    asked = words("Is it halal to put money in my 401k at work?")
-    assert matches(words("halal 401k"), asked)
-    assert matches(words("is 401k halal"), asked)
-    assert matches(words("halal 401k options"), asked)  # all but one word
-    assert not matches(words("halal mortgage"), asked)
-    assert not matches(words("halal mortgage rates"), asked)
+    asked = words("How do I automate invoice reconciliation at work?")
+    assert matches(words("automate invoices"), asked)
+    assert matches(words("how to automate invoice reconciliation"), asked)
+    assert matches(words("automate invoice reconciliation software"), asked)  # all but one word
+    assert not matches(words("invoice template"), asked)
+    assert not matches(words("invoice template download"), asked)
     assert not matches(words(""), asked)
 
 
@@ -70,7 +71,7 @@ def test_a_search_matches_a_question_holding_its_words():
 
 
 def test_a_question_nobody_finds_you_for_is_to_write():
-    [topic] = build([question(1, "How do I pay zakat on my stocks?", seen=3)], [])
+    [topic] = build([question(1, "How do I automate my weekly report?", seen=3)], [])
     assert topic["action"] == "write"
     assert topic["google"]["position"] is None
     # no Google data: 3 sightings estimate 75 searches; a page in the top 3 gets 11% of them
@@ -80,16 +81,16 @@ def test_a_question_nobody_finds_you_for_is_to_write():
 
 def test_questions_and_searches_join_into_one_topic():
     topics = build(
-        [question(1, "Is my 401k halal?", seen=2), question(2, "Can a 401k be halal if it holds index funds?")],
-        [term("halal 401k", 1000, 8.0, clicks=20, page="https://wasat.com/401k"), term("is 401k halal", 200, 12.0)],
+        [question(1, "Can an AI agent do invoice reconciliation?", seen=2), question(2, "How do I automate invoice reconciliation in Sheets?")],
+        [term("invoice reconciliation ai", 1000, 8.0, clicks=20, page="https://hyko.ai/invoices"), term("automate invoice reconciliation", 200, 12.0)],
     )
     [topic] = topics
     assert topic["action"] == "improve"
     assert topic["forum"] == {"questions": 2, "seen": 3}
     assert topic["google"]["impressions"] == 1200
     assert topic["google"]["position"] == pytest.approx(8.7, abs=0.1)
-    assert topic["page"] == "https://wasat.com/401k"
-    assert topic["title"] == "Is my 401k halal?"
+    assert topic["page"] == "https://hyko.ai/invoices"
+    assert topic["title"] == "Can an AI agent do invoice reconciliation?"
     # 1,200 measured searches beat the forum estimate of 75; climbing from 8.7 to 3rd lifts the click rate to 11%
     assert topic["breakdown"]["basis"] == "google" and topic["breakdown"]["demand"] == 1200
     assert topic["score"] == pytest.approx(1200 * (0.11 - ctr_at(8.7)), abs=0.2)
@@ -97,28 +98,28 @@ def test_questions_and_searches_join_into_one_topic():
 
 def test_actions_follow_position():
     found = {topic["title"]: topic["action"] for topic in build(
-        [question(1, "Is a halal ETF safe?"), question(2, "What is a sukuk?"), question(3, "Is crypto halal?")],
-        [term("halal etf", 500, 2.0), term("what is sukuk", 300, 15.0), term("crypto halal", 100, 45.0)],
+        [question(1, "Is an AI agent builder worth it?"), question(2, "What is agentic AI?"), question(3, "Is n8n self-hosted free?")],
+        [term("ai agent builder", 500, 2.0), term("what is agentic ai", 300, 15.0), term("n8n self hosted", 100, 45.0)],
     )}
-    assert found == {"Is a halal ETF safe?": "winning", "What is a sukuk?": "improve", "Is crypto halal?": "write"}
+    assert found == {"Is an AI agent builder worth it?": "winning", "What is agentic AI?": "improve", "Is n8n self-hosted free?": "write"}
 
 
 def test_searches_no_question_asks_stand_alone_and_brand_searches_are_left_out():
-    topics = build([], [term("halal robo advisor", 400, 18.0), term("wasat app", 900, 1.0), term("tiny search", 3, 40.0)])
-    assert [topic["title"] for topic in topics] == ["halal robo advisor"]
+    topics = build([], [term("ai agent for recruiting", 400, 18.0), term("hyko app", 900, 1.0), term("tiny search", 3, 40.0)])
+    assert [topic["title"] for topic in topics] == ["ai agent for recruiting"]
     assert topics[0]["kind"] == "search"
 
 
 def test_used_and_dismissed_questions_are_left_out():
-    assert build([question(1, "Is my 401k halal?", status="used"), question(2, "Is gold halal?", status="dismissed")], []) == []
+    assert build([question(1, "Can AI do my invoicing?", status="used"), question(2, "Is Zapier worth it?", status="dismissed")], []) == []
 
 
 def test_a_broad_search_does_not_merge_unrelated_questions():
-    asked = [question(n, f"Is investing in {thing} halal?") for n, thing in enumerate(["gold", "silver", "bonds", "reits", "options", "futures", "crypto"], start=1)]
-    topics = build(asked, [term("halal investing", 5000, 25.0)])
+    asked = [question(n, f"Can an AI agent handle {thing}?") for n, thing in enumerate(["invoicing", "recruiting", "onboarding", "reporting", "scheduling", "support", "sales"], start=1)]
+    topics = build(asked, [term("ai agent", 5000, 25.0)])
     assert sum(1 for topic in topics if topic["kind"] == "questions") == 7
     broad = next(topic for topic in topics if topic["kind"] == "search")
-    assert broad["title"] == "halal investing"
+    assert broad["title"] == "ai agent"
     assert len(broad["questions"]) > 0
 
 
@@ -147,11 +148,11 @@ def google(responses: dict):
 
 
 def test_the_client_reads_searches_by_query_and_page():
-    http, calls = google({"query": lambda request: httpx.Response(200, json={"rows": [{"keys": ["halal 401k", "https://wasat.com/a"], "clicks": 3, "impressions": 90, "position": 7.5}]})})
-    rows = SearchConsoleClient(KEY_JSON, "sc-domain:wasat.com", http).rows(date(2026, 9, 1), date(2026, 11, 29))
-    assert rows == [Row("halal 401k", "https://wasat.com/a", 3, 90, 7.5)]
+    http, calls = google({"query": lambda request: httpx.Response(200, json={"rows": [{"keys": ["invoice reconciliation ai", "https://hyko.ai/a"], "clicks": 3, "impressions": 90, "position": 7.5}]})})
+    rows = SearchConsoleClient(KEY_JSON, "sc-domain:hyko.ai", http).rows(date(2026, 9, 1), date(2026, 11, 29))
+    assert rows == [Row("invoice reconciliation ai", "https://hyko.ai/a", 3, 90, 7.5)]
     query = calls[-1]
-    assert "sc-domain%3Awasat.com" in str(query.url)
+    assert "sc-domain%3Ahyko.ai" in str(query.url)
     assert query.headers["Authorization"] == "Bearer tok"
     assert json.loads(query.content)["dimensions"] == ["query", "page"]
 
@@ -159,12 +160,12 @@ def test_the_client_reads_searches_by_query_and_page():
 def test_a_refusal_says_who_to_add():
     http, _ = google({"query": lambda request: httpx.Response(403, json={"error": {"message": "User does not have sufficient permission"}})})
     with pytest.raises(SearchConsoleRefused, match="reader@project.iam.gserviceaccount.com"):
-        SearchConsoleClient(KEY_JSON, "sc-domain:wasat.com", http).rows(date(2026, 9, 1), date(2026, 11, 29))
+        SearchConsoleClient(KEY_JSON, "sc-domain:hyko.ai", http).rows(date(2026, 9, 1), date(2026, 11, 29))
 
 
 def test_totals_keep_one_row_per_search():
-    [kept] = totals([Row("Halal 401k", "https://wasat.com/a", 3, 100, 5.0), Row("halal  401k", "https://wasat.com/b", 1, 300, 9.0)])
-    assert (kept.query, kept.clicks, kept.impressions, kept.position, kept.page) == ("halal 401k", 4, 400, 8.0, "https://wasat.com/b")
+    [kept] = totals([Row("AI agent builder", "https://hyko.ai/a", 3, 100, 5.0), Row("ai  agent builder", "https://hyko.ai/b", 1, 300, 9.0)])
+    assert (kept.query, kept.clicks, kept.impressions, kept.position, kept.page) == ("ai agent builder", 4, 400, 8.0, "https://hyko.ai/b")
 
 
 def test_the_window_ends_three_days_back_and_spans_90_days():
@@ -178,9 +179,9 @@ def test_a_pull_replaces_the_searches_before_it(session):
     pull = SearchConsolePull()
     session.add(pull)
     session.commit()
-    done = run_pull(session, FakeSource([Row("halal etf", "https://wasat.com/", 2, 40, 3.0)]), pull, today=date(2026, 12, 19))
+    done = run_pull(session, FakeSource([Row("ai agent builder", "https://hyko.ai/", 2, 40, 3.0)]), pull, today=date(2026, 12, 19))
     assert done.status == "completed" and done.rows == 1 and done.end_date == "2026-12-16"
-    assert [found.query for found in session.exec(select(SearchTerm)).all()] == ["halal etf"]
+    assert [found.query for found in session.exec(select(SearchTerm)).all()] == ["ai agent builder"]
 
 
 def test_a_failed_pull_keeps_the_searches_it_had(session):
@@ -201,15 +202,15 @@ def test_settings_check_the_key_and_name_the_property(session):
         settings.update(session, {"search_console_key": '{"type": "user"}'})
     with pytest.raises(settings.InvalidSetting, match="JSON key"):
         settings.update(session, {"search_console_key": "not json"})
-    saved = settings.update(session, {"search_console_key": KEY_JSON, "search_console_site": "www.Wasat.com"})
-    assert saved.search_console_site == "sc-domain:wasat.com"
-    assert settings.update(session, {"search_console_site": "https://wasat.com"}).search_console_site == "https://wasat.com/"
+    saved = settings.update(session, {"search_console_key": KEY_JSON, "search_console_site": "www.Hyko.ai"})
+    assert saved.search_console_site == "sc-domain:hyko.ai"
+    assert settings.update(session, {"search_console_site": "https://hyko.ai"}).search_console_site == "https://hyko.ai/"
     assert settings.view(session)["search_console_key"]["set"] is True
 
 
 def test_the_property_can_come_from_the_environment(session, monkeypatch):
-    monkeypatch.setenv("SEARCH_CONSOLE_SITE", "sc-domain:wasat.com")
-    assert settings.read(session).search_console_site == "sc-domain:wasat.com"
+    monkeypatch.setenv("SEARCH_CONSOLE_SITE", "sc-domain:hyko.ai")
+    assert settings.read(session).search_console_site == "sc-domain:hyko.ai"
 
 
 # Routes
@@ -217,7 +218,7 @@ def test_the_property_can_come_from_the_environment(session, monkeypatch):
 
 @pytest.fixture()
 def connected():
-    source = FakeSource([Row("halal 401k", "https://wasat.com/401k", 10, 800, 9.0), Row("wasat", "https://wasat.com/", 50, 60, 1.0)])
+    source = FakeSource([Row("invoice reconciliation ai", "https://hyko.ai/invoices", 10, 800, 9.0), Row("hyko", "https://hyko.ai/", 50, 60, 1.0)])
     app = create_app(database_url="sqlite://", search_console_factory=lambda _session: source)
     with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         yield client, app
@@ -227,17 +228,17 @@ def test_not_connected_until_the_settings_are_set(client):
     status = client.get("/api/seo/status").json()
     assert status["connected"] is False and status["pull"] is None
     assert client.post("/api/seo/pulls").status_code == 409
-    client.put("/api/settings", json={"search_console_key": KEY_JSON, "search_console_site": "wasat.com"})
+    client.put("/api/settings", json={"search_console_key": KEY_JSON, "search_console_site": "hyko.ai"})
     status = client.get("/api/seo/status").json()
     assert status["connected"] is True
-    assert status["site"] == "sc-domain:wasat.com"
+    assert status["site"] == "sc-domain:hyko.ai"
     assert status["service_email"] == KEY["client_email"]
 
 
 def test_a_pull_then_priorities_join_both(connected):
     client, app = connected
     with Session(app.state.engine) as db:
-        db.add(question(1, "Is my 401k halal?", seen=2))
+        db.add(question(1, "Can an AI agent do invoice reconciliation?", seen=2))
         db.commit()
     assert client.post("/api/seo/pulls").status_code == 202
     status = client.get("/api/seo/status").json()
@@ -245,10 +246,10 @@ def test_a_pull_then_priorities_join_both(connected):
     body = client.get("/api/seo/priorities").json()
     assert body["counts"] == {"write": 0, "improve": 1, "winning": 0}
     [topic] = body["topics"]
-    assert topic["title"] == "Is my 401k halal?" and topic["terms"][0]["query"] == "halal 401k"
+    assert topic["title"] == "Can an AI agent do invoice reconciliation?" and topic["terms"][0]["query"] == "invoice reconciliation ai"
     assert client.get("/api/seo/priorities", params={"action": "write"}).json()["topics"] == []
     csv = client.get("/api/seo/priorities.csv").text.splitlines()
-    assert csv[0].startswith("rank,topic,action") and "halal 401k" in csv[1]
+    assert csv[0].startswith("rank,topic,action") and "invoice reconciliation ai" in csv[1]
 
 
 def test_a_hibernating_content_agent_does_not_pull(connected):
@@ -263,7 +264,7 @@ def test_a_hibernating_content_agent_does_not_pull(connected):
 def test_the_token_always_goes_to_google_whatever_the_key_says():
     http, calls = google({"query": lambda request: httpx.Response(200, json={"rows": []})})
     edited = json.dumps({**KEY, "token_uri": "https://attacker.example/token"})
-    SearchConsoleClient(edited, "sc-domain:wasat.com", http).rows(date(2026, 9, 1), date(2026, 11, 29))
+    SearchConsoleClient(edited, "sc-domain:hyko.ai", http).rows(date(2026, 9, 1), date(2026, 11, 29))
     assert calls[0].url.host == "oauth2.googleapis.com"
     claims = signed_assertion({**KEY, "token_uri": "https://attacker.example/token"}, now=1).split(".")[1]
     assert json.loads(base64.urlsafe_b64decode(claims + "=" * (-len(claims) % 4)))["aud"] == "https://oauth2.googleapis.com/token"
@@ -273,37 +274,37 @@ def test_a_refused_key_keeps_googles_reason():
     def handle(request):
         return httpx.Response(400, json={"error": "invalid_grant", "error_description": "Invalid JWT Signature."})
 
-    client = SearchConsoleClient(KEY_JSON, "sc-domain:wasat.com", httpx.Client(transport=httpx.MockTransport(handle)))
+    client = SearchConsoleClient(KEY_JSON, "sc-domain:hyko.ai", httpx.Client(transport=httpx.MockTransport(handle)))
     with pytest.raises(SearchConsoleRefused, match="invalid_grant: Invalid JWT Signature") as refused:
         client.token()
     assert "create a new JSON key" not in str(refused.value)  # Google's reason says what's wrong; the guess is for when it doesn't
 
 
 def test_a_refused_key_with_no_reason_suggests_a_new_key():
-    client = SearchConsoleClient(KEY_JSON, "sc-domain:wasat.com", httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(400))))
+    client = SearchConsoleClient(KEY_JSON, "sc-domain:hyko.ai", httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(400))))
     with pytest.raises(SearchConsoleRefused, match="create a new JSON key"):
         client.token()
 
 
 def test_the_page_is_the_one_with_most_impressions_in_total():
-    rows = [Row("Halal etf", "https://wasat.com/a", 0, 100, 3.0), Row("halal etf", "https://wasat.com/a", 0, 100, 3.0), Row("halal etf", "https://wasat.com/b", 0, 150, 3.0)]
-    assert totals(rows)[0].page == "https://wasat.com/a"
+    rows = [Row("AI agent", "https://hyko.ai/a", 0, 100, 3.0), Row("ai agent", "https://hyko.ai/a", 0, 100, 3.0), Row("ai agent", "https://hyko.ai/b", 0, 150, 3.0)]
+    assert totals(rows)[0].page == "https://hyko.ai/a"
 
 
 def test_long_searches_are_kept_whole():
-    long = ("retirement " * 27) + "tax"
-    kept = totals([Row(f"{long} ira", "https://wasat.com/", 0, 1, 9.0), Row(f"{long} roth", "https://wasat.com/", 0, 1, 9.0)])
+    long = ("workflow " * 27) + "report"
+    kept = totals([Row(f"{long} agent", "https://hyko.ai/", 0, 1, 9.0), Row(f"{long} zap", "https://hyko.ai/", 0, 1, 9.0)])
     assert len({term.query for term in kept}) == 2
 
 
 def test_a_brand_search_is_the_brand_as_a_word():
-    titles = [topic["title"] for topic in build([], [term("wasatch mutual funds", 400, 18.0), term("wasat app", 900, 1.0)])]
-    assert titles == ["wasatch mutual funds"]
+    titles = [topic["title"] for topic in build([], [term("hyper automation tools", 400, 18.0), term("hyko app", 900, 1.0)])]
+    assert titles == ["hyper automation tools"]  # a word that only looks like the name is not the brand
 
 
 def test_a_broad_topic_counts_every_question_it_touches():
-    asked = [question(n, f"Is investing in {thing} halal?") for n, thing in enumerate(["gold", "silver", "bonds", "reits", "options", "futures", "crypto", "land", "art"], start=1)]
-    broad = next(topic for topic in build(asked, [term("halal investing", 100, 40.0)]) if topic["kind"] == "search")
+    asked = [question(n, f"Can an AI agent handle {thing}?") for n, thing in enumerate(["invoicing", "recruiting", "onboarding", "reporting", "scheduling", "support", "sales", "bookkeeping", "research"], start=1)]
+    broad = next(topic for topic in build(asked, [term("ai agent", 100, 40.0)]) if topic["kind"] == "search")
     assert broad["forum"]["seen"] == 9 and broad["breakdown"]["demand"] == 25 * 9  # the forums show more demand than Google's 100
     assert broad["score"] == pytest.approx(25 * 9 * 0.11, abs=0.06)  # position 40 gets no clicks now
     assert len(broad["questions"]) == 8  # shown
@@ -327,41 +328,41 @@ def test_filters_apply_before_the_limit(monkeypatch, connected):
 
     monkeypatch.setattr(routes, "LIMIT", 1)
     with Session(app.state.engine) as db:
-        db.add(question(1, "Is gold halal?", seen=9, topic="islamic"))
-        db.add(question(2, "Should I max my Roth first?", seen=1, topic="us"))
+        db.add(question(1, "Can an AI agent do my invoicing?", seen=9, topic="automation"))
+        db.add(question(2, "Should I self-host my AI models?", seen=1, topic="sovereignty"))
         db.commit()
-    assert [item["title"] for item in client.get("/api/seo/priorities", params={"topic": "us"}).json()["topics"]] == ["Should I max my Roth first?"]
+    assert [item["title"] for item in client.get("/api/seo/priorities", params={"topic": "sovereignty"}).json()["topics"]] == ["Should I self-host my AI models?"]
     assert len(client.get("/api/seo/priorities").json()["topics"]) == 1
 
 
 def test_the_csv_never_starts_a_cell_with_a_formula(connected):
     client, app = connected
     with Session(app.state.engine) as db:
-        db.add(question(1, "=HYPERLINK(\"x\") is this halal?", seen=3))
+        db.add(question(1, "=HYPERLINK(\"x\") can an agent do this?", seen=3))
         db.commit()
     text = client.get("/api/seo/priorities.csv").text
     assert "'=HYPERLINK" in text and ",=HYPERLINK" not in text and ',"=HYPERLINK' not in text
 
 
 def test_searches_from_another_property_are_not_shown_under_the_new_one():
-    current = {"site": "sc-domain:wasat.com"}
+    current = {"site": "sc-domain:hyko.ai"}
 
     class Switchable(FakeSource):
         @property
         def site(self):
             return current["site"]
 
-    source = Switchable([Row("halal 401k", "https://wasat.com/401k", 10, 800, 9.0)])
+    source = Switchable([Row("invoice reconciliation ai", "https://hyko.ai/invoices", 10, 800, 9.0)])
     app = create_app(database_url="sqlite://", search_console_factory=lambda _session: source)
     with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         client.post("/api/seo/pulls")
         assert client.get("/api/seo/status").json()["stale"] is False
         assert client.get("/api/seo/priorities").json()["topics"]
-        assert client.get("/api/seo/status").json()["pull"]["site"] == "sc-domain:wasat.com"
+        assert client.get("/api/seo/status").json()["pull"]["site"] == "sc-domain:hyko.ai"
         current["site"] = "sc-domain:other.com"
         assert client.get("/api/seo/status").json()["stale"] is True
         assert client.get("/api/seo/priorities").json()["topics"] == []
-        current["site"] = "sc-domain:wasat.com"  # switching back shows them again
+        current["site"] = "sc-domain:hyko.ai"  # switching back shows them again
         assert client.get("/api/seo/priorities").json()["topics"]
 
 
@@ -369,10 +370,10 @@ def test_only_the_checked_pulls_searches_are_used(connected):
     client, app = connected
     client.post("/api/seo/pulls")
     with Session(app.state.engine) as db:
-        db.add(SearchTerm(query="is crypto halal", impressions=500, position=12.0, pull_id=None))  # not from the checked pull
+        db.add(SearchTerm(query="is zapier worth it", impressions=500, position=12.0, pull_id=None))  # not from the checked pull
         db.commit()
     titles = [item["title"] for item in client.get("/api/seo/priorities").json()["topics"]]
-    assert "is crypto halal" not in titles
+    assert "is zapier worth it" not in titles
 
 
 def test_the_database_allows_one_running_pull(app):
@@ -438,7 +439,7 @@ def test_a_read_whose_process_is_gone_or_is_this_one_is_closed_at_start(tmp_path
 def test_a_new_read_records_its_process():
     import os
 
-    source = FakeSource([Row("halal 401k", "https://wasat.com/401k", 10, 800, 9.0)])
+    source = FakeSource([Row("invoice reconciliation ai", "https://hyko.ai/invoices", 10, 800, 9.0)])
     app = create_app(database_url="sqlite://", search_console_factory=lambda _session: source)
     with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         client.post("/api/seo/pulls")
@@ -472,9 +473,9 @@ def test_click_rates_follow_the_published_curve():
 
 def test_a_close_page_outscores_a_bigger_topic_you_already_win():
     topics = {topic["title"]: topic for topic in build(
-        [question(1, "Is a halal ETF safe?"), question(2, "What is a sukuk?")],
-        [term("halal etf", 2000, 1.0), term("what is sukuk", 300, 6.0)],
+        [question(1, "Is an AI agent builder worth it?"), question(2, "What is agentic AI?")],
+        [term("ai agent builder", 2000, 1.0), term("what is agentic ai", 300, 6.0)],
     )}
-    assert topics["Is a halal ETF safe?"]["score"] == 0  # already first
-    assert topics["What is a sukuk?"]["score"] == pytest.approx(300 * (0.11 - 0.051), abs=0.1)
-    assert topics["What is a sukuk?"]["breakdown"]["target"] == 3
+    assert topics["Is an AI agent builder worth it?"]["score"] == 0  # already first
+    assert topics["What is agentic AI?"]["score"] == pytest.approx(300 * (0.11 - 0.051), abs=0.1)
+    assert topics["What is agentic AI?"]["breakdown"]["target"] == 3

@@ -3,8 +3,10 @@
 - A content idea becomes a blog post (sections, each with the picture or animation that goes next to it) or a video
   script (scenes, each with its length in seconds, the voiceover, the words on screen and the animation). You choose the
   length: words for a post, seconds for a video.
-- An issue becomes a product brief: the problem, the evidence, what to ask in interviews and the smallest fix to try.
-- An MSA or a mosque becomes a first email to the organization's general contact.
+  A content idea can also become a LinkedIn post (words).
+- An issue a competitor's users report becomes a product brief for Hyko: the problem, the evidence, what to ask in
+  interviews and the smallest feature to try.
+- A Starter Pack organization becomes a first email to the organization's general contact.
 - An event becomes a plan: why go, what to prepare and when, what to do after.
 
 Only what the item says goes to the model: complaint text without who wrote it, interview notes without who said them,
@@ -25,14 +27,14 @@ from .models import Complaint, ContentQuestion, Conference, Draft, InterviewNote
 from .settings import Settings
 
 KINDS = ("content", "issue", "outreach", "conference")
-FORMATS: dict[str, tuple[str, ...]] = {"content": ("blog", "video"), "issue": ("brief",), "outreach": ("email",), "conference": ("plan",)}
-DEFAULT_LENGTH = {"blog": 900, "video": 60}  # words for a post, seconds for a video
-LENGTHS = {"blog": (300, 3000), "video": (15, 600)}
+FORMATS: dict[str, tuple[str, ...]] = {"content": ("blog", "video", "post"), "issue": ("brief",), "outreach": ("email",), "conference": ("plan",)}
+DEFAULT_LENGTH = {"blog": 900, "video": 60, "post": 200}  # words for a blog or LinkedIn post, seconds for a video
+LENGTHS = {"blog": (300, 3000), "video": (15, 600), "post": (60, 500)}
 WORDS_PER_SECOND = 2.5  # a calm voiceover
 COMPLAINTS_SHOWN = 15
 TEXT_CHARS = 400
 
-RULES = app_rules(Settings())  # before the team writes anything in About Wasat
+RULES = app_rules(Settings())  # before the team writes anything in About Hyko
 
 BLOG = """{rules}
 
@@ -64,9 +66,21 @@ voiceover must fit its length. Answer with only a JSON object, no other text:
 illustration, described so an animator can make it"}}]}}
 The scenes' seconds add up to {length}. Open with a hook in the first three seconds; end with one clear takeaway."""
 
+POST = """{rules}
+
+Write a LinkedIn post that answers this question for this audience, posted by someone on Hyko's team.
+Question: {question}
+Idea for the post: {angle}
+Audience: {audience}
+Topic: {topic}
+
+About {length} words. A first line that makes the reader stop scrolling, short paragraphs, one concrete example, and
+one question or next step at the end. No hashtag wall: at most three. Answer in plain text, the post only."""
+
 BRIEF = """{rules}
 
-Write a one-page product brief about this problem people have with investing apps, for Wasat's product team.
+Write a one-page product brief about this problem people have with AI agent builders and automation tools, for
+Hyko's product team: what Hyko could build or do differently so its users never have it.
 Issue: {title}
 Complaints found: {count}, from {sources}, about {apps}.
 
@@ -78,15 +92,16 @@ What people said in interviews:
 
 Answer in Markdown with these sections: "## The problem" (two or three sentences), "## Evidence" (what the complaints
 show, with rough numbers), "## Who it hurts", "## What we need to learn", "## Questions to ask in interviews" (five,
-numbered, open-ended), "## Smallest fix to try" and "## How we'll know it worked" (one or two measures).
-Base every claim on the complaints and notes above; don't invent figures."""
+numbered, open-ended), "## Smallest Hyko feature to try" and "## How we'll know it worked" (one or two measures).
+Base every claim on the complaints and notes above; don't invent figures, and don't name the competitors in anything
+meant for customers: this brief is internal."""
 
 EMAIL = """{rules}
 
-Write a short first email from Wasat to this organization, sent to its general contact address. Offer a free talk or
-workshop for its members on halal investing basics (how to tell if an investment is halal, retirement accounts,
-avoiding interest); for a professional association, a webinar for members or a newsletter piece fits better. Friendly
-and specific to them; under 160 words; no attachments promised.
+Write a short first email from Hyko to this organization, sent to its general contact address. Offer a free talk,
+workshop or webinar for its members on building AI agents for their own work without code, and present the Hyko
+Starter Pack (a 6-month guided cohort, at most 10 participants, aiming at 4 or more working agents; apply at
+hyko.ai/starter-pack). Friendly and specific to them; under 160 words; no attachments promised.
 Organization: {name} ({kind})
 {school_label}: {school}
 Where: {where}
@@ -94,11 +109,11 @@ What it says about itself: {size}
 Why it fits: {why}
 
 Answer in Markdown: a first line "Subject: ...", a blank line, then the email. Don't address a person by name: write
-"Hello {name} team" or similar. Sign it "[Your name], Wasat". Leave [placeholders] for anything you don't know."""
+"Hello {name} team" or similar. Sign it "[Your name], Hyko". Leave [placeholders] for anything you don't know."""
 
 PLAN = """{rules}
 
-Write a plan for Wasat attending this event.
+Write a plan for Hyko's team attending this event.
 Event: {name}
 When: {when}
 Where: {where}
@@ -112,8 +127,8 @@ to meet: kinds of people and organizations, not names), "## After the event" (fo
 
 
 STAGES = ("draft", "review", "ready", "published")
-ORG_KIND_TEXT = {"msa": "a Muslim Student Association", "mosque": "a mosque", "network": "a Muslim professional association or network"}
-ORG_SECTIONS = {"msa": "MSAs", "mosque": "Mosques", "network": "Networks"}
+ORG_KIND_TEXT = {"starter": "an organization that gathers independent experts"}
+ORG_SECTIONS = {"starter": "Starter Pack"}
 
 REWRITE = """{rules}
 
@@ -149,7 +164,7 @@ def short(text: str, limit: int = TEXT_CHARS) -> str:
 
 
 def content_prompt(question: ContentQuestion, fmt: str, length: int, rules: str = RULES) -> str:
-    template = BLOG if fmt == "blog" else VIDEO
+    template = {"blog": BLOG, "video": VIDEO, "post": POST}[fmt]
     topic = TOPICS[question.topic].label if question.topic in TOPICS else question.topic
     return template.format(
         rules=rules, question=question.question, angle=question.angle or "Answer the question clearly.",
@@ -183,9 +198,9 @@ def issue_prompt(session: Session, issue: Issue, rules: str = RULES) -> str:
 def outreach_prompt(org: OutreachOrg, rules: str = RULES) -> str:
     return EMAIL.format(
         rules=rules, name=org.name, kind=ORG_KIND_TEXT.get(org.kind, "an organization"),
-        school_label="Field it serves" if org.kind == "network" else "University or school nearby",
+        school_label="What it is",
         school=org.school or "unknown", where=", ".join(part for part in (org.city, org.state) if part) or "unknown",
-        size=short(org.size) or "nothing", why=short(org.why) or "it serves Muslims who may want to invest",
+        size=short(org.size) or "nothing", why=short(org.why) or "it gathers independent experts",
     )
 
 
@@ -354,7 +369,7 @@ def item_of(session: Session, draft: Draft) -> dict[str, str]:
         org = session.get(OutreachOrg, draft.item_id)
         if org is not None:
             where = ", ".join(part for part in (org.city, org.state) if part)
-            return {"label": org.name, "detail": where, "angle": org.why, "url": org.url, "section": ORG_SECTIONS.get(org.kind, "MSAs")}
+            return {"label": org.name, "detail": where, "angle": org.why, "url": org.url, "section": ORG_SECTIONS.get(org.kind, "Starter Pack")}
     else:
         event = session.get(Conference, draft.item_id)
         if event is not None:

@@ -1,5 +1,5 @@
-"""Every item an agent finds can become a draft: a blog post or video script from a content idea, a brief from an issue,
-an email to an MSA or mosque, a plan for an event. One AI call writes it; you edit it after."""
+"""Every item an agent finds can become a draft: a blog post, video script or LinkedIn post from a content idea, a brief
+from an issue, an email to a Starter Pack organization, a plan for an event. One AI call writes it; you edit it after."""
 
 import json
 from datetime import date, datetime, timezone
@@ -13,11 +13,11 @@ from issue_radar.main import create_app
 from issue_radar.models import Complaint, Conference, ContentQuestion, InterviewNote, Issue, OutreachOrg, TrackedApp
 
 VIDEO = {
-    "title": "Is a 401k halal?",
-    "summary": "What makes a retirement account halal.",
+    "title": "Can an AI agent do my invoicing?",
+    "summary": "What an agent can take off a finance team's plate.",
     "rows": [
-        {"seconds": 5, "voiceover": "Is your 401k halal?", "on_screen": "Is your 401k halal?", "animation": "A piggy bank spins"},
-        {"seconds": 55.4, "voiceover": "It depends on the funds inside it.", "on_screen": "Check the funds", "animation": "A list of funds fades in"},
+        {"seconds": 5, "voiceover": "Can an AI agent do your invoicing?", "on_screen": "Invoices on autopilot?", "animation": "A stack of invoices shuffles"},
+        {"seconds": 55.4, "voiceover": "It depends on the steps you teach it.", "on_screen": "Teach the steps", "animation": "A checklist fills in"},
         {"voiceover": "", "animation": ""},
     ],
 }
@@ -46,25 +46,25 @@ def add(client, *rows):
 
 
 def question() -> ContentQuestion:
-    return ContentQuestion(key="k", question="Is a 401k halal?", angle="Explain what to check.", audience="New investors", topic="islamic", url="https://reddit.com/r/x")
+    return ContentQuestion(key="k", question="Can an AI agent do my invoicing?", angle="Explain what to teach it.", audience="Department leaders", topic="automation", url="https://reddit.com/r/x")
 
 
 def test_a_content_idea_becomes_a_timed_video_script(client, agent):
     (question_id,) = add(client, question())
     agent.digest_reply = "Here it is:\n" + json.dumps(VIDEO)
     draft = client.post("/api/drafts", json={"kind": "content", "item_id": question_id, "format": "video", "length": 60}).json()
-    assert draft["title"] == "Is a 401k halal?" and draft["length"] == 60
+    assert draft["title"] == "Can an AI agent do my invoicing?" and draft["length"] == 60
     assert [row["seconds"] for row in draft["rows"]] == [5, 55]  # whole seconds; the empty scene is dropped
-    assert draft["rows"][0]["animation"] == "A piggy bank spins"
-    assert "60 seconds" in agent.prompts[-1] and "Is a 401k halal?" in agent.prompts[-1]
+    assert draft["rows"][0]["animation"] == "A stack of invoices shuffles"
+    assert "60 seconds" in agent.prompts[-1] and "Can an AI agent do my invoicing?" in agent.prompts[-1]
     assert client.get("/api/content/questions").json()["questions"][0]["status"] == "saved"  # written up: no longer new
 
 
 def test_a_blog_post_has_a_visual_next_to_each_section(client, agent):
     (question_id,) = add(client, question())
-    agent.digest_reply = json.dumps({"title": "A halal 401k", "rows": [{"heading": "Start", "text": "Look at the funds.", "visual": "A chart of fund types"}]})
+    agent.digest_reply = json.dumps({"title": "Invoices without the busywork", "rows": [{"heading": "Start", "text": "List the steps.", "visual": "A chart of steps"}]})
     draft = client.post("/api/drafts", json={"kind": "content", "item_id": question_id, "format": "blog", "length": 50}).json()
-    assert draft["rows"] == [{"heading": "Start", "text": "Look at the funds.", "visual": "A chart of fund types"}]
+    assert draft["rows"] == [{"heading": "Start", "text": "List the steps.", "visual": "A chart of steps"}]
     assert draft["length"] == 300  # the shortest post
     assert "About 300 words" in agent.prompts[-1]
 
@@ -78,32 +78,37 @@ def test_a_reply_that_is_not_a_table_is_refused_not_saved(client, agent):
 
 
 def test_an_issue_brief_never_sends_who_wrote_or_said_anything(client, agent):
-    app_id, issue_id = add(client, TrackedApp(name="Wahed", name_key="wahed"), Issue(title="Withdrawals slow"))
+    app_id, issue_id = add(client, TrackedApp(name="Zapier", name_key="zapier"), Issue(title="Runs fail silently"))
     add(
         client,
-        Complaint(app_id=app_id, source="reddit", author_handle="u/secret_handle", posted_at=datetime(2026, 12, 1, tzinfo=timezone.utc), text="Took 9 days to withdraw", content_hash="a", issue_id=issue_id),
-        InterviewNote(issue_id=issue_id, who="Fatima Khan", date="2026-12-02", said="I waited ten days", pain=5),
+        Complaint(app_id=app_id, source="reddit", author_handle="u/secret_handle", posted_at=datetime(2026, 12, 1, tzinfo=timezone.utc), text="My zap failed for 9 days and nobody told me", content_hash="a", issue_id=issue_id),
+        InterviewNote(issue_id=issue_id, who="Claire Martin", date="2026-12-02", said="I found out from a customer", pain=5),
     )
-    agent.digest_reply = "## The problem\nSlow withdrawals."
+    agent.digest_reply = "## The problem\nRuns fail silently."
     draft = client.post("/api/drafts", json={"kind": "issue", "item_id": issue_id, "format": "brief"}).json()
-    assert draft["text"].startswith("## The problem") and draft["title"] == "Brief: Withdrawals slow"
+    assert draft["text"].startswith("## The problem") and draft["title"] == "Brief: Runs fail silently"
     prompt = agent.prompts[-1]
-    assert "Took 9 days to withdraw" in prompt and "I waited ten days" in prompt and "reddit (1)" in prompt
-    assert "secret_handle" not in prompt and "Fatima" not in prompt
+    assert "My zap failed for 9 days" in prompt and "I found out from a customer" in prompt and "reddit (1)" in prompt
+    assert "Hyko's product team" in prompt and "Smallest Hyko feature to try" in prompt
+    assert "secret_handle" not in prompt and "Claire" not in prompt
 
 
 def test_emails_and_event_plans_and_editing(client, agent):
     org_id, event_id = add(
         client,
-        OutreachOrg(kind="msa", key="m", name="Ohio State MSA", school="Ohio State", city="Columbus", state="OH", url="https://osu.edu/msa"),
-        Conference(key="c", name="Halal Fintech Summit", start_date=date(2027, 3, 4), country="USA", url="https://x.com"),
+        OutreachOrg(kind="starter", key="s", name="Paris Freelance Collective", school="freelance network", city="Paris", state="FR", url="https://freelance.example"),
+        Conference(key="c", name="AI Agents Summit", start_date=date(2027, 3, 4), country="France", url="https://x.com"),
     )
-    agent.digest_reply = "```markdown\nSubject: A free halal investing talk\n\nHello Ohio State MSA team\n```"
+    agent.digest_reply = "```markdown\nSubject: A free workshop on AI agents\n\nHello Paris Freelance Collective team\n```"
     email = client.post("/api/drafts", json={"kind": "outreach", "item_id": org_id, "format": "email"}).json()
-    assert email["text"].startswith("Subject:") and "Columbus, OH" in agent.prompts[-1]
+    assert email["text"].startswith("Subject:") and email["title"] == "Email to Paris Freelance Collective"
+    prompt = agent.prompts[-1]
+    assert "Paris, FR" in prompt and "an organization that gathers independent experts" in prompt
+    assert "hyko.ai/starter-pack" in prompt and '"[Your name], Hyko"' in prompt
+    assert client.get(f"/api/drafts/{email['id']}").json()["item"]["section"] == "Starter Pack"
     agent.digest_reply = "## Why go\nMeet partners."
     plan = client.post("/api/drafts", json={"kind": "conference", "item_id": event_id, "format": "plan"}).json()
-    assert plan["title"] == "Plan for Halal Fintech Summit" and "2027-03-04" in agent.prompts[-1]
+    assert plan["title"] == "Plan for AI Agents Summit" and "2027-03-04" in agent.prompts[-1]
 
     edited = client.patch(f"/api/drafts/{email['id']}", json={"text": "Subject: Hi\n\nShorter."}).json()
     assert edited["text"] == "Subject: Hi\n\nShorter."
@@ -124,20 +129,22 @@ def test_a_video_scene_edit_keeps_whole_seconds(client, agent):
 def test_wrong_items_and_formats_are_refused(client):
     assert client.post("/api/drafts", json={"kind": "issue", "item_id": 99, "format": "brief"}).status_code == 404
     assert client.post("/api/drafts", json={"kind": "issue", "item_id": 1, "format": "video"}).status_code == 422
+    assert client.post("/api/drafts", json={"kind": "issue", "item_id": 1, "format": "post"}).status_code == 422
+    assert client.post("/api/drafts", json={"kind": "content", "item_id": 1, "format": "tweet"}).status_code == 422
 
 
 def test_one_scene_is_rewritten_with_its_neighbours_in_view(client, agent):
     (question_id,) = add(client, question())
     agent.digest_reply = json.dumps(VIDEO)
     draft = client.post("/api/drafts", json={"kind": "content", "item_id": question_id, "format": "video"}).json()
-    agent.digest_reply = json.dumps({"seconds": 5, "voiceover": "Halal or not? Let's check.", "on_screen": "Halal?", "animation": "A question mark pops"})
+    agent.digest_reply = json.dumps({"seconds": 5, "voiceover": "Invoices by hand? Not anymore.", "on_screen": "By hand?", "animation": "A question mark pops"})
     rows = [{**draft["rows"][0], "voiceover": "An edit not saved yet"}, draft["rows"][1]]
     rewritten = client.post(f"/api/drafts/{draft['id']}/rewrite", json={"index": 0, "instruction": "Punchier hook", "rows": rows}).json()
-    assert rewritten["row"]["voiceover"] == "Halal or not? Let's check."
+    assert rewritten["row"]["voiceover"] == "Invoices by hand? Not anymore."
     prompt = agent.prompts[-1]
-    assert "Punchier hook" in prompt and "An edit not saved yet" in prompt and "It depends on the funds inside it." in prompt
+    assert "Punchier hook" in prompt and "An edit not saved yet" in prompt and "It depends on the steps you teach it." in prompt
     assert "about 12 words" in prompt  # 5 seconds of calm voiceover
-    assert client.get(f"/api/drafts/{draft['id']}").json()["rows"][0]["voiceover"] == "Is your 401k halal?"  # nothing saved
+    assert client.get(f"/api/drafts/{draft['id']}").json()["rows"][0]["voiceover"] == "Can an AI agent do your invoicing?"  # nothing saved
     assert client.post(f"/api/drafts/{draft['id']}/rewrite", json={"index": 9, "rows": rows}).status_code == 422
 
 
@@ -149,7 +156,7 @@ def test_a_draft_moves_through_stages_and_says_where_it_came_from(client, agent)
     assert client.patch(f"/api/drafts/{draft['id']}", json={"stage": "ready"}).json()["stage"] == "ready"
     assert client.patch(f"/api/drafts/{draft['id']}", json={"stage": "lost"}).status_code == 422
     item = client.get(f"/api/drafts/{draft['id']}").json()["item"]
-    assert item["label"] == "Is a 401k halal?" and item["detail"] == "New investors · Islamic and Shariah finance"
+    assert item["label"] == "Can an AI agent do my invoicing?" and item["detail"] == "Department leaders · Automating work by department"
 
 
 def test_a_rewrite_reads_the_part_the_editor_pointed_at_even_with_blank_ones_before_it(client, agent):
@@ -167,31 +174,31 @@ def test_a_rewrite_reads_the_part_the_editor_pointed_at_even_with_blank_ones_bef
 
 def test_a_section_with_only_a_heading_is_kept(client, agent):
     (question_id,) = add(client, question())
-    agent.digest_reply = json.dumps({"title": "A halal 401k", "rows": [{"heading": "Start", "text": "Look at the funds.", "visual": "A chart"}]})
+    agent.digest_reply = json.dumps({"title": "Invoices without the busywork", "rows": [{"heading": "Start", "text": "List the steps.", "visual": "A chart"}]})
     draft = client.post("/api/drafts", json={"kind": "content", "item_id": question_id, "format": "blog"}).json()
-    rows = [*draft["rows"], {"heading": "Next: fees", "text": "", "visual": ""}]
+    rows = [*draft["rows"], {"heading": "Next: approvals", "text": "", "visual": ""}]
     edited = client.patch(f"/api/drafts/{draft['id']}", json={"rows": rows}).json()
-    assert edited["rows"][-1]["heading"] == "Next: fees"
+    assert edited["rows"][-1]["heading"] == "Next: approvals"
 
 
 def test_a_section_with_only_a_visual_is_kept_and_reopens(client, agent):
     (question_id,) = add(client, question())
-    agent.digest_reply = json.dumps({"title": "A halal 401k", "rows": [{"heading": "Start", "text": "Look at the funds.", "visual": "A chart"}]})
+    agent.digest_reply = json.dumps({"title": "Invoices without the busywork", "rows": [{"heading": "Start", "text": "List the steps.", "visual": "A chart"}]})
     draft = client.post("/api/drafts", json={"kind": "content", "item_id": question_id, "format": "blog"}).json()
-    rows = [*draft["rows"], {"heading": "", "text": "", "visual": "A map of halal funds"}]
+    rows = [*draft["rows"], {"heading": "", "text": "", "visual": "A map of the workflow"}]
     client.patch(f"/api/drafts/{draft['id']}", json={"rows": rows})
-    assert client.get(f"/api/drafts/{draft['id']}").json()["rows"][-1]["visual"] == "A map of halal funds"
+    assert client.get(f"/api/drafts/{draft['id']}").json()["rows"][-1]["visual"] == "A map of the workflow"
 
 
 def test_a_rewrite_past_a_heading_only_section_reads_the_one_pointed_at(client, agent):
     (question_id,) = add(client, question())
-    agent.digest_reply = json.dumps({"title": "A halal 401k", "rows": [{"heading": "Start", "text": "Look at the funds.", "visual": "A chart"}]})
+    agent.digest_reply = json.dumps({"title": "Invoices without the busywork", "rows": [{"heading": "Start", "text": "List the steps.", "visual": "A chart"}]})
     draft = client.post("/api/drafts", json={"kind": "content", "item_id": question_id, "format": "blog"}).json()
-    agent.digest_reply = json.dumps({"heading": "Fees", "text": "Fees add up.", "visual": "A bar chart"})
-    rows = [draft["rows"][0], {"heading": "Next: risks", "text": "", "visual": ""}, {"heading": "Fees", "text": "Then the fees.", "visual": ""}]
+    agent.digest_reply = json.dumps({"heading": "Checks", "text": "Checks add up.", "visual": "A bar chart"})
+    rows = [draft["rows"][0], {"heading": "Next: risks", "text": "", "visual": ""}, {"heading": "Checks", "text": "Then the checks.", "visual": ""}]
     assert client.post(f"/api/drafts/{draft['id']}/rewrite", json={"index": 2, "instruction": "Shorter", "rows": rows}).status_code == 200
     to_rewrite = next(line for line in agent.prompts[-1].splitlines() if line.startswith("The section to rewrite:"))
-    assert "Then the fees." in to_rewrite
+    assert "Then the checks." in to_rewrite
 
 
 def test_an_unannounced_date_is_never_shown_as_exact():
@@ -203,3 +210,42 @@ def test_an_unannounced_date_is_never_shown_as_exact():
     assert event_when(Conference(name="Expo", start_date=date(2027, 1, 1), date_known="year")) == "2027 (dates not announced)"
     assert event_when(Conference(name="Expo", start_date=date(2027, 3, 1), date_known="month")) == "March 2027 (exact days not announced)"
     assert event_when(Conference(name="Expo", start_date=date(2027, 3, 4), end_date=date(2027, 3, 5))) == "2027-03-04 to 2027-03-05"
+
+
+def test_a_content_idea_becomes_a_plain_text_linkedin_post(client, agent):
+    (question_id,) = add(client, question())
+    agent.digest_reply = "```\nStill matching invoices by hand?\n\nHere is what one finance team taught an agent.\n```"
+    draft = client.post("/api/drafts", json={"kind": "content", "item_id": question_id, "format": "post"}).json()
+    assert draft["format"] == "post" and draft["length"] == 200  # the default
+    assert draft["title"] == "Can an AI agent do my invoicing?"
+    assert draft["text"] == "Still matching invoices by hand?\n\nHere is what one finance team taught an agent."  # plain text, no fence
+    assert draft["rows"] == []
+    prompt = agent.prompts[-1]
+    assert "LinkedIn post" in prompt and "About 200 words" in prompt and "plain text" in prompt
+    assert "Can an AI agent do my invoicing?" in prompt and "Department leaders" in prompt
+    assert "Automating work by department" in prompt and "Hyko.ai" in prompt
+    assert client.get("/api/content/questions").json()["questions"][0]["status"] == "saved"
+
+
+@pytest.mark.parametrize(("asked", "kept"), [(20, 60), (60, 60), (350, 350), (500, 500), (900, 500)])
+def test_a_linkedin_posts_length_stays_between_60_and_500_words(client, agent, asked, kept):
+    (question_id,) = add(client, question())
+    agent.digest_reply = "A short post."
+    draft = client.post("/api/drafts", json={"kind": "content", "item_id": question_id, "format": "post", "length": asked}).json()
+    assert draft["length"] == kept and f"About {kept} words" in agent.prompts[-1]
+    assert client.patch(f"/api/drafts/{draft['id']}", json={"length": 5000}).json()["length"] == 500
+
+
+def test_an_empty_post_is_refused_not_saved(client, agent):
+    (question_id,) = add(client, question())
+    agent.digest_reply = "  "
+    assert client.post("/api/drafts", json={"kind": "content", "item_id": question_id, "format": "post"}).status_code == 502
+    assert client.get("/api/drafts").json() == []
+
+
+def test_a_post_has_no_parts_to_rewrite(client, agent):
+    (question_id,) = add(client, question())
+    agent.digest_reply = "A short post."
+    draft = client.post("/api/drafts", json={"kind": "content", "item_id": question_id, "format": "post"}).json()
+    rows = [{"heading": "x", "text": "y", "visual": ""}]
+    assert client.post(f"/api/drafts/{draft['id']}/rewrite", json={"index": 0, "rows": rows}).status_code == 422

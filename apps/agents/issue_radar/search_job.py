@@ -48,7 +48,7 @@ class Noun:
 @dataclass(frozen=True)
 class Step(Generic[Item]):
     item: Item
-    label: str  # how the note names it: "Texas", "Saudi Arabia", "Apple"
+    label: str  # how the note names it: "France", "Belgium", "Zapier"
 
 
 @dataclass
@@ -59,7 +59,7 @@ class Plan(Generic[Item]):
     finder: object  # the agent's finder: its notes and what its AI calls cost go in the note
     keyword_rule: Optional[str] = None  # what keyword rules keep; None: this agent can't read without the AI
     again: str = "Search again later to have the AI read them."
-    word: str = "search"  # what the user calls it: search, screen
+    word: str = "search"  # what the user calls it: search, run
     notes: list[str] = field(default_factory=list)  # the agent's own notes, after its finder's
     already_done: int = 0  # steps an earlier search finished, counted in the progress
     failed: Callable[[Item, str], None] = lambda _item, _error: None

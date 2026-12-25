@@ -1,4 +1,4 @@
-"""The five focus competitors get more spellings, their own subreddits, extra searches and a deeper Reddit read."""
+"""The six focus competitors get more spellings, their own subreddits, extra searches and a deeper Reddit read."""
 
 from datetime import timedelta
 
@@ -15,36 +15,36 @@ def app(name: str, aliases: str = "[]", starred: bool = False) -> TrackedApp:
     return TrackedApp(name=name, name_key=name.lower(), aliases=aliases, starred=starred)
 
 
-def test_the_five_focus_apps_have_words_of_their_own():
-    assert set(FOCUS) == {"wahed", "betterment", "sarwa", "wealthfront", "musaffa"}
+def test_the_six_focus_apps_have_words_of_their_own():
+    assert set(FOCUS) == {"n8n", "zapier", "make", "lindy", "relevance ai", "gumloop"}
     for terms in FOCUS.values():
         assert terms.aliases and terms.subreddits and terms.queries
 
 
 def test_terms_merge_saved_aliases_with_the_focus_list():
-    terms = terms_for(app("Wahed", '["Wahed Invest", "wahed app"]'))
+    terms = terms_for(app("Zapier", '["Zapier Agents", "zapier app"]'))
     assert terms.focus
-    assert terms.aliases[:2] == ("Wahed Invest", "wahed app")
-    assert terms.aliases.count("Wahed Invest") == 1  # the focus list's copy is not repeated
-    assert "IslamicFinance" in terms.subreddits
+    assert terms.aliases[:2] == ("Zapier Agents", "zapier app")
+    assert terms.aliases.count("Zapier Agents") == 1  # the focus list's copy is not repeated
+    assert "zapier" in terms.subreddits
 
 
 def test_other_apps_get_only_their_saved_aliases_unless_starred():
-    plain = terms_for(app("Acorns", '["Acorns Later"]'))
-    assert plain == Terms(aliases=("Acorns Later",))
-    assert terms_for(app("Acorns", starred=True)).focus
+    plain = terms_for(app("Dust", '["Dust Apps"]'))
+    assert plain == Terms(aliases=("Dust Apps",))
+    assert terms_for(app("Dust", starred=True)).focus
 
 
 def test_a_focus_app_reads_reddit_deeper_and_inside_its_subreddits():
-    usual = actor_input("Acorns")
-    assert usual["searchQueries"] == ['"Acorns"'] and usual["maxPostsPerSource"] == POSTS and "urls" not in usual
+    usual = actor_input("Dust")
+    assert usual["searchQueries"] == ['"Dust"'] and usual["maxPostsPerSource"] == POSTS and "urls" not in usual
 
-    terms = terms_for(app("Wahed"))
-    deep = actor_input("Wahed", terms.aliases, subreddits=terms.subreddits, focus=terms.focus)
+    terms = terms_for(app("Zapier"))
+    deep = actor_input("Zapier", terms.aliases, subreddits=terms.subreddits, focus=terms.focus)
     assert deep["maxPostsPerSource"] == FOCUS_POSTS
-    assert '"Wahed Invest"' in deep["searchQueries"] and '"wahed.com"' not in deep["searchQueries"]
-    assert any("/r/IslamicFinance/search/" in url and "restrict_sr=1" in url for url in deep["urls"])
-    assert "Wahed Invest" in deep["filterKeywords"]
+    assert '"Zapier Agents"' in deep["searchQueries"] and '"zapier.com"' not in deep["searchQueries"]
+    assert any("/r/zapier/search/" in url and "restrict_sr=1" in url for url in deep["urls"])
+    assert "Zapier Agents" in deep["filterKeywords"]
 
 
 class Searches:
@@ -58,8 +58,8 @@ class Searches:
 
 def test_the_web_sweep_adds_the_focus_searches():
     search = Searches()
-    sweep_app(search, "Sarwa", ("Sarwa Trade",), extra=("Sarwa withdrawal problem",))
-    assert search.asked == [*(template.format(app="Sarwa") for template in APP_QUERIES), "Sarwa withdrawal problem"]
+    sweep_app(search, "Gumloop", ("Gumloop AI",), extra=("Gumloop credits pricing",))
+    assert search.asked == [*(template.format(app="Gumloop") for template in APP_QUERIES), "Gumloop credits pricing"]
 
 
 class Recording(FakeAgent):
@@ -72,32 +72,32 @@ class Recording(FakeAgent):
 
 
 def test_the_pipeline_hands_each_app_its_terms(session):
-    session.add(app("Wahed", starred=True))
-    session.add(app("Acorns"))
+    session.add(app("Zapier", starred=True))
+    session.add(app("Dust"))
     session.commit()
     agent = Recording()
     run_collection(session, agent)
-    assert agent.terms["Wahed"].focus and "Wahed Invest" in agent.terms["Wahed"].aliases
-    assert agent.terms["Acorns"] == Terms()
+    assert agent.terms["Zapier"].focus and "Zapier Agents" in agent.terms["Zapier"].aliases
+    assert agent.terms["Dust"] == Terms()
 
 
 def test_a_focus_app_read_before_its_words_were_added_reads_it_all_again():
     before = WORDS_ADDED - timedelta(days=1)
     after = WORDS_ADDED + timedelta(hours=1)
-    assert reread("wahed", before) is None  # the whole first-run period, once
-    assert reread("wahed", before.replace(tzinfo=None)) is None  # naive times from SQLite count as UTC
-    assert reread("wahed", after) == after  # read since: only the new days
-    assert reread("acorns", before) == before  # other apps are untouched
-    assert reread("wahed", None) is None
+    assert reread("zapier", before) is None  # the whole first-run period, once
+    assert reread("zapier", before.replace(tzinfo=None)) is None  # naive times from SQLite count as UTC
+    assert reread("zapier", after) == after  # read since: only the new days
+    assert reread("dust", before) == before  # other apps are untouched
+    assert reread("zapier", None) is None
 
 
 def test_the_next_run_rereads_a_focus_app_but_not_the_others(client, session):
-    client.post("/api/apps", json={"name": "Wahed"})
-    client.post("/api/apps", json={"name": "Acorns"})
+    client.post("/api/apps", json={"name": "Zapier"})
+    client.post("/api/apps", json={"name": "Dust"})
     old = Run(started_at=WORDS_ADDED - timedelta(days=1), status="completed")
     session.add(old)
     session.commit()
-    for name in ("Wahed", "Acorns"):
+    for name in ("Zapier", "Dust"):
         for source in SOURCES:
             session.add(SourceResult(run_id=old.id, app_name=name, source=source, status="ok"))
     session.commit()
@@ -112,5 +112,5 @@ def test_the_next_run_rereads_a_focus_app_but_not_the_others(client, session):
             looked[-1] = (app_name, looked[-1][1])
 
     run_collection(session, Each({}))
-    assert {days for name, days in looked if name == "Wahed"} == {365}  # the full first-run period again
-    assert all(days < 365 for name, days in looked if name == "Acorns")  # only the days since its last read
+    assert {days for name, days in looked if name == "Zapier"} == {365}  # the full first-run period again
+    assert all(days < 365 for name, days in looked if name == "Dust")  # only the days since its last read

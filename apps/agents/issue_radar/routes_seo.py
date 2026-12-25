@@ -121,7 +121,7 @@ def chosen(request: Request, session: Session, action: Optional[str], topic: Opt
 
 @router.get("/priorities")
 def priorities(
-    request: Request, action: Optional[Action] = None, topic: Optional[Literal["islamic", "us"]] = None, session: Session = Depends(get_session)
+    request: Request, action: Optional[Action] = None, topic: Optional[Literal["ai_agents", "automation", "sovereignty"]] = None, session: Session = Depends(get_session)
 ) -> dict:
     every = chosen(request, session, None, topic)
     counts = {name: sum(1 for item in every if item["action"] == name) for name in ("write", "improve", "winning")}
@@ -138,7 +138,7 @@ def cell(text: str) -> str:
 
 @router.get("/priorities.csv")
 def priorities_csv(
-    request: Request, action: Optional[Action] = None, topic: Optional[Literal["islamic", "us"]] = None, session: Session = Depends(get_session)
+    request: Request, action: Optional[Action] = None, topic: Optional[Literal["ai_agents", "automation", "sovereignty"]] = None, session: Session = Depends(get_session)
 ) -> Response:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")

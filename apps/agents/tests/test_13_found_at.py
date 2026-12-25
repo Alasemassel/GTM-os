@@ -19,7 +19,7 @@ def add(session, app_id, index, posted_days_ago, found_minutes_ago):
 
 
 def test_the_feed_lists_the_latest_finds_first_with_their_time(client, session):
-    app = TrackedApp(name="Betterment", name_key="betterment")
+    app = TrackedApp(name="n8n", name_key="n8n")
     session.add(app)
     session.commit()
     add(session, app.id, 1, posted_days_ago=0, found_minutes_ago=120)  # posted today, found two hours ago
@@ -58,7 +58,7 @@ def test_an_older_database_takes_the_found_time_from_its_run(tmp_path):
 
 
 def seed_two(session):
-    app = TrackedApp(name="Betterment", name_key="betterment")
+    app = TrackedApp(name="n8n", name_key="n8n")
     session.add(app)
     session.commit()
     add(session, app.id, 1, posted_days_ago=0, found_minutes_ago=120)
@@ -81,7 +81,7 @@ def test_evidence_carries_its_found_time(client, session):
     from issue_radar.models import Issue
 
     seed_two(session)
-    issue = Issue(title="Slow withdrawals")
+    issue = Issue(title="Failed runs")
     session.add(issue)
     session.commit()
     for complaint in session.exec(select(Complaint)):

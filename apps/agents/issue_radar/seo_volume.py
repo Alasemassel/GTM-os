@@ -3,7 +3,7 @@ score topics on real demand instead of the forum estimate.
 
 Two steps, each run only when you press its button on the SEO dashboard:
 1. Name search phrases: forum questions are whole sentences nobody types word for word, so the AI names 1 to 3 short
-   searches for each one ("Is my 401k halal?" -> "halal 401k"). One AI call covers QUESTIONS_PER_PROMPT questions.
+   searches for each one ("How do I automate my invoices?" -> "automate invoices"). One AI call covers QUESTIONS_PER_PROMPT questions.
 2. Get search volumes: Google Ads' average monthly searches for every phrase the topics use, plus the keywords you
    track, through DataForSEO on Firecrawl Alexandria, paid with the Firecrawl key already in Settings. One call counts
    up to BATCH phrases for CREDITS_PER_CALL Firecrawl credits, whatever the number. Phrases looked up in the last
@@ -44,8 +44,8 @@ FIRECRAWL_BILLING = "https://www.firecrawl.dev/app/usage"
 
 PHRASES_PROMPT = """For each forum question below, give 1 to {most} short Google searches that someone in the US would type
 to find the answer. Use the words people really search with: 2 to 6 words, lower case, no punctuation, no brand or
-company names. Boil the question down to its topic instead of repeating it: "Is it halal to put money in my 401k?"
-becomes "halal 401k" and "is 401k halal". Give different searches, not the same words reordered.
+company names. Boil the question down to its topic instead of repeating it: "How can I get AI to do my weekly report?"
+becomes "automate weekly report" and "ai weekly report". Give different searches, not the same words reordered.
 Questions:
 {questions}
 Answer with only a JSON object, no other text, keyed by the question's number:

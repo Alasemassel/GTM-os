@@ -20,7 +20,7 @@ from .models import Draft, utcnow
 router = APIRouter(prefix="/api/drafts")
 
 Kind = Literal["content", "issue", "outreach", "conference"]
-Format = Literal["blog", "video", "brief", "email", "plan"]
+Format = Literal["blog", "video", "post", "brief", "email", "plan"]
 Stage = Literal["draft", "review", "ready", "published"]
 
 

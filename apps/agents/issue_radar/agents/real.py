@@ -28,7 +28,7 @@ from ..no_ai import group_by_rules
 from ..stores import StoreReader
 
 
-ASSIGN_PROMPT = """You group user complaints about investing apps (mainly robo-advisors) into issues.
+ASSIGN_PROMPT = """You group user complaints about AI agent builders and automation platforms into issues.
 Existing issues (id: title):
 {issues}
 
@@ -36,7 +36,7 @@ New complaint summary: {summary}
 New complaint text: {text}
 
 If it describes the same underlying problem as an existing issue, reply with that issue's id.
-Otherwise reply with issue_id null and a short new title (3 to 8 words) and a one-word theme (Fees, Funding, Support, Reliability, Trust, UX, Tax, Other).
+Otherwise reply with issue_id null and a short new title (3 to 8 words) and a one-word theme (Pricing, Reliability, Learning, Integrations, Privacy, Support, UX, Other).
 Reply with ONLY JSON: {{"issue_id": <id or null>, "title": "<title>", "theme": "<theme>"}}"""
 
 
@@ -122,7 +122,7 @@ class RealAgent:
             self.ai_out = reason
             self.notes.append(NO_AI_NOTE)
 
-    def collect(self, app_name: str, source: str, kind: str = "robo") -> list[RawComplaint]:
+    def collect(self, app_name: str, source: str, kind: str = "agent_builder") -> list[RawComplaint]:
         if source == "app_store":
             if self.http is None:
                 raise RuntimeError("No HTTP client for the App Store.")
@@ -281,8 +281,8 @@ class RealAgent:
 
 LISTED_ISSUES = 150  # existing issues shown to the model, biggest first
 
-BATCH_PROMPT = """You sort user complaints about investing apps (robo-advisors and trading apps) into issues: recurring
-product problems a product team could fix.
+BATCH_PROMPT = """You sort user complaints about AI agent builders and automation platforms into issues: recurring
+product problems a product team could fix, and that Hyko.ai could turn into features.
 
 Existing issues, biggest first (id | title | theme | mentions):
 {issues}
@@ -291,20 +291,20 @@ New items, numbered:
 {complaints}
 
 For each item decide:
-- keep: false if it is not a complaint about a problem with an investing app, else true. Not complaints: praise, a
+- keep: false if it is not a complaint about a problem with an AI agent builder or automation tool, else true. Not complaints: praise, a
   question with no problem, ads, off-topic text, and anything written by a publisher or the company rather than a user:
   app reviews and comparisons by websites, how-to guides, promotion terms, company descriptions, statistics tables,
   news that reports no user's problem. Also false when the text is about a different company with a similar name
-  (for example Fidelity National Information Services is not the Fidelity investing app).
+  (for example the word "make" in a sentence is not Make.com, and Dust the band is not Dust the AI tool).
 - issue_id: the id of an existing issue about the same underlying problem. Prefer an existing issue whenever it fits,
-  even if the words differ: "my withdrawal took 9 days" belongs in "Withdrawals take too long". Use null only for a
+  even if the words differ: "my zap failed again with no error" belongs in "Workflows fail without an error". Use null only for a
   problem no existing issue covers.
-- title: for a new issue, name the problem in 3 to 8 words: what goes wrong, and where (for example "Bank transfers
-  fail after linking", "Support takes weeks to reply"). Never a feeling or a verdict ("Terrible", "Worst app ever",
+- title: for a new issue, name the problem in 3 to 8 words: what goes wrong, and where (for example "Workflows fail
+  without an error", "Credits run out mid-month"). Never a feeling or a verdict ("Terrible", "Worst app ever",
   "Misleading"), never an app name, never one person's details. If the item only says the app is bad and names no
   problem, use the title "General dissatisfaction, no detail".
 - Items with the same new problem get the exact same title.
-- theme: one word (Fees, Funding, Support, Reliability, Trust, UX, Tax, Other).
+- theme: one word (Pricing, Reliability, Learning, Integrations, Privacy, Support, UX, Other).
 Reply with ONLY a JSON list, one object per item:
 [{{"n": 1, "keep": true, "issue_id": <id or null>, "title": "<title>", "theme": "<theme>"}}]"""
 

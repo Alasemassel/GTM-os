@@ -8,10 +8,10 @@ from sqlalchemy import inspect, text
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine, select
 
-from .models import ConferenceSearch, ContentSearch, LinkedInSearch, OutreachSearch, Run, ScreenRun, SearchConsolePull, utcnow
+from .models import ConferenceSearch, ContentSearch, LinkedInSearch, OutreachSearch, Run, SearchConsolePull, utcnow
 
-# Brokers people already had on the watchlist before apps had a kind. Everything else starts as a robo-advisor.
-KNOWN_TRADING_APPS = ("robinhood", "webull", "etoro", "public", "moomoo", "trading 212", "interactive brokers", "tastytrade", "revolut")
+# Automation platforms people already had on the watchlist before apps had a kind. Everything else is an agent builder.
+KNOWN_AUTOMATION_APPS = ("n8n", "zapier", "make", "activepieces")
 
 
 def add_missing_columns(engine) -> None:
@@ -19,9 +19,9 @@ def add_missing_columns(engine) -> None:
     columns = {column["name"] for column in inspect(engine).get_columns("app")}
     with engine.begin() as connection:
         if "kind" not in columns:
-            connection.execute(text("ALTER TABLE app ADD COLUMN kind VARCHAR NOT NULL DEFAULT 'robo'"))
-            names = ", ".join(f"'{name}'" for name in KNOWN_TRADING_APPS)
-            connection.execute(text(f"UPDATE app SET kind = 'trading' WHERE name_key IN ({names})"))
+            connection.execute(text("ALTER TABLE app ADD COLUMN kind VARCHAR NOT NULL DEFAULT 'agent_builder'"))
+            names = ", ".join(f"'{name}'" for name in KNOWN_AUTOMATION_APPS)
+            connection.execute(text(f"UPDATE app SET kind = 'automation' WHERE name_key IN ({names})"))
         if "starred" not in columns:
             connection.execute(text("ALTER TABLE app ADD COLUMN starred BOOLEAN NOT NULL DEFAULT 0"))
         for name in ("ios_id", "android_package"):
@@ -108,14 +108,6 @@ def close_interrupted_runs(engine) -> None:
             run.error = "The server restarted while this search was running, so it stopped. Press Run now to search again."
             run.finished_at = utcnow()
             session.add(run)
-        for screen in session.exec(select(ScreenRun).where(ScreenRun.status == "running")).all():
-            screen.status = "stopped"
-            screen.error = (
-                f"The server restarted while this screen was running, so it stopped after {screen.done} of {screen.total} companies. "
-                "Run the same dates again to continue: the companies already checked are kept."
-            )
-            screen.finished_at = utcnow()
-            session.add(screen)
         for search in session.exec(select(ConferenceSearch).where(ConferenceSearch.status == "running")).all():
             search.status = "stopped"
             search.error = "The server restarted while this search was running, so it stopped. Press Find events to search again."

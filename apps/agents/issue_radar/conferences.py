@@ -1,4 +1,5 @@
-"""Agent 3: finds conferences in the US, the UAE, Qatar and Saudi Arabia about Muslim startups and Islamic finance.
+"""The events finder: business events in France, elsewhere in Europe, the UK and the US about AI agents, automation,
+no-code and AI in the enterprise, where Hyko's team can meet its audiences (gtm/ICP.md).
 
 For each chosen country a deep agent (github.com/langchain-ai/deepagents) plans its own web searches (Firecrawl, then
 Tavily, then DuckDuckGo) and opens the pages of events whose dates the results don't give. When the model can't run the
@@ -19,26 +20,28 @@ from .agents.deep import page_to_text
 from .agents.retry import DailyLimitReached, StopRequested
 from .agents.search import SearchHit, Window
 from .models import Conference, ConferenceFind, ConferenceSearch
-from .odoo_links import retire
 from .no_ai import EVENT, TOPIC, keyword_events
-from .screen import cited, parse_rows, find_date, precision, within
+from .finder import cited, parse_rows, find_date, precision, within
 from . import search_job
 from .search_job import Noun, Outcome, Plan, Step
 
-COUNTRIES = ("United States", "United Arab Emirates", "Qatar", "Saudi Arabia")
+COUNTRIES = ("France", "United Kingdom", "Germany", "Netherlands", "Belgium", "Spain", "Switzerland", "United States")
 STAGES = ("found", "interested", "going", "went", "not_for_us")
 TOPICS = (
-    "Islamic finance conference",
-    "Islamic fintech summit",
-    "halal investment forum",
-    "Islamic economy summit",
-    "halal expo",
-    "Islamic banking and sukuk forum",
-    "Muslim founders startup summit",
-    "IFN Islamic finance forum",
+    "AI conference",
+    "generative AI summit",
+    "AI agents conference",
+    "automation and AI expo",
+    "no-code conference",
+    "enterprise AI forum",
+    "CIO summit AI",
+    "AI startup event",
 )
-# The main city goes into every other search: "halal expo Doha Qatar 2027" finds what "halal expo Qatar" misses.
-CITIES = {"United States": "", "United Arab Emirates": "Dubai", "Qatar": "Doha", "Saudi Arabia": "Riyadh"}
+# The main city goes into every other search: "AI agents conference Paris France 2027" finds what the country alone misses.
+CITIES = {
+    "France": "Paris", "United Kingdom": "London", "Germany": "Berlin", "Netherlands": "Amsterdam", "Belgium": "Brussels",
+    "Spain": "Barcelona", "Switzerland": "Zurich", "United States": "",
+}
 EXACTNESS = {"year": 0, "month": 1, "day": 2}  # a better-known date replaces a vaguer one
 HITS_PER_QUERY = 8
 MAX_HITS = 60  # the keyword rules read them all
@@ -52,15 +55,15 @@ SKIP_DOMAINS = (
     "conferenceinusa.", "conferenceineurope.", "academicsconference.", "researchconference.",
 )
 
-PROMPT = """You find business events for a halal investing startup. Below are web search results about events in {country}.
+PROMPT = """You find business events for Hyko.ai, a no-code AI agent builder. Below are web search results about events in {country}.
 
 {rules}
 
 {results}"""
 
-RULES = """List each conference, summit, forum, expo or startup event in them that is about one of: Islamic finance, Islamic or
-halal fintech, halal or Sharia-compliant investing, the halal economy, or Muslim entrepreneurs, founders and startups.
-Leave out purely religious gatherings, courses, webinars that are online only, events outside {country}, and editions
+RULES = """List each conference, summit, forum, expo or startup event in them that is about one of: AI or generative AI in
+business, AI agents, automation or no-code, AI for CIOs and IT leaders, or AI startups and founders.
+Leave out academic paper conferences, courses, webinars that are online only, events outside {country}, and editions
 that already took place. Only events starting between {start} and {end}. Use only the date the result gives; never
 guess one. When a result announces an upcoming edition but gives only its year, give "YYYY".
 
@@ -73,10 +76,10 @@ Country: {country}"""
 CITE_NUMBER = '"n": the number of the result that announces it'
 CITE_URL = '"url": the url of the search result or page that announces it, copied exactly'
 
-DEEP_PROMPT = """You find upcoming business events in one country for a halal investing startup. Use the search_web
-tool: plan up to {searches} searches, for example "Islamic finance conference", "Islamic fintech summit", "halal
-investment forum", "Islamic economy summit", "halal expo" or "Muslim founders startup summit" with the country or its
-main city and the year of the events you are looking for. Results about editions already past are common: search for
+DEEP_PROMPT = """You find upcoming business events in one country for Hyko.ai, a no-code AI agent builder. Use the
+search_web tool: plan up to {searches} searches, for example "AI conference", "generative AI summit", "AI agents
+conference", "automation and AI expo", "no-code conference" or "CIO summit AI" with the country or its main city and
+the year of the events you are looking for. Results about editions already past are common: search for
 the next edition. When a result names a promising
 event but not when its next edition takes place, open its page with read_page (up to {reads} pages) to find the date.
 
@@ -115,7 +118,7 @@ def queries_for(country: str, window: Window) -> list[str]:
 
 
 def event_key(name: str, start: date) -> str:
-    """The same event under slightly different names: "Muslim Founders Summit" and "the 3rd Muslim Founders Summit 2027"."""
+    """The same event under slightly different names: "AI Agents Summit" and "the 3rd AI Agents Summit 2027"."""
     name = re.sub(r"\b(19|20)\d{2}\b|\b\d+(st|nd|rd|th)\b|\b(the|annual|edition)\b", " ", name.lower())
     return f"{re.sub(r'[^a-z0-9]', '', name)}-{start.year}"
 
@@ -125,7 +128,7 @@ GENERIC = frozenset({"the", "and", "of", "on", "for", "in", "a", "an", "at", "in
 
 
 def words(name: str, place: tuple[str, ...] = ()) -> set[str]:
-    """An event name's telling words: no years, no ordinals, no city or country ("Halal Expo, Riyadh, Saudi Arabia")."""
+    """An event name's telling words: no years, no ordinals, no city or country ("AI Expo, Paris, France")."""
     plain = re.sub(r"\b(19|20)\d{2}\b|\b\d+(st|nd|rd|th)\b|'s\b", " ", name.lower())
     found = set(re.findall(r"[a-z0-9]+", plain)) - GENERIC
     return found - {word for part in place for word in re.findall(r"[a-z0-9]+", part.lower())}
@@ -149,7 +152,7 @@ def elsewhere(city: str, other: str) -> bool:
 def same_event(one: Conference, other: Conference) -> bool:
     """Two finds of one event under different names. Same country, and either the same page and start date, or one
     name's telling words all in the other's with the same city and day, or on the same website in the same year.
-    "Halal Expo" and "Halal Expo & Conference" in Doha on March 29 are one event; two different conferences that a
+    "AI Expo" and "AI Expo & Conference" in Paris on March 29 are one event; two different conferences that a
     listing site puts on the same day are not."""
     if one.country != other.country or elsewhere(one.city, other.city):
         return False
@@ -237,7 +240,7 @@ def read_events(finder: Finder, country: str, hits: list[SearchHit], window: Win
 
 def event_name(said: str, country: str) -> tuple[str, str]:
     """An event's name tidied, and the city when the model tucked the place onto the name:
-    "Saudi International Halal Expo , Riyadh, Saudi Arabia" -> ("Saudi International Halal Expo", "Riyadh")."""
+    "International AI Expo , Paris, France" -> ("International AI Expo", "Paris")."""
     name = re.sub(r"\s+([,.;:!?])", r"\1", " ".join(said.split()))
     parts = [part.strip() for part in name.split(",")]
     if len(parts) >= 2 and parts[-1].lower() == country.lower():
@@ -248,7 +251,7 @@ def event_name(said: str, country: str) -> tuple[str, str]:
 
 # Words an event's name has and a city's doesn't: "Finance, Technology and Investment Summit" is all name.
 EVENT_WORDS = re.compile(r"\b(summit|expo|conference|forum|congress|week|festival|fair|show|convention|symposium|meeting|"
-                         r"finance|financial|investment|investing|technology|fintech|halal|islamic|and)\b|&", re.IGNORECASE)
+                         r"ai|artificial|intelligence|automation|agents?|no-?code|data|cloud|digital|technology|tech|startups?|and)\b|&", re.IGNORECASE)
 
 
 def place_like(part: str) -> bool:
@@ -301,7 +304,7 @@ def save_event(session: Session, search: ConferenceSearch, found: dict[str, Any]
     """New events start in Found; an event found again keeps its lane, and an exact date replaces a month."""
     def by_key(key: str) -> tuple[str, Optional[Conference]]:
         """The event under this key, or under the key with the country added when the one there is in another
-        country: "Halal Expo" in Qatar and in the UAE are two events, even with no city given."""
+        country: "AI Expo" in France and in Germany are two events, even with no city given."""
         event = session.exec(select(Conference).where(Conference.key == key)).first()
         if event is not None and event.country != found["country"]:
             key = f"{key}-{re.sub(r'[^a-z0-9]', '', found['country'].lower())}"
@@ -310,7 +313,7 @@ def save_event(session: Session, search: ConferenceSearch, found: dict[str, Any]
 
     key, event = by_key(event_key(found["name"], found["start_date"]))
     if event is not None and elsewhere(event.city, found["city"]):
-        # One name, another city: a different edition, like a summit held in Riyadh in March and Jeddah in May.
+        # One name, another city: a different edition, like a summit held in Paris in March and Lyon in May.
         key, event = by_key(f"{key}-{re.sub(r'[^a-z0-9]', '', found['city'].lower())}")
     if event is None:
         candidate = Conference(key=key, **found)
@@ -377,7 +380,6 @@ def merge_duplicates(session: Session, apply: bool = False) -> list[tuple[str, s
             for find in session.exec(select(ConferenceFind).where(ConferenceFind.conference_id == event.id)).all():
                 find.conference_id = twin.id or 0
                 session.add(find)
-            retire(session, "conferences", event.id or 0, twin.id)
             session.delete(event)
     if apply:
         session.commit()

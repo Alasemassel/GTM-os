@@ -22,8 +22,7 @@ from .db import get_session
 from .decisions import NOISE_TITLES, aware
 from .hibernate import AGENTS, NAMES, hibernated, refuse_if_hibernated
 from .models import (
-    Complaint, Conference, ContentQuestion, Issue, LinkedInLead, OutreachOrg, ScreenCheck, ScreenFinding, ScreenRuling, ScreenRun,
-    TriageItem, utcnow,
+    Complaint, Conference, ContentQuestion, Issue, LinkedInLead, OutreachOrg, TriageItem, utcnow,
 )
 from .outreach_quality import usable_contact
 
@@ -34,26 +33,23 @@ WHOLE_QUEUE = 50  # one agent at a time, for a quick run through everything it h
 SHOWN_FOR = timedelta(days=14)
 LATER = timedelta(days=28)
 MIN_FIT = 3  # an organization the finder rated this well or better
-Action = Literal["act", "later", "drop", "exclude", "watch", "clear"]
-RULINGS = ("exclude", "watch", "clear")
+Action = Literal["act", "later", "drop"]
 TITLES = {
-    "radar": "Issue Radar", "screen": "Israel screen", "conferences": "Conferences", "content": "Content ideas",
-    "msa": "MSA finder", "mosque": "Mosque finder", "network": "Network finder", "linkedin": "LinkedIn finder",
+    "radar": "Issues Radar", "linkedin": "LinkedIn finder", "starter": "Starter Pack finder", "content": "Content ideas",
+    "conferences": "Events",
 }
 # What Act means for each agent, as its button says it.
-ACT = {
-    "radar": "Focus on it", "conferences": "Interested", "content": "Save", "msa": "Reach out", "mosque": "Reach out",
-    "network": "Reach out", "linkedin": "Reach out",
-}
+ACT = {"radar": "Focus on it", "linkedin": "Reach out", "starter": "Reach out", "content": "Save", "conferences": "Interested"}
+PERSON = "p"  # a Starter Pack prospect found on LinkedIn: its key is "p" and its id, apart from the organizations' ids
 # Each agent's stages from found to won: an item counts at every stage up to the one it is in.
 STAGES = {
     "radar": [("Found", ()), ("Focus", ("focus", "validated", "building", "solved")), ("Validated", ("validated", "building", "solved")),
               ("Building", ("building", "solved")), ("Solved", ("solved",))],
-    "screen": [("Flagged", ()), ("Ruled", RULINGS), ("Excluded", ("exclude",))],
     "conferences": [("Found", ()), ("Interested", ("interested", "going", "went")), ("Going", ("going", "went")), ("Went", ("went",))],
     "content": [("Found", ()), ("Saved", ("saved", "used")), ("Used", ("used",))],
-    "outreach": [("Found", ()), ("Interested", ("interested", "contacted", "talking", "partner")), ("Contacted", ("contacted", "talking", "partner")),
-                 ("Talking", ("talking", "partner")), ("Partner", ("partner",))],
+    "starter": [("Found", ()), ("Interested", ("interested", "contacted", "talking", "partner", "client")),
+                ("Contacted", ("contacted", "talking", "partner", "client")), ("Talking", ("talking", "partner", "client")),
+                ("Joined", ("partner", "client"))],
     "linkedin": [("Found", ()), ("Interested", ("interested", "contacted", "talking", "client")), ("Contacted", ("contacted", "talking", "client")),
                  ("Talking", ("talking", "client")), ("Client", ("client",))],
 }
@@ -82,25 +78,6 @@ def radar(session: Session) -> tuple[list[dict], list[str]]:
     return items, [issue.column for issue in issues if issue.column not in ("dismissed", "competitor_solved")]
 
 
-def screen(session: Session) -> tuple[list[dict], list[str]]:
-    run = session.exec(select(ScreenRun).where(ScreenRun.status.in_(("completed", "partial"))).order_by(ScreenRun.id.desc())).first()
-    if run is None:
-        return [], []
-    weights = {check.ticker: check.weight for check in session.exec(select(ScreenCheck).where(ScreenCheck.run_id == run.id)).all()}
-    findings: dict[str, list[ScreenFinding]] = {}
-    for finding in session.exec(select(ScreenFinding).where(ScreenFinding.run_id == run.id)).all():
-        findings.setdefault(finding.ticker, []).append(finding)
-    rulings = {ruling.ticker: ruling.ruling for ruling in session.exec(select(ScreenRuling)).all()}
-    open_ = sorted((ticker for ticker in findings if ticker not in rulings), key=lambda ticker: (-weights.get(ticker, 0.0) * len(findings[ticker]), ticker))
-    items = [
-        card(ticker, f"{findings[ticker][0].company} ({ticker})",
-             f"{len(findings[ticker])} findings · {weights.get(ticker, 0.0):.2f}% of the fund",
-             findings[ticker][0].summary, findings[ticker][0].url, "/view/results")
-        for ticker in open_
-    ]
-    return items, [rulings.get(ticker, "") for ticker in findings]
-
-
 def conferences(session: Session) -> tuple[list[dict], list[str]]:
     today = utcnow().date()
     events = session.exec(select(Conference)).all()
@@ -117,18 +94,21 @@ def content(session: Session) -> tuple[list[dict], list[str]]:
     return items, [question.status for question in questions if question.status != "dismissed"]
 
 
-def outreach(kind: str, page: str) -> Callable[[Session], tuple[list[dict], list[str]]]:
-    def find(session: Session) -> tuple[list[dict], list[str]]:
-        orgs = session.exec(select(OutreachOrg).where(OutreachOrg.kind == kind)).all()
-        new = sorted((org for org in orgs if org.status == "new" and org.fit >= MIN_FIT and usable_contact(org.contact)), key=lambda org: (-org.fit, -org.seen, org.name))
-        items = [card(org.id, org.name, f"{', '.join(part for part in (org.city, org.state) if part)} · fit {org.fit} of 5", org.why, org.url, page) for org in new]
-        return items, [org.status for org in orgs if org.status != "not_for_us"]
-
-    return find
+def starter(session: Session) -> tuple[list[dict], list[str]]:
+    """Organizations that reach independent experts, then the independent experts found on LinkedIn."""
+    orgs = session.exec(select(OutreachOrg).where(OutreachOrg.kind == "starter")).all()
+    people = session.exec(select(LinkedInLead).where(LinkedInLead.kind == "starter")).all()
+    new = sorted((org for org in orgs if org.status == "new" and org.fit >= MIN_FIT and usable_contact(org.contact)), key=lambda org: (-org.fit, -org.seen, org.name))
+    items = [card(org.id, org.name, f"{', '.join(part for part in (org.city, org.state) if part)} · fit {org.fit} of 5", org.why, org.url, "/view/starter-pack")
+             for org in new]
+    fresh = sorted((lead for lead in people if lead.status == "new"), key=lambda lead: (-(lead.posted_at.timestamp() if lead.posted_at else 0), lead.id))
+    items += [card(f"{PERSON}{lead.id}", lead.name or "Someone on LinkedIn", lead.headline or "Independent expert", lead.post_text[:280],
+                   lead.post_url or lead.profile_url, "/view/starter-pack") for lead in fresh]
+    return items, [row.status for row in (*orgs, *people) if row.status != "not_for_us"]
 
 
 def linkedin(session: Session) -> tuple[list[dict], list[str]]:
-    leads = session.exec(select(LinkedInLead)).all()
+    leads = session.exec(select(LinkedInLead).where(LinkedInLead.kind != "starter")).all()
     new = sorted((lead for lead in leads if lead.status == "new"), key=lambda lead: (lead.kind != "lead", -(lead.posted_at.timestamp() if lead.posted_at else 0), lead.id))
     items = [card(lead.id, lead.name or "Someone on LinkedIn", lead.headline or ("Partner" if lead.kind == "partner" else "Lead"), lead.post_text[:280], lead.post_url or lead.profile_url, "/view/linkedin-leads")
              for lead in new]
@@ -136,14 +116,11 @@ def linkedin(session: Session) -> tuple[list[dict], list[str]]:
 
 
 FINDERS: dict[str, Callable[[Session], tuple[list[dict], list[str]]]] = {
-    "radar": radar, "screen": screen, "conferences": conferences, "content": content,
-    "msa": outreach("msa", "/view/msas"), "mosque": outreach("mosque", "/view/mosques"), "network": outreach("network", "/view/networks"), "linkedin": linkedin,
+    "radar": radar, "linkedin": linkedin, "starter": starter, "content": content, "conferences": conferences,
 }
 
 
 def actions(agent: str) -> list[dict]:
-    if agent == "screen":
-        return [{"id": "exclude", "label": "Exclude"}, {"id": "watch", "label": "Watch"}, {"id": "clear", "label": "Clear"}, {"id": "later", "label": "Later"}]
     return [{"id": "act", "label": ACT[agent]}, {"id": "later", "label": "Later"}, {"id": "drop", "label": "Drop"}]
 
 
@@ -172,7 +149,7 @@ def queue(session: Session, agent: str, now: datetime, limit: int, mark: bool) -
         started = row.shown_at if row is not None and row.shown_at is not None else now
         item["days_left"] = max(0, math.ceil((SHOWN_FOR - (now - aware(started, now))).total_seconds() / 86400))
         item["actions"] = actions(agent)
-    stages = STAGES["outreach" if agent in ("msa", "mosque", "network") else agent]
+    stages = STAGES[agent]
     return {"id": agent, "name": TITLES[agent], "items": shown, "left": len(waiting), "expired": expired, "results": funnel(stages, statuses)}
 
 
@@ -190,22 +167,19 @@ def week(agent: Optional[str] = None, session: Session = Depends(get_session)) -
 
 
 def apply(session: Session, agent: str, key: str, body: Decision) -> str:
-    """Changes the item where it lives and returns what it was called. Act and Drop for the boards; rulings for holdings."""
-    if agent == "screen":
-        if body.action not in RULINGS:
-            raise HTTPException(422, "A holding is excluded, watched or cleared.")
-        ticker = key.strip().upper()
-        if not session.exec(select(ScreenFinding.id).where(ScreenFinding.ticker == ticker)).first():
-            raise HTTPException(404, "The screen flagged no such holding.")
-        ruling = session.get(ScreenRuling, ticker) or ScreenRuling(ticker=ticker, ruling=body.action)
-        ruling.ruling, ruling.decided_at = body.action, utcnow()
-        session.add(ruling)
-        return ticker
+    """Changes the item where it lives and returns what it was called: Act and Drop move it on its board."""
     if body.action not in ("act", "drop"):
         raise HTTPException(422, "Act or Drop.")
+    act = body.action == "act"
+    if agent == "starter" and key.startswith(PERSON) and key[len(PERSON):].isdigit():
+        lead = session.get(LinkedInLead, int(key[len(PERSON):]))
+        if lead is None or lead.kind != "starter":
+            raise HTTPException(404, "No such item.")
+        lead.status = "interested" if act else "not_for_us"
+        session.add(lead)
+        return lead.name
     if not key.isdigit():
         raise HTTPException(404, "No such item.")
-    act = body.action == "act"
     if agent == "radar":
         issue = session.get(Issue, int(key))
         if issue is None:
@@ -218,13 +192,11 @@ def apply(session: Session, agent: str, key: str, body: Decision) -> str:
     model, field, yes, no = {
         "conferences": (Conference, "stage", "interested", "not_for_us"),
         "content": (ContentQuestion, "status", "saved", "dismissed"),
-        "msa": (OutreachOrg, "status", "interested", "not_for_us"),
-        "mosque": (OutreachOrg, "status", "interested", "not_for_us"),
-        "network": (OutreachOrg, "status", "interested", "not_for_us"),
+        "starter": (OutreachOrg, "status", "interested", "not_for_us"),
         "linkedin": (LinkedInLead, "status", "interested", "not_for_us"),
     }[agent]
     row = session.get(model, int(key))
-    if row is None or (isinstance(row, OutreachOrg) and row.kind != agent):
+    if row is None or (isinstance(row, OutreachOrg) and row.kind != agent) or (isinstance(row, LinkedInLead) and row.kind == "starter"):
         raise HTTPException(404, "No such item.")
     setattr(row, field, yes if act else no)
     session.add(row)
@@ -246,7 +218,7 @@ def decide(agent: str, key: str, body: Decision, session: Session = Depends(get_
         session.commit()
         return {"agent": agent, "key": key, "action": "later", "until": row.later_until.isoformat()}
     title = apply(session, agent, key, body)
-    row = row or TriageItem(agent=agent, key=key.strip().upper() if agent == "screen" else key)
+    row = row or TriageItem(agent=agent, key=key)
     row.title, row.action, row.decided_at, row.later_until = title, body.action, now, None
     session.add(row)
     session.commit()

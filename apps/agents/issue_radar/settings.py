@@ -42,27 +42,22 @@ class Settings(BaseModel):
     reddit_client_id: SecretStr = SecretStr("")  # a "script" app from reddit.com/prefs/apps, for the official API
     reddit_client_secret: SecretStr = SecretStr("")
     youtube_api_key: SecretStr = SecretStr("")  # YouTube Data API v3, free from Google Cloud: comments on videos
-    odoo_api_key: SecretStr = SecretStr("")  # the team's Odoo CRM: an API key from the user's Odoo preferences (odoo.py)
     apify_api_token: SecretStr = SecretStr("")  # Reddit posts and comments through an Apify actor (agents/apify_reddit.py)
     search_console_key: SecretStr = SecretStr("")  # a Google service account's JSON key, with read access to the site
     search_console_site: str = ""  # the Search Console property: sc-domain:example.com or https://example.com/
     schedule_time: str = "09:00"
     schedule_enabled: bool = True
     interview_threshold: int = 5
-    odoo_url: str = ""  # the Odoo address, like https://crm.example.com
-    odoo_db: str = ""  # the Odoo database's name
     linkedin_budget: float = 5.0  # the most one LinkedIn search may cost on Apify, in dollars: a search over it is refused
-    linkedin_schools: str = ""  # schools whose recent graduates the LinkedIn finder looks for, comma-separated
-    linkedin_fields: str = ""  # the fields of study it narrows them to (linkedin.FIELDS), comma-separated; none is all
     first_run_years: int = 1  # how far back the first read of each app and source reaches; 0 is all time
-    search_trading: bool = False
+    search_automation: bool = True  # Issues Radar reads automation platforms (n8n, Zapier, Make) too, not only agent builders
     setup_done: bool = False
-    # About Wasat: what every writer knows, so scripts, posts and emails never claim what Wasat doesn't do (knowledge.py).
-    app_stage: Literal["pre_launch", "launched"] = "pre_launch"
+    # About Hyko: what every writer knows, so scripts, posts and emails never claim what Hyko doesn't do (knowledge.py).
+    app_stage: Literal["pre_launch", "launched"] = "launched"
     app_about: str = ""  # a few sentences in the team's words
     app_does: str = ""  # one thing per line: the only features a writer may mention
     app_doesnt: str = ""  # one thing per line: what a writer must never say or suggest
-    app_link: str = ""  # the waitlist before launch, the download page after
+    app_link: str = ""  # where a call to action points, like https://hyko.ai
 
     @field_validator("provider", mode="before")
     @classmethod
@@ -120,7 +115,7 @@ class Settings(BaseModel):
     @classmethod
     def short_enough(cls, value: str) -> str:
         if len(value) > 4000:
-            raise ValueError("Keep each part of About Wasat under 4,000 characters.")
+            raise ValueError("Keep each part of About Hyko under 4,000 characters.")
         return value.strip()
 
     @field_validator("app_link")
@@ -128,25 +123,7 @@ class Settings(BaseModel):
     def web_link(cls, value: str) -> str:
         value = value.strip()
         if value and not re.fullmatch(r"https?://\S+", value):
-            raise ValueError("Use a full link, like https://wasat.com/waitlist.")
-        return value
-
-    @field_validator("odoo_url")
-    @classmethod
-    def odoo_link(cls, value: str) -> str:
-        value = value.strip().rstrip("/")
-        if value and not re.fullmatch(r"https?://[^\s/]+(/\S*)?", value):
-            raise ValueError("Use the Odoo address, like https://crm.example.com.")
-        if value.startswith("http://") and not private_host(urlsplit(value).hostname or ""):
-            raise ValueError("Use HTTPS for Odoo, so the API key isn't sent in the clear. Plain http:// works only on this machine or over Tailscale.")
-        return value.removesuffix("/odoo").removesuffix("/web")
-
-    @field_validator("odoo_db")
-    @classmethod
-    def odoo_database(cls, value: str) -> str:
-        value = value.strip()
-        if value and not re.fullmatch(r"[\w.-]+", value):
-            raise ValueError("Use the database's name as Odoo shows it, like wasat_crm.")
+            raise ValueError("Use a full link, like https://hyko.ai.")
         return value
 
     @field_validator("linkedin_budget")
@@ -162,18 +139,6 @@ class Settings(BaseModel):
         if not 1 <= value <= 20:
             raise ValueError("Use a number from 1 to 20.")
         return value
-
-
-def private_host(host: str) -> bool:
-    """A host where plain HTTP can't expose the key: this machine, or a Tailscale address, whose traffic Tailscale
-    encrypts end to end. A LAN address doesn't count: anyone on that network can listen."""
-    if host == "localhost" or host.endswith(".ts.net"):
-        return True
-    try:
-        address = ipaddress.ip_address(host)
-    except ValueError:
-        return False
-    return address.is_loopback or address in ipaddress.ip_network("100.64.0.0/10")
 
 
 class InvalidSetting(Exception):
@@ -204,8 +169,8 @@ GTMOS_TTL = 60.0  # seconds a read of GTM OS's keys is reused
 GTMOS_KEYS = {  # the Research agents and Agents integrations' fields in GTM OS (agentsKeys in internal/api/agentsai.go)
     "tavily_api_key", "firecrawl_api_key", "youtube_api_key", "apify_api_token", "reddit_client_id", "reddit_client_secret",
     "search_console_key", "search_console_site",
-    "schedule_enabled", "schedule_time", "linkedin_budget", "linkedin_schools", "linkedin_fields", "first_run_years",
-    "search_trading", "app_stage", "app_about", "app_does", "app_doesnt", "app_link",
+    "schedule_enabled", "schedule_time", "linkedin_budget", "first_run_years",
+    "search_automation", "app_stage", "app_about", "app_does", "app_doesnt", "app_link",
 }
 GTMOS_LISTS = {"app_does", "app_doesnt"}  # one item per line here; GTM OS's fields are one line, so items there end in ";"
 _gtmos_cache: dict = {"at": 0.0, "keys": {}}

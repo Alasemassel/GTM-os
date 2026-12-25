@@ -1,13 +1,13 @@
-"""Agent 4: content ideas. Finds the questions people ask about Islamic and Shariah finance and about US finance in
-general, for audiences the user chooses and edits: new investors, experienced investors, finance professionals, high net
-worth individuals, or any other.
+"""The marketing content ideas agent. Finds the questions Hyko's audiences ask about AI agents at work, automating their
+work by department, and running AI in their own house, for audiences the user chooses and edits: operations and
+department leaders, CIOs and IT leaders, consultants and agencies, independent experts, or any other (gtm/ICP.md).
 
-For each audience and topic, a few set searches of forums and Q&A sites (Reddit, Quora, Bogleheads, Stack Exchange,
-IslamQA), with the audience's own search words added. Then one AI call reads the results and lists the real questions in
-them that this audience would ask, each rewritten as one plain question with an idea for a post that answers it. The
-searches cost no AI. When every AI provider's daily limit is used up, keyword rules keep the results whose title is a
-question instead (see keyword_questions). Questions are kept across searches: one found again counts once more and keeps
-the status you gave it (saved, used, dismissed).
+For each audience and topic, a few set searches of forums and Q&A sites (Reddit, Quora, Stack Exchange, Indie Hackers,
+Hacker News, the n8n community), with the audience's own search words added. Then one AI call reads the results and
+lists the real questions in them that this audience would ask, each rewritten as one plain question with an idea for a
+post that answers it. The searches cost no AI. When every AI provider's daily limit is used up, keyword rules keep the
+results whose title is a question instead (see keyword_questions). Questions are kept across searches: one found again
+counts once more and keeps the status you gave it (saved, used, dismissed).
 """
 
 import re
@@ -20,7 +20,7 @@ from sqlmodel import Session, select
 from .agents.search import SearchHit
 from .conferences import Finder
 from .models import Audience, ContentQuestion, ContentSearch, utcnow
-from .screen import cited, parse_rows
+from .finder import cited, parse_rows
 from . import search_job
 from .search_job import Noun, Outcome, Plan, Step
 
@@ -40,47 +40,63 @@ class Topic:
     words: "re.Pattern[str]"  # what a result must mention to count as this topic, for the keyword rules
 
 
+FORUMS = ("reddit.com", "quora.com", "stackexchange.com", "indiehackers.com", "news.ycombinator.com", "community.n8n.io")
+
 TOPICS: dict[str, Topic] = {
     topic.key: topic
     for topic in (
         Topic(
-            key="islamic",
-            label="Islamic and Shariah finance",
+            key="ai_agents",
+            label="AI agents at work",
             queries=(
-                "is it halal to invest in",
-                "shariah compliant investing question",
-                "halal stocks ETF 401k question",
-                "zakat on stocks retirement question",
-                "riba mortgage interest halal alternative",
+                "how to use AI agents at work question",
+                "AI agent for my business which tool",
+                "no code AI agent builder question",
+                "ChatGPT can't do this task automatically",
+                "how do I build an AI assistant for my team",
             ),
-            domains=("reddit.com", "quora.com", "islamqa.info", "money.stackexchange.com"),
-            words=re.compile(r"halal|haram|shariah|sharia|islamic|muslim|riba|zakat|sukuk|takaful|murabaha|interest", re.I),
+            domains=FORUMS,
+            words=re.compile(r"\bai\b|agent|chatgpt|gpt|llm|copilot|claude|assistant|no.?code", re.I),
         ),
         Topic(
-            key="us",
-            label="US finance and investing",
+            key="automation",
+            label="Automating work by department",
             queries=(
-                "how should I invest question",
-                "401k IRA Roth question",
-                "taxes brokerage account question",
-                "index funds ETF portfolio question",
-                "retirement savings advice question",
+                "automate invoice reconciliation question",
+                "automate lead follow up emails question",
+                "automate employee onboarding question",
+                "automate weekly marketing report question",
+                "too much manual work spreadsheets how to automate",
             ),
-            domains=("reddit.com", "quora.com", "bogleheads.org", "money.stackexchange.com"),
-            words=re.compile(r"invest|401k|ira\b|roth|stock|etf|fund|tax|retire|brokerage|portfolio|mortgage|bond|savings|wealth|estate", re.I),
+            domains=FORUMS,
+            words=re.compile(r"automat|manual|repetitive|workflow|zapier|n8n|make\.com|spreadsheet|invoice|onboard|report", re.I),
+        ),
+        Topic(
+            key="sovereignty",
+            label="AI in your own house",
+            queries=(
+                "self-hosted AI for company data question",
+                "on premise LLM for business question",
+                "GDPR and AI tools at work question",
+                "private AI without sending data to OpenAI",
+                "air-gapped AI deployment question",
+            ),
+            domains=FORUMS,
+            words=re.compile(r"self.?host|on.?prem|air.?gap|gdpr|privacy|sovereign|data residency|private|local llm|vpc", re.I),
         ),
     )
 }
 
-# The audiences a first look starts with. The user can rename, change or remove them, and add their own.
+# The audiences a first look starts with (gtm/ICP.md's segments). The user can rename, change or remove them, and add their own.
 DEFAULT_AUDIENCES = (
-    ("New investors", "People starting to invest: little experience, unsure about the basics, accounts and first steps.", "beginner first time"),
-    ("Experienced investors", "People who already invest on their own and ask about strategy, allocation, taxes and specific products.", "portfolio allocation"),
-    ("Finance professionals", "Advisors, planners, analysts and others who work in finance and ask on behalf of clients or for their work.", "financial advisor clients"),
-    ("High net worth individuals", "People with large portfolios who ask about wealth preservation, estate planning, trusts and private markets.", "high net worth estate trust"),
+    ("Department leaders", "Finance, sales, HR and marketing leaders at SMBs and enterprises who want repetitive work off their team's plate.", "team manager"),
+    ("Operations leaders", "COOs and operations managers running repetitive work across many tools.", "operations"),
+    ("CIOs and IT leaders", "CIOs, IT directors and CTOs who care about security, data residency and not being locked in.", "IT company"),
+    ("Consultants and agencies", "Consulting firms and marketing or communication agencies who deliver research, reports and decks for clients.", "consultant agency clients"),
+    ("Independent experts", "Freelance and independent professionals ready to change how they work, with no developer skills.", "freelance solo"),
 )
 
-PROMPT = """You find content ideas for Wasat, a halal investing app in the US. Below are posts and pages from forums and
+PROMPT = """You find content ideas for Hyko.ai, a no-code AI agent builder. Below are posts and pages from forums and
 Q&A sites about {topic}.
 
 List the real questions people ask in them that this audience would ask:
@@ -91,8 +107,8 @@ English, under 25 words, with no names, places or other personal details. Leave 
 {topic}, questions this audience would not ask, and repeats of a question already listed.
 Answer with only a JSON array, one item per question, no other text. Each item: {{"n": the number of the result that asks
 it, "question": the question, "angle": one sentence on a post or short video that would answer it for this audience}}.
-The angle is about what to explain, not about Wasat: never name a Wasat feature, tool, course or portfolio, since you
-don't know which exist.
+The angle is about what to explain, not about Hyko: never name a Hyko feature, price or customer, and never attack
+another tool.
 Answer [] when no result asks such a question.
 
 {results}"""
@@ -177,7 +193,7 @@ def keyword_questions(topic: Topic, hits: list[SearchHit]) -> list[dict[str, Any
     """Without the AI: results whose title is a question about the topic, kept as the title says it."""
     found = []
     for hit in hits:
-        title = re.sub(r"\s*[|:–—-]\s*(r/\w+|reddit|quora|bogleheads.*|stack exchange.*|islamqa.*)$", "", hit.title.strip(), flags=re.I)
+        title = re.sub(r"\s*[|:–—-]\s*(r/\w+|reddit|quora|indie hackers|hacker news|stack exchange.*|n8n community.*)$", "", hit.title.strip(), flags=re.I)
         if not topic.words.search(f"{title} {hit.text}"):
             continue
         if "?" in title:

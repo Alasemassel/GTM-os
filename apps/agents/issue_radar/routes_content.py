@@ -1,4 +1,4 @@
-"""Agent 4's routes: edit the audiences, search for the questions they ask, and sort the questions found."""
+"""The content agent's routes: edit the audiences, search for the questions they ask, and sort the questions found."""
 
 import io
 from typing import Literal, Optional
@@ -16,7 +16,7 @@ from .search_job import begin, in_background, request_stop
 
 router = APIRouter(prefix="/api/content")
 
-TopicKey = Literal["islamic", "us"]
+TopicKey = Literal["ai_agents", "automation", "sovereignty"]
 Status = Literal["new", "saved", "used", "dismissed"]
 MAX_AUDIENCES = 20
 

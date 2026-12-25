@@ -25,7 +25,7 @@ def parse_time(value: str) -> datetime:
 
 
 # Stores to read, in order. Each is read only if the app is listed there under its own name.
-COUNTRIES = ("us", "gb", "ae", "sa", "ca", "au")
+COUNTRIES = ("us", "gb", "fr", "ca", "au")  # as stores.IOS_COUNTRIES
 PAGES = 10  # Apple's feed stops at 10 pages of 50 reviews
 
 

@@ -1,11 +1,10 @@
 """The Decisions page: the agents grouped by the decision they feed, not by agent.
 
-Product (Issue Radar): which competitor pain to fix or promise. Compliance (Israel screen): which holdings need a ruling.
-Growth (Content ideas, MSA and mosque finders, Conferences): what to say, to whom, where, and in which places first.
+Product (Issues Radar): which competitor pain to turn into a Hyko feature. Growth (marketing content ideas, the Starter
+Pack finder, the events finder): what to say, to whom, where, and in which countries first.
 
 Every part answers for one period: what's new this week (found in the last 7 days), the last 12 months (the default,
-so years-old reviews don't drown out today's problems), or all time. Rulings on holdings are kept here: they are the
-one decision no agent had a place for. A hibernated agent's part is left out of the page.
+so years-old reviews don't drown out today's problems), or all time. A hibernated agent's part is left out of the page.
 """
 
 import math
@@ -14,17 +13,18 @@ from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends
 from sqlmodel import Session, func, select
 
 from .db import get_session
 from .hibernate import hibernated
 from .models import (
-    Audience, Complaint, Conference, ContentQuestion, Issue, OutreachOrg, ScreenCheck, ScreenFinding, ScreenRuling, ScreenRun, StoreReview,
+    Audience, Complaint, Conference, ContentQuestion, Issue, OutreachOrg, StoreReview,
     TrackedApp, utcnow,
 )
+from .content import TOPICS
 from .no_ai import OTHER, THEMES
+from .outreach import STATES
 from .outreach_quality import usable_contact
 from .quality import undated
 
@@ -32,11 +32,8 @@ router = APIRouter(prefix="/api/decisions")
 
 TOP_ISSUES = 6
 RISING = 3
-TOP_HOLDINGS = 8
 TOP_PLACES = 6
-PLURAL = {"msa": "msas", "mosque": "mosques", "network": "networks"}  # an outreach kind, as counted per place
-CHANNELS = ("reddit.com", "stackexchange.com", "bogleheads.org", "islamqa.info")
-Ruling = Literal["exclude", "watch", "clear"]
+CHANNELS = ("reddit.com", "stackexchange.com", "quora.com", "indiehackers.com", "ycombinator.com", "community.n8n.io")
 Period = Literal["week", "year", "all"]
 PERIOD_DAYS = {"week": 7, "year": 365}
 AIM = 8  # specific issues ranked for the product decision
@@ -45,12 +42,8 @@ NEXT_QUESTIONS = 6
 CONTACT_FIRST = 8
 # Buckets that hold complaints naming no specific problem: counted, never ranked. The first is pipeline.GENERAL's title.
 NOISE_TITLES = frozenset({"general dissatisfaction, no detail", OTHER[1].lower()})
-AREAS = ("Reliability", "Funding", "Fees", "Support", "Trust", "UX", "Tax")
+AREAS = ("Reliability", "Pricing", "Learning", "Integrations", "Support", "Privacy", "UX")
 NO_AREA = "No specific problem"
-
-
-class RulingBody(BaseModel):
-    ruling: Optional[Ruling] = None  # None takes the ruling back
 
 
 def channel(url: str) -> str:
@@ -231,44 +224,6 @@ def product(session: Session, now: datetime, period: Period) -> dict:
     }
 
 
-def flagged(session: Session, run_id: int) -> set[str]:
-    return set(session.exec(select(ScreenFinding.ticker).where(ScreenFinding.run_id == run_id)).all())
-
-
-def compliance(session: Session, now: datetime, period: Period) -> dict:
-    """The latest finished screen's holdings with evidence. A holding's stake is its fund weight times its findings: a
-    heavy holding with lots of evidence comes first. New means the screen before this one didn't flag it; this week
-    shows only those, if the screen finished this week."""
-    runs = session.exec(select(ScreenRun).where(ScreenRun.status.in_(("completed", "partial"))).order_by(ScreenRun.id.desc())).all()
-    if not runs:
-        return {"run_id": None, "finished_at": None, "holdings": [], "unruled": 0}
-    run = runs[0]
-    before = flagged(session, runs[1].id) if len(runs) > 1 else set()
-    weights = {check.ticker: check.weight for check in session.exec(select(ScreenCheck).where(ScreenCheck.run_id == run.id)).all()}
-    kinds: dict[str, Counter[str]] = defaultdict(Counter)
-    names: dict[str, str] = {}
-    for finding in session.exec(select(ScreenFinding).where(ScreenFinding.run_id == run.id)).all():
-        kinds[finding.ticker][finding.kind] += 1
-        names[finding.ticker] = finding.company
-    tickers = list(kinds)
-    if period == "week":
-        fresh = run.finished_at is not None and aware(run.finished_at, now) >= now - timedelta(days=7)
-        tickers = [ticker for ticker in tickers if fresh and ticker not in before]
-    rulings = {ruling.ticker: ruling for ruling in session.exec(select(ScreenRuling)).all()}
-    count = lambda ticker: sum(kinds[ticker].values())  # noqa: E731
-    holdings = sorted(tickers, key=lambda ticker: (-weights.get(ticker, 0.0) * count(ticker), -count(ticker), ticker))
-    return {
-        "run_id": run.id, "finished_at": run.finished_at.isoformat() if run.finished_at else None,
-        "holdings": [
-            {"ticker": ticker, "company": names[ticker], "weight": round(weights.get(ticker, 0.0), 2), "findings": count(ticker),
-             "kinds": sorted(kinds[ticker]), "ruling": rulings[ticker].ruling if ticker in rulings else None,
-             "new": bool(before) and ticker not in before}
-            for ticker in holdings[:TOP_HOLDINGS]
-        ],
-        "unruled": sum(1 for ticker in holdings if ticker not in rulings),
-    }
-
-
 def messaging(session: Session, now: datetime, period: Period) -> dict:
     """What people ask, by audience and topic, and where they ask it."""
     questions = session.exec(
@@ -293,7 +248,7 @@ def messaging(session: Session, now: datetime, period: Period) -> dict:
             for question in ready[:NEXT_QUESTIONS]
         ],
         "audiences": [
-            {"name": name, "islamic": grid[name]["islamic"], "us": grid[name]["us"], "channels": {key: where[name][key] for key in (*CHANNELS, "other")}}
+            {"name": name, "topics": {topic: grid[name][topic] for topic in TOPICS}, "channels": {key: where[name][key] for key in (*CHANNELS, "other")}}
             for name in audiences
         ],
         "new_this_week": sum(1 for question in questions if aware(question.found_at, now) >= now - timedelta(days=7)),
@@ -302,8 +257,8 @@ def messaging(session: Session, now: datetime, period: Period) -> dict:
 
 
 def field(session: Session, now: datetime, period: Period) -> dict:
-    """Where to go first: metros (city and state) and states, ranked by strong MSAs and mosques, with the upcoming US
-    events in each metro, and the outreach pipeline."""
+    """Where to go first: countries and cities ranked by strong Starter Pack organizations, with the upcoming events in
+    each country, and the outreach pipeline."""
     orgs = session.exec(select(OutreachOrg)).all()
     week = [org for org in orgs if aware(org.found_at, now) >= now - timedelta(days=7)]
     if period == "week":
@@ -311,47 +266,41 @@ def field(session: Session, now: datetime, period: Period) -> dict:
     strong = [org for org in orgs if org.fit >= 4 and org.status != "not_for_us"]
     events = sorted(
         session.exec(
-            select(Conference).where(Conference.country == "United States", Conference.stage.in_(("found", "interested", "going")), Conference.start_date >= date.today())
+            select(Conference).where(Conference.stage.in_(("found", "interested", "going")), Conference.start_date >= date.today())
         ).all(),
         key=lambda event: event.start_date,
     )
-    states: dict[str, dict] = defaultdict(lambda: {"msas": 0, "mosques": 0, "networks": 0, "cities": Counter()})
-    metros: dict[tuple[str, str], dict] = defaultdict(lambda: {"msas": 0, "mosques": 0, "networks": 0, "events": []})
+    countries: dict[str, dict] = defaultdict(lambda: {"orgs": 0, "cities": Counter(), "events": []})
+    cities: dict[tuple[str, str], dict] = defaultdict(lambda: {"orgs": 0})
     for org in strong:
-        kind = PLURAL.get(org.kind)
-        if kind is None:
-            continue
-        states[org.state][kind] += 1
+        countries[org.state]["orgs"] += 1
         city = org.city.strip()
         if city:
-            states[org.state]["cities"][city] += 1
-            metros[(city.lower(), org.state)][kind] += 1
-            metros[(city.lower(), org.state)].setdefault("city", city)
-    for event in events:  # an event counts for the metros in its city
-        for (city, _state), metro in metros.items():
-            if event.city and event.city.split(",")[0].strip().lower() == city:
-                metro["events"].append(event.name)
-    orgs_in = lambda place: place["msas"] + place["mosques"] + place["networks"]  # noqa: E731
-    ranked_states = sorted(states.items(), key=lambda item: (-orgs_in(item[1]), item[0]))[:TOP_PLACES]
-    ranked_metros = sorted(metros.items(), key=lambda item: (-(orgs_in(item[1]) + len(item[1]["events"])), item[0]))[:TOP_PLACES]
+            countries[org.state]["cities"][city] += 1
+            cities[(city.lower(), org.state)]["orgs"] += 1
+            cities[(city.lower(), org.state)].setdefault("city", city)
+    names = {country.name.lower(): code for code, country in STATES.items()}
+    for event in events:  # an event counts for the country it is in
+        code = names.get(event.country.strip().lower())
+        if code in countries:
+            countries[code]["events"].append(event.name)
+    ranked = sorted(countries.items(), key=lambda item: (-(item[1]["orgs"] + len(item[1]["events"])), item[0]))[:TOP_PLACES]
+    ranked_cities = sorted(cities.items(), key=lambda item: (-item[1]["orgs"], item[0]))[:TOP_PLACES]
     status = Counter(org.status for org in orgs)
     reachable = sorted((org for org in strong if org.status == "new" and usable_contact(org.contact)), key=lambda org: (-org.fit, -org.seen, org.name))
     return {
         "contact": [
-            {"id": org.id, "kind": org.kind, "name": org.name, "school": org.school, "city": org.city, "state": org.state,
+            {"id": org.id, "kind": org.kind, "name": org.name, "type": org.school, "city": org.city, "country": org.state,
              "fit": org.fit, "why": org.why, "contact": org.contact, "url": org.url}
             for org in reachable[:CONTACT_FIRST]
         ],
         "reachable": len(reachable),
-        "all_states": [{"state": state, "msas": place["msas"], "mosques": place["mosques"], "networks": place["networks"]} for state, place in sorted(states.items())],
-        "states": [
-            {"state": state, "msas": place["msas"], "mosques": place["mosques"], "networks": place["networks"], "cities": [city for city, _ in place["cities"].most_common(3)]}
-            for state, place in ranked_states
+        "countries": [
+            {"country": code, "name": STATES[code].name if code in STATES else code, "orgs": place["orgs"],
+             "cities": [city for city, _ in place["cities"].most_common(3)], "events": place["events"]}
+            for code, place in ranked
         ],
-        "metros": [
-            {"city": metro["city"], "state": state, "msas": metro["msas"], "mosques": metro["mosques"], "networks": metro["networks"], "events": metro["events"]}
-            for (_city, state), metro in ranked_metros
-        ],
+        "cities": [{"city": place["city"], "country": code, "orgs": place["orgs"]} for (_city, code), place in ranked_cities],
         "pipeline": {"found": len(orgs), "strong": len(strong), "contacted": status["contacted"] + status["talking"], "partners": status["partner"]},
         "events": [{"name": event.name, "start_date": event.start_date.isoformat(), "city": event.city, "stage": event.stage} for event in events[:3]],
         "new_this_week": len(week),
@@ -384,26 +333,7 @@ def decisions(period: Period = "year", session: Session = Depends(get_session)) 
         "period": period,
         "hibernated": hibernated(session),
         "product": {**product(session, now, period), **problems(session, now, period)},
-        "compliance": compliance(session, now, period),
         "messaging": messaging(session, now, period),
         "field": field(session, now, period),
         "events": events(session, now),
     }
-
-
-@router.put("/rulings/{ticker}")
-def rule(ticker: str, body: RulingBody, session: Session = Depends(get_session)) -> dict:
-    ticker = ticker.strip().upper()
-    if not ticker or len(ticker) > 12:
-        raise HTTPException(422, "No such ticker.")
-    ruling = session.get(ScreenRuling, ticker)
-    if body.ruling is None:
-        if ruling is not None:
-            session.delete(ruling)
-            session.commit()
-        return {"ticker": ticker, "ruling": None}
-    ruling = ruling or ScreenRuling(ticker=ticker, ruling=body.ruling)
-    ruling.ruling, ruling.decided_at = body.ruling, utcnow()
-    session.add(ruling)
-    session.commit()
-    return {"ticker": ticker, "ruling": ruling.ruling}

@@ -13,7 +13,8 @@ def test_read_gives_defaults_on_a_fresh_database(session):
     assert settings.provider == "openrouter"
     assert settings.openrouter_model_id == "nvidia/nemotron-3-ultra-550b-a55b:free"
     assert settings.interview_threshold == 5
-    assert settings.search_trading is False
+    assert settings.search_automation is True
+    assert settings.app_stage == "launched"
     assert settings.openrouter_api_key.get_secret_value() == ""
 
 
@@ -28,7 +29,7 @@ def test_read_gives_defaults_on_a_fresh_database(session):
         ("tavily_api_key", "tvly-0001", {"set": True, "last4": "0001"}),
         ("schedule_time", "18:45", "18:45"),
         ("interview_threshold", 12, 12),
-        ("search_trading", True, True),
+        ("search_automation", False, False),
     ],
 )
 def test_every_setting_saves_and_comes_back(client, key, sent, shown):
@@ -48,14 +49,14 @@ def test_a_refused_change_saves_nothing(client):
 
 
 def test_an_unknown_setting_is_refused(client):
-    response = client.put("/api/settings", json={"serch_trading": True})
+    response = client.put("/api/settings", json={"serch_automation": True})
     assert response.status_code == 422
-    assert response.json()["detail"] == "Unknown setting: serch_trading."
+    assert response.json()["detail"] == "Unknown setting: serch_automation."
 
 
 def test_read_gives_typed_values_after_a_save(client, session):
-    client.put("/api/settings", json={"search_trading": True, "interview_threshold": 3, "groq_api_key": "gsk_abcd"})
+    client.put("/api/settings", json={"search_automation": False, "interview_threshold": 3, "groq_api_key": "gsk_abcd"})
     settings = read(session)
-    assert settings.search_trading is True
+    assert settings.search_automation is False
     assert settings.interview_threshold == 3
     assert settings.groq_api_key.get_secret_value() == "gsk_abcd"

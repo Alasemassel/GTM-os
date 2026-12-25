@@ -1,6 +1,6 @@
 """Tidies the issue board with the model: merges issues that describe the same problem, and gives vague ones a clear
-title. Grouping files complaints 20 at a time, so the same problem can end up as several cards ("Withdrawals take 5+
-days", "Transfer out took two weeks"); this step looks at all the issues together and puts them back together.
+title. Grouping files complaints 20 at a time, so the same problem can end up as several cards ("Workflows fail
+without an error", "Zaps stop silently"); this step looks at all the issues together and puts them back together.
 
 Only cards still in Inbox are merged or renamed. A card the user moved (Focus, Validated...) is never renamed, and when
 its problem has Inbox duplicates they are merged into it, so the user's work stays where it is."""
@@ -18,23 +18,23 @@ from .models import Complaint, Issue
 TIDY_BATCH = 100  # issues the model reads in one call
 MERGE_PASSES = 3  # at most this many passes over the group titles after the first one
 EXAMPLE_CHARS = 140
-THEMES = {"Fees", "Funding", "Support", "Reliability", "Trust", "UX", "Tax", "Other"}
+THEMES = {"Pricing", "Reliability", "Learning", "Integrations", "Privacy", "Support", "UX", "Other"}
 
-TIDY_PROMPT = """You tidy a board of issues: recurring problems users report about investing apps (robo-advisors and
-trading apps). Many issues below describe the same problem in different words, and some have vague titles.
+TIDY_PROMPT = """You tidy a board of issues: recurring problems users report about AI agent builders and
+automation platforms. Many issues below describe the same problem in different words, and some have vague titles.
 
 Issues (id | title | theme | mentions | one example complaint):
 {issues}
 
 Group the issues that describe the same underlying problem, so a product team sees each problem once. Rules:
-- Group by the problem, not by the app or the wording. "Withdrawals take 5+ days" and "Transfer out took two weeks" are
-  one problem; "Withdrawals take too long" and "Withdrawal fees too high" are two.
+- Group by the problem, not by the app or the wording. "Zaps fail silently" and "Workflows stop without an error" are
+  one problem; "Workflows fail silently" and "Failed runs still use credits" are two.
 - No catch-all groups such as "App problems" or "Bad support and fees": one group is one problem.
 - Title each group with the problem in 3 to 8 words: what goes wrong, and where. Never a feeling or a verdict
   ("Terrible", "Misleading", "Worst app"), never an app name. Keep a good existing title when one fits.
 - Issues that only say the app is bad and name no problem go in one group titled "General dissatisfaction, no detail".
 - Every id goes in exactly one group. An issue unlike the others is a group of its own, with a better title if needed.
-- theme: one word (Fees, Funding, Support, Reliability, Trust, UX, Tax, Other).
+- theme: one word (Pricing, Reliability, Learning, Integrations, Privacy, Support, UX, Other).
 Reply with ONLY a JSON list:
 [{{"title": "<title>", "theme": "<theme>", "ids": [<id>, ...]}}]"""
 

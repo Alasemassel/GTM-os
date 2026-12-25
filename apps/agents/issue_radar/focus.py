@@ -1,7 +1,7 @@
-"""The apps Wasat watches most closely, and the extra words each search uses for them.
+"""The competitors Hyko watches most closely, and the extra words each search uses for them.
 
 Every tracked app is searched by its name. A focus app also gets:
-- more spellings, so "Wahed Invest" or "Sarwa Trade" count as the app;
+- more spellings, so "Make.com" or "Zapier Agents" count as the app;
 - the subreddits where its users actually talk, each searched for the app's name;
 - extra web and YouTube searches about the things people complain about for that app;
 - a deeper Reddit read (more posts per search).
@@ -20,7 +20,7 @@ from .models import TrackedApp
 # When the focus words below were added. A focus app last read before this reads its whole first-run period again,
 # once, so the new spellings, subreddits and searches reach back as far as the first run did. Pages already saved are
 # skipped as always. Change this date whenever the words change enough to be worth another full read.
-WORDS_ADDED = datetime(2026, 12, 15, 23, 0, tzinfo=timezone.utc)
+WORDS_ADDED = datetime(2026, 12, 25, 0, 0, tzinfo=timezone.utc)
 
 
 @dataclass(frozen=True)
@@ -32,47 +32,60 @@ class Terms:
 
 
 FOCUS: dict[str, Terms] = {
-    "wahed": Terms(
-        aliases=("Wahed Invest", "Wahed Investment", "wahed.com"),
-        subreddits=("IslamicFinance", "MuslimLounge", "islam", "UKPersonalFinance", "HalalInvesting"),
+    "n8n": Terms(
+        aliases=("n8n.io", "n8n cloud"),
+        subreddits=("n8n", "automation", "selfhosted", "AI_Agents", "nocode"),
         queries=(
-            "Wahed Invest review", "Wahed halal investing experience", "Wahed withdrawal problem", "Wahed fees worth it",
-            "Wahed app login problem", "Wahed gold sukuk review", "Wahed vs Musaffa", "Wahed trustpilot",
+            "n8n review", "n8n problems", "n8n self-hosted issues", "n8n AI agent limitations", "n8n pricing executions",
+            "leaving n8n", "n8n learning curve", "n8n trustpilot",
         ),
     ),
-    "betterment": Terms(
-        aliases=("Betterment app", "Betterment Cash Reserve"),
-        subreddits=("Betterment", "personalfinance", "Bogleheads", "financialindependence", "investing"),
+    "zapier": Terms(
+        aliases=("Zapier Agents", "Zapier Central", "zapier.com"),
+        subreddits=("zapier", "automation", "nocode", "smallbusiness", "AI_Agents"),
         queries=(
-            "Betterment withdrawal delay", "Betterment fees worth it", "Betterment tax loss harvesting problems",
-            "leaving Betterment", "Betterment customer service", "Betterment vs Wealthfront",
+            "Zapier Agents review", "Zapier too expensive tasks", "Zapier zap failing", "leaving Zapier",
+            "Zapier AI agent limitations", "Zapier customer support", "Zapier trustpilot",
         ),
     ),
-    "sarwa": Terms(
-        aliases=("Sarwa Invest", "Sarwa Trade", "Sarwa Save", "sarwa.co"),
-        subreddits=("dubai", "UAE", "abudhabi", "DubaiPersonalFinance", "PersonalFinanceUAE"),
+    "make": Terms(
+        aliases=("Make.com", "Integromat", "Make AI Agents"),
+        subreddits=("Integromat", "automation", "nocode", "AI_Agents"),
         queries=(
-            "Sarwa review UAE", "Sarwa withdrawal problem", "Sarwa fees", "Sarwa halal portfolio review",
-            "Sarwa vs Wahed", "Sarwa trustpilot",
+            "Make.com review", "Make.com operations pricing problem", "Make.com scenario errors", "leaving Make.com",
+            "Make.com AI agents review", "Make.com trustpilot",
         ),
     ),
-    "wealthfront": Terms(
-        aliases=("Wealthfront Cash Account", "Wealthfront app"),
-        subreddits=("wealthfront", "personalfinance", "Bogleheads", "financialindependence", "investing"),
+    "lindy": Terms(
+        aliases=("Lindy AI", "lindy.ai"),
+        subreddits=("AI_Agents", "automation", "nocode", "ProductivityApps"),
         queries=(
-            "Wealthfront withdrawal delay", "Wealthfront fees worth it", "leaving Wealthfront",
-            "Wealthfront customer service", "Wealthfront cash account problems",
+            "Lindy AI review", "Lindy AI credits expensive", "Lindy AI agent problems", "Lindy AI alternatives",
+            "Lindy AI trustpilot",
         ),
     ),
-    "musaffa": Terms(
-        aliases=("Musaffa app", "Musaffa halal", "musaffa.com"),
-        subreddits=("IslamicFinance", "MuslimLounge", "islam", "HalalInvesting"),
+    "relevance ai": Terms(
+        aliases=("Relevance AI", "relevanceai.com"),
+        subreddits=("AI_Agents", "automation", "nocode"),
         queries=(
-            "Musaffa review", "Musaffa halal stock screener accuracy", "Musaffa subscription worth it",
-            "Musaffa app problems", "Musaffa vs Zoya", "Musaffa trustpilot",
+            "Relevance AI review", "Relevance AI pricing problem", "Relevance AI agent issues", "Relevance AI alternatives",
         ),
+    ),
+    "gumloop": Terms(
+        aliases=("Gumloop AI", "gumloop.com"),
+        subreddits=("AI_Agents", "automation", "nocode"),
+        queries=("Gumloop review", "Gumloop credits pricing", "Gumloop problems", "Gumloop alternatives"),
     ),
 }
+
+# The competitors Issues Radar starts with (gtm/ICP.md); the team edits them on GTM OS's Agents tab afterwards.
+DEFAULT_COMPETITORS: tuple[tuple[str, str], ...] = (
+    *((name, "agent_builder") for name in (
+        "Lindy", "Relevance AI", "Gumloop", "MindStudio", "Dust", "Sim AI", "Vellum", "Stack AI", "Botpress",
+        "Microsoft Copilot Studio", "OpenAI Agent Builder", "Mistral Le Chat agents",
+    )),
+    *((name, "automation") for name in ("n8n", "Zapier", "Make", "Activepieces")),
+)
 
 
 def unique(words: list[str]) -> tuple[str, ...]:
@@ -105,3 +118,15 @@ def reread(name_key: str, last: Optional[datetime]) -> Optional[datetime]:
         return last
     moment = last if last.tzinfo else last.replace(tzinfo=timezone.utc)
     return None if moment < WORDS_ADDED else last
+
+
+def seed_competitors(session) -> int:
+    """Adds the default competitors when none are tracked yet, starring the focus ones. Returns how many it added."""
+    from sqlmodel import select
+
+    if session.exec(select(TrackedApp)).first() is not None:
+        return 0
+    for name, kind in DEFAULT_COMPETITORS:
+        session.add(TrackedApp(name=name, name_key=name.lower(), kind=kind, starred=name.lower() in FOCUS))
+    session.commit()
+    return len(DEFAULT_COMPETITORS)

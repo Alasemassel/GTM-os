@@ -15,10 +15,10 @@ def test_rising_rule():
 
 
 def seed(session):
-    app = TrackedApp(name="Robinhood", name_key="robinhood")
+    app = TrackedApp(name="Gumloop", name_key="gumloop")
     session.add(app)
-    slow = Issue(title="Withdrawals are slow", theme="Funding")
-    fees = Issue(title="Fees are unclear", theme="Fees")
+    slow = Issue(title="Runs fail silently", theme="Reliability")
+    fees = Issue(title="Fees are unclear", theme="Pricing")
     session.add(slow)
     session.add(fees)
     session.commit()
@@ -37,16 +37,16 @@ def test_dashboard_counts(client, session):
     slow, fees = seed(session)
     data = client.get("/api/dashboard", params={"now": TODAY.isoformat()}).json()
     top = data["top_issues"]
-    assert [item["title"] for item in top] == ["Withdrawals are slow", "Fees are unclear"]
+    assert [item["title"] for item in top] == ["Runs fail silently", "Fees are unclear"]
     assert top[0]["total"] == 5
     assert len(top[0]["daily"]) == 14
     assert top[0]["daily"][-1] == 2  # today
     assert top[0]["rising"] is True  # 4 mentions in the last 3 days vs 0 before
     assert top[1]["rising"] is False
     assert data["by_source"] == {"reddit": 3, "web": 2, "app_store": 1}
-    assert data["by_app"] == {"Robinhood": 6}
+    assert data["by_app"] == {"Gumloop": 6}
     assert len(data["recent"]) == 6
-    assert data["recent"][0]["issue_title"] in {"Withdrawals are slow", "Fees are unclear"}
+    assert data["recent"][0]["issue_title"] in {"Runs fail silently", "Fees are unclear"}
 
 
 def test_dashboard_empty_state(client):

@@ -28,8 +28,8 @@ def issue(session, title: str, mentions: int, column: str = "inbox", theme: str 
 
 
 def test_duplicates_are_merged_into_the_biggest_and_vague_titles_replaced(session):
-    slow = issue(session, "Withdrawals take 5+ days", 40, theme="Funding")
-    late = issue(session, "Transfer out took two weeks", 3)
+    slow = issue(session, "Runs fail after 5+ steps", 40, theme="Reliability")
+    late = issue(session, "Fixing a broken run took two weeks", 3)
     vague = issue(session, "Terrible", 5)
     session.add(InterviewNote(issue_id=late.id, who="A", date="2026-12-01", said="Slow", pain=4))
     session.commit()
@@ -38,15 +38,15 @@ def test_duplicates_are_merged_into_the_biggest_and_vague_titles_replaced(sessio
     def ask(prompt: str) -> str:
         prompts.append(prompt)
         return json.dumps([
-            {"title": "Withdrawals take too long", "theme": "Funding", "ids": [slow.id, late.id]},
+            {"title": "Runs fail on long workflows", "theme": "Reliability", "ids": [slow.id, late.id]},
             {"title": "General dissatisfaction, no detail", "theme": "Other", "ids": [vague.id]},
         ])
 
     done = tidy_issues(session, ask)
     assert (done.merged, done.renamed) == (1, 2)
-    assert len(prompts) == 1 and f"{slow.id} | Withdrawals take 5+ days | Funding | 40 |" in prompts[0]
+    assert len(prompts) == 1 and f"{slow.id} | Runs fail after 5+ steps | Reliability | 40 |" in prompts[0]
     titles = sorted(card.title for card in session.exec(select(Issue)))
-    assert titles == ["General dissatisfaction, no detail", "Withdrawals take too long"]
+    assert titles == ["General dissatisfaction, no detail", "Runs fail on long workflows"]
     assert len(session.exec(select(Complaint).where(Complaint.issue_id == slow.id)).all()) == 43
     assert session.exec(select(InterviewNote)).one().issue_id == slow.id  # notes move with the complaints
 
@@ -62,7 +62,7 @@ def test_a_card_the_user_moved_keeps_its_title_and_takes_in_its_inbox_duplicates
 
 def test_two_moved_cards_are_never_merged_together(session):
     a = issue(session, "Fees too high", 4, column="focus")
-    b = issue(session, "High management fees", 3, column="validated")
+    b = issue(session, "Credits cost too much", 3, column="validated")
     tidy_issues(session, lambda _p: json.dumps([{"title": "Fees too high", "ids": [a.id, b.id]}]))
     assert len(session.exec(select(Issue)).all()) == 2
 
@@ -119,7 +119,7 @@ class Tidier(FakeAgent):
 
 
 def test_a_regroup_run_searches_nothing_and_tidies(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
+    client.post("/api/apps", json={"name": "n8n"})
     a, b = issue(session, "Fees too high", 2), issue(session, "High fees", 1)
     agent = Tidier({}, json.dumps([{"title": "Fees too high", "ids": [a.id, b.id]}]))
     run = Run(trigger="tidy")
@@ -142,7 +142,7 @@ def test_the_regroup_button_starts_a_run_that_the_schedule_ignores(client, sessi
 
 
 def test_dashboard_top_issues_carry_their_newest_complaints(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
+    client.post("/api/apps", json={"name": "n8n"})
     issue(session, "Fees too high", 12)
     top = client.get("/api/dashboard").json()["top_issues"][0]
     assert top["total"] == 12 and len(top["examples"]) == 8
@@ -150,7 +150,7 @@ def test_dashboard_top_issues_carry_their_newest_complaints(client, session):
 
 
 def test_dashboard_top_issues_count_only_complaints_posted_in_the_chosen_days(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
+    client.post("/api/apps", json={"name": "n8n"})
     old = issue(session, "Fees too high", 5)  # posted Dec 1
     fresh = issue(session, "App crashes on login", 2)
     for row in session.exec(select(Complaint).where(Complaint.issue_id == fresh.id)).all():
@@ -166,7 +166,7 @@ def test_dashboard_top_issues_count_only_complaints_posted_in_the_chosen_days(cl
 
 
 def test_an_issue_page_lists_its_complaints_newest_first_with_their_app(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
+    client.post("/api/apps", json={"name": "n8n"})
     card = issue(session, "Fees too high", 3)
     newest = session.exec(select(Complaint).where(Complaint.issue_id == card.id)).first()
     newest.posted_at = datetime(2026, 12, 9, tzinfo=timezone.utc)
@@ -174,7 +174,7 @@ def test_an_issue_page_lists_its_complaints_newest_first_with_their_app(client, 
     session.commit()
     detail = client.get(f"/api/issues/{card.id}").json()
     assert detail["title"] == "Fees too high" and len(detail["complaints"]) == 3
-    assert detail["complaints"][0]["id"] == newest.id and detail["complaints"][0]["app"] == "Betterment"
+    assert detail["complaints"][0]["id"] == newest.id and detail["complaints"][0]["app"] == "n8n"
 
 
 class Judge(FakeAgent):
@@ -189,7 +189,7 @@ class Judge(FakeAgent):
 
 
 def test_regrouping_drops_forum_text_the_ai_calls_no_complaint_but_keeps_store_reviews(client, session):
-    client.post("/api/apps", json={"name": "Betterment"})
+    client.post("/api/apps", json={"name": "n8n"})
     app_id = session.exec(select(TrackedApp)).one().id
     for n, source in enumerate(("youtube", "google_play")):
         session.add(Complaint(app_id=app_id, source=source, posted_at=utcnow(), text=f"text {n}", content_hash=f"r{n}"))

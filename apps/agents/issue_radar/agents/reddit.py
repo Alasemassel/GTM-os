@@ -25,15 +25,15 @@ MIN_CHARS = 25
 # Market-wide searches with no app name: they find problems with apps not on the watchlist yet, and complaints about
 # watchlist apps that never name them in a title.
 MARKET_QUERIES = (
-    "robo advisor withdrawal problem",
-    "robo advisor fees too high",
-    "robo advisor customer service",
-    "robo advisor account locked",
-    "robo-advisor switched because",
-    "halal investing app problem",
+    "ai agent builder problem",
+    "automation tool too expensive",
+    "zapier alternative because",
+    "n8n workflow keeps failing",
+    "no code ai agent disappointed",
+    "switched automation platform because",
 )
 
-# Signs of actual trouble. Topic words alone (fee, withdrawal, support) are not enough: review articles are full of them.
+# Signs of actual trouble. Topic words alone (pricing, credits, support) are not enough: review articles are full of them.
 PAIN = re.compile(
     r"\b(stuck|frozen|freez\w*|locked|lock(ed)? out|pending|on hold|held|overcharg\w*|charged|hidden (fee|charge|cost)s?|"
     r"too (high|expensive|much|slow|long)|(fees?|charges?|costs?) (are|is|were|was) (high|crazy|insane|ridiculous)|"
@@ -43,14 +43,14 @@ PAIN = re.compile(
     r"can'?t|cannot|couldn'?t|unable|won'?t let|refus\w*|rejected|declined|"
     r"problem\w*|issue\w*|terrible|awful|horrible|worst|bad (experience|service|support)|poor|scam\w*|fraud\w*|"
     r"frustrat\w*|disappoint\w*|annoy\w*|ridiculous|unacceptable|nightmare|regret\w*|mistake|"
-    r"refund\w*|missing|lost (money|my)|losing money|underperform\w*|misleading|rip ?off|"
-    r"closed my|close my account|closing my account|switched (to|from|away)|left (them|betterment|for)|moved (my money|away)|"
+    r"refund\w*|missing|lost (money|my|data|work)|wasted|misleading|rip ?off|hallucinat\w*|"
+    r"closed my|close my account|cancel(l?ed)? my|switched (to|from|away)|left (them|for)|moved (away|off)|"
     r"complain\w*|avoid|warning|beware)\b",
     re.IGNORECASE,
 )
 TOPIC = re.compile(
-    r"\b(fees?|charges?|withdraw\w*|transfer\w*|deposit\w*|support|customer service|account|returns?|performance|"
-    r"tax\w*|1099|rebalanc\w*|interest|\d+ (business )?(days|weeks|months))\b",
+    r"\b(pric\w*|credits?|tasks?|operations?|executions?|billing|subscription|support|customer service|account|"
+    r"workflows?|zaps?|scenarios?|agents?|integrations?|connectors?|api|webhooks?|self.?host\w*|\d+ (business )?(days|weeks|months))\b",
     re.IGNORECASE,
 )
 FIRST_PERSON = re.compile(r"\b(i|i'm|i've|i'd|my|me|mine)\b", re.IGNORECASE)
