@@ -1,0 +1,46 @@
+from datetime import datetime, timedelta, timezone
+
+from . import Assignment, IssueRef, RawComplaint
+
+# (title, theme, text, day offsets back from today at which it is reported). Canned demo data, not real complaints.
+PROBLEMS = [
+    ("Withdrawals take 5+ days", "Funding", "My withdrawal has been pending for days.", [0, 0, 0, 1, 1, 2, 2, 5, 8]),
+    ("Fees are unclear at checkout", "Fees", "I did not see the fee until after I confirmed.", [1, 3, 4, 6, 9, 11]),
+    ("Support never answers", "Support", "I opened a ticket and got no reply.", [0, 2, 3, 3, 4, 7, 10, 12]),
+    ("App logs me out during market hours", "Reliability", "It kicked me out right at the open.", [0, 0, 1]),
+]
+SOURCE_BIAS = {"reddit": 0, "app_store": 1, "review_sites": 2, "web": 3}
+
+
+class DemoAgent:
+    """Deterministic fake data so the dashboard and board can be tried without a model or network."""
+
+    def collect(self, app_name: str, source: str, kind: str = "robo") -> list[RawComplaint]:
+        now = datetime.now(timezone.utc)
+        items = []
+        for index, (title, _theme, text, offsets) in enumerate(PROBLEMS):
+            for position, days_ago in enumerate(offsets):
+                if (position + index + SOURCE_BIAS[source]) % 4 != 0:
+                    continue
+                day = (now - timedelta(days=days_ago)).replace(hour=12, minute=0, second=0, microsecond=0)
+                items.append(
+                    RawComplaint(
+                        url=f"https://demo.invalid/{source}/{app_name}/{index}/{position}",
+                        author=f"demo_user_{position}",
+                        posted_at=day,
+                        text=f"[demo] {app_name}: {text} ({day.date()})",
+                        summary=title,
+                        severity=2,
+                    )
+                )
+        return items
+
+    def assign(self, complaint: RawComplaint, issues: list[IssueRef]) -> Assignment:
+        for issue in issues:
+            if issue.title == complaint.summary:
+                return Assignment(issue_id=issue.id, title=issue.title)
+        theme = next((t for title, t, _x, _o in PROBLEMS if title == complaint.summary), "")
+        return Assignment(issue_id=None, title=complaint.summary, theme=theme)
+
+    def assign_many(self, complaints: list[RawComplaint], issues: list[IssueRef]) -> list[Assignment]:
+        return [self.assign(complaint, issues) for complaint in complaints]
