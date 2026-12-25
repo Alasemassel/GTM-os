@@ -1,31 +1,36 @@
 ---
 name: hyko-radar
-description: Read Hyko's research agents (Issue Radar in hyko-agents) - competitor complaint issues, the decisions summary, content questions, events, MSA and mosque finds, and run history - through GTM OS or Issue Radar's own API. Read only. Use for "what are people complaining about", "top Wahed issues", "content ideas for new investors", "upcoming Islamic finance events", "what did the MSA finder find", "which state first".
+description: Read Hyko's research agents (the Agents tab, apps/agents) - Issues Radar's competitor complaint issues, the decisions summary, This week's queue, Starter Pack organizations, events, SEO priorities and run history - through GTM OS's API. Read only. Use for "what are people complaining about in Zapier/n8n", "which competitor pain should Hyko build for", "content ideas for CIOs", "upcoming AI events in Paris", "what did the Starter Pack finder find", "which country first".
 ---
 
-# Hyko radar (read Issue Radar)
+# Hyko radar (read the research agents)
 
-Issue Radar runs six agents: competitor complaints (radar), the SPUS holdings
-screen, conferences, content questions, MSA finder and mosque finder. This skill
-only reads what they found. Starting runs is a human click on the Agents page.
+GTM OS runs five agents: Issues Radar (complaints about competing AI agent builders
+and automation platforms), the LinkedIn finder, the Starter Pack finder, marketing
+content ideas and the events finder. This skill only reads what they found.
+Starting runs is a human click on the Agents page (or the agent's chat there).
 
-1. Read `gtm/RULES.md` (Hyko claims) and `gtm/ICP.md`.
-2. Pick the endpoint. Through GTM OS (signed in, `/api/hyko-agents/...`):
+1. Read `gtm/RULES.md` (Hyko claims, the LinkedIn exception) and `gtm/ICP.md`.
+2. Read through GTM OS, signed in (`/api/hyko-agents/...`). The engine itself has
+   no published port.
    - Agents and their state: `GET /api/hyko-agents/status`
-   - Run history with progress and notes: `GET /api/hyko-agents/runs/{radar|screen|conferences|content|msa|mosque}`
-   - MSAs or mosques found: `GET /api/hyko-agents/orgs/{msa|mosque}`
+   - Run history with progress and notes: `GET /api/hyko-agents/runs/{radar|linkedin|starter|content|conferences}`
+   - Starter Pack organizations: `GET /api/hyko-agents/orgs/starter`
    - Events board: `GET /api/hyko-agents/events`
-
-   For data the proxy does not pass (issues, decisions, questions), call Issue Radar
-   directly on this machine (`http://localhost:8010`, local only, read-only GETs):
-   - Decisions summary (product, compliance, growth): `GET /api/decisions?period=week|year|all`
-   - Complaint issues: `GET /api/issues` and `GET /api/issues/{id}` (evidence links)
-   - Content questions: `GET /api/content/questions` (filter by audience)
-   - Competitor page: `GET /api/competitors/{app_slug}`
+   - This week's queue per agent: `GET /api/hyko-agents/views/week`
+   - Decisions (product issues ranked, content questions, countries first):
+     `GET /api/hyko-agents/views/decisions?period=week|year|all`
+   - SEO: `GET /api/hyko-agents/views/{seo-status|seo-dashboard|seo-priorities|seo-posts}`
+   - Competitors Issues Radar tracks: `GET /api/hyko-agents/competitors`
+   - The finds are also copied into workbooks: "Competitor issues", "LinkedIn
+     leads", "Starter Pack prospects", "Content ideas", "Events" (read them with
+     the MCP workbook tools).
 3. Answer with numbers and links from those responses only. Quote complaint text
-   without who wrote it. Never name a private person.
-4. Turn findings into next steps that respect the claims rules: a pain point
-   becomes "what Hyko is designed to do differently", never an attack, never a
-   performance claim. Mention a holding only if the holdings screen has a ruling.
-5. If an endpoint fails or is empty, say so (for example "Issue Radar is not
-   running" or "no runs yet") instead of guessing.
+   without who wrote it. Never name a private person outside the LinkedIn leads
+   and Starter Pack workbooks, and never suggest messaging someone the rules
+   exclude (LinkedIn: US people only, first message written by hand).
+4. Turn findings into next steps that respect the claims rules: a competitor's pain
+   becomes "what Hyko is designed to do differently" or a feature idea for the
+   product team, never an attack, never a number about a competitor.
+5. If an endpoint fails or is empty, say so (for example "the agents service is
+   not running" or "no runs yet") instead of guessing.
