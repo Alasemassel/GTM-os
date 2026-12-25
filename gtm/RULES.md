@@ -28,7 +28,16 @@ source; treat them as "consent required" until a human checks them.
   draft; a human sends. `send_email` and `enroll_leads` also ask for approval
   in `.claude/settings.json`.
 - Automate LinkedIn in any form (LinkedIn User Agreement §8.2), or scrape
-  behind a login or with fake accounts.
+  behind a login or with fake accounts. One exception, below.
+
+**Exception: the LinkedIn finder** (approved by Alexios, 2026-12-25). The
+LinkedIn finder and the Starter Pack finder's people search (`apps/agents`,
+Agents tab) may search public LinkedIn posts, comments and profiles through
+Apify, within their spending cap. They only find people: nothing sends a
+connection request or a message, from any tool. A person writes each first
+message by hand, from their own LinkedIn account, to US people only. Anyone
+who says no or does not answer is marked `not_for_us` and never contacted again.
+
 - Cold SMS or cold calls with an artificial voice, anywhere.
 - Invent facts about a company or a person. If a source does not say it, the
   draft does not say it.

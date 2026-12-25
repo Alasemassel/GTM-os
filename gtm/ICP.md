@@ -65,6 +65,32 @@ B2B. Segments from the site: professionals, teams, enterprises.
 | Independent experts | Freelance and independent professionals ready to change how they work | Starter Pack |
 | White label | Enterprises that want their own branded AI agent platform for their own staff (not for resale): large groups, banks, telcos, public bodies, large regulated firms **(default, to confirm)** | Hyko under your logo and colours, self-hosted in your own house |
 
+## Competitors (Issues Radar defaults)
+
+The Issues Radar agent tracks complaints about these, to turn them into Hyko
+features. Editable on the Agents tab. Source: 2026 comparison articles
+(braintrust.dev, activepieces.com, simular.ai, vellum.ai, gumloop.com). Never
+attack them or quote numbers about them unless sourced and dated (`RULES.md`).
+
+| Kind | Competitors |
+|---|---|
+| Agent builders | Lindy, Relevance AI, Gumloop, MindStudio, Dust, Sim AI, Vellum, Stack AI, Botpress, Microsoft Copilot Studio, OpenAI Agent Builder, Mistral Le Chat agents |
+| Automation platforms | n8n, Zapier (Zapier Agents), Make, Activepieces |
+
+## Starter Pack fit (Starter Pack prospect finder)
+
+A good Starter Pack prospect is an individual or a very small team:
+independent experts, freelance consultants, fractional executives
+(CFO, COO, CMO), small consulting boutiques and agency owners, who do expert
+knowledge work every week and say they want AI to take over part of it.
+No developer skills needed. Signals: posts about wanting to automate their own
+work, trying ChatGPT or agents for clients, time lost on reports, research or
+admin. Organisation channels that reach them: freelance and independent-expert
+networks, professional associations and orders, coworking and founder
+communities, consulting boutiques. Fit 5 = independent expert actively asking
+how to use AI agents in their work; 1 = large-company employee with no sign of
+interest **(default, to confirm)**.
+
 ## Default targeting
 
 | Field | Value |
