@@ -23,11 +23,18 @@ func signalID(w WatchRow, ev DetectedEvent) string {
 	return SignalEventID(w.WorkspaceID, w.Kind, StableCompanyID(rc, w.Target), ev.SignalType, ev.NaturalEventID)
 }
 
-// cleanEvents drops headlines matching the workspace's
-// exclude terms and near-duplicates (same normalised headline as a signal of the
-// last 14 days or an earlier item of this batch). A re-polled item (same signal
-// id) is left to EmitEvents, which counts it as a dupe. tx is the workspace's.
-func cleanEvents(ctx context.Context, tx pgx.Tx, w WatchRow, evs []DetectedEvent, terms []string, now time.Time) ([]DetectedEvent, int, error) {
+// cleanEvents drops headlines matching the workspace's exclude terms (unless
+// they name a competitor), headlines that name none of its include terms
+// (off-topic; no include terms keeps all), and repeats: the same story as a
+// signal of the last 14 days or an earlier item of this batch (same normalised
+// headline, or signalfilter.SameStory). A re-polled item (same signal id) is
+// left to EmitEvents, which counts it as a dupe. tx is the workspace's; it holds
+// the workspace's signal lock until it commits, so two watches polled at once
+// cannot both save one story.
+func cleanEvents(ctx context.Context, tx pgx.Tx, w WatchRow, evs []DetectedEvent, terms, include []string, now time.Time) ([]DetectedEvent, int, error) {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('signals:' || $1::text, 0))`, w.WorkspaceID); err != nil {
+		return nil, 0, fmt.Errorf("poller: signal lock: %w", err)
+	}
 	recent, err := gen.New(tx).SignalsSince(ctx, float64(now.Add(-dupWindow).Unix()))
 	if err != nil {
 		return nil, 0, fmt.Errorf("poller: recent signals: %w", err)
@@ -44,8 +51,16 @@ func cleanEvents(ctx context.Context, tx pgx.Tx, w WatchRow, evs []DetectedEvent
 		key := signalfilter.Normalize(ev.Title)
 		id := signalID(w, ev)
 		prev, dup := seen[key]
-		if signalfilter.Excluded(ev.Title+" "+ev.Source, terms) ||
-			(key != "" && dup && prev != id) {
+		if key != "" && !dup {
+			for k, sid := range seen {
+				if sid != id && signalfilter.SameStory(key, k) {
+					prev, dup = sid, true
+					break
+				}
+			}
+		}
+		if signalfilter.Skipped(ev.Title+" "+ev.Source, terms) ||
+			!signalfilter.Relevant(ev.Title+" "+ev.Description, include) || (key != "" && dup && prev != id) {
 			skipped++
 			continue
 		}

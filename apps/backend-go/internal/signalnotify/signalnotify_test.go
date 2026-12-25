@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestFormat(t *testing.T) {
@@ -126,7 +127,9 @@ func TestNotify(t *testing.T) {
 		w.WriteHeader(204)
 	}))
 	defer srv.Close()
-	items := []Item{{Company: "Acme", Type: "event", Title: "t"}, {Company: "B", Type: "hiring", Title: "h"}}
+	now := time.Now().Unix()
+	items := []Item{{Company: "Acme", Type: "event", Title: "t", At: now - 3600}, {Company: "B", Type: "hiring", Title: "h", At: now},
+		{Company: "Undated", Type: "event", Title: "u"}, {Company: "Old", Type: "event", Title: "o", At: now - 100*24*3600}}
 	allowAll := func(*url.URL) bool { return true }
 
 	// posts, filtered, mentions disabled
@@ -134,6 +137,7 @@ func TestNotify(t *testing.T) {
 		WebhookKey: {srv.URL, "workspace"}, TypesKey: {"event", "workspace"}}}
 	n.Notify(context.Background(), "ws", items)
 	if len(got) != 1 || !strings.Contains(got[0]["content"].(string), "**Acme**") || strings.Contains(got[0]["content"].(string), "**B**") ||
+		strings.Contains(got[0]["content"].(string), "Undated") || strings.Contains(got[0]["content"].(string), "**Old**") ||
 		fmt.Sprint(got[0]["allowed_mentions"]) != "map[parse:[]]" {
 		t.Fatalf("got %v", got)
 	}
@@ -173,5 +177,22 @@ func TestSend(t *testing.T) {
 	guarded := &Notifier{Client: srv.Client(), Secrets: fakeSecrets{WebhookKey: {srv.URL, "workspace"}}}
 	if err := guarded.Send(context.Background(), "ws", "x"); !errors.Is(err, ErrNotDiscord) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestRecent(t *testing.T) {
+	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	items := []Item{
+		{Title: "today", At: now.Unix()},
+		{Title: "89 days", At: now.Add(-89 * 24 * time.Hour).Unix()},
+		{Title: "91 days", At: now.Add(-91 * 24 * time.Hour).Unix()},
+		{Title: "no date"},
+	}
+	var kept []string
+	for _, it := range Recent(items, now) {
+		kept = append(kept, it.Title)
+	}
+	if strings.Join(kept, ",") != "today,89 days" {
+		t.Fatalf("kept %v", kept)
 	}
 }

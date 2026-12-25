@@ -24,6 +24,9 @@ const (
 	// TypesKey is the optional, non-secret comma-separated list of signal types to post.
 	TypesKey = "DISCORD_SIGNAL_TYPES"
 
+	// MaxAge is the oldest signal Discord gets: older news, or news with no date of its own, stays in GTM OS only.
+	MaxAge = 90 * 24 * time.Hour
+
 	maxLines    = 10
 	maxChars    = 1900
 	maxTitle    = 120
@@ -155,6 +158,18 @@ func Format(items []Item) []string {
 	return msgs
 }
 
+// Recent keeps the items with a date of their own (At > 0) from the last MaxAge before now.
+func Recent(items []Item, now time.Time) []Item {
+	oldest := now.Add(-MaxAge).Unix()
+	var out []Item
+	for _, it := range items {
+		if it.At > 0 && it.At >= oldest {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
 // Filter keeps the items whose type is listed in types (comma-separated; blank keeps all).
 func Filter(items []Item, types string) []Item {
 	want := map[string]bool{}
@@ -240,7 +255,7 @@ func (n *Notifier) Notify(ctx context.Context, ws string, items []Item) {
 		n.log().Warn("signal notify: signal types lookup failed", "workspace_id", ws)
 		return
 	}
-	if items = Filter(items, types); len(items) == 0 {
+	if items = Recent(Filter(items, types), time.Now()); len(items) == 0 {
 		return
 	}
 	for _, msg := range Format(items) {

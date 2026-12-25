@@ -45,6 +45,13 @@ func TestOptionsFromEnv(t *testing.T) {
 	if o.RuntimeLogin != nil {
 		t.Fatal("provisioning enabled by 0")
 	}
+	if o.AgentsLogin != nil {
+		t.Fatal("agents login without its password")
+	}
+	o, _ = optionsFromEnv(envOf(map[string]string{"HYKO_AGENTS_DB_PASSWORD": "apw"}))
+	if o.AgentsLogin == nil || o.AgentsLogin.User != "hyko_agents" || o.AgentsLogin.Password != "apw" {
+		t.Fatalf("agents login: %+v", o.AgentsLogin)
+	}
 }
 
 func TestRunRequiresDatabaseURL(t *testing.T) {

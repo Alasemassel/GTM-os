@@ -4089,7 +4089,7 @@
      "source": "rss",
      "source_url": "https://feeds.example.com/news.xml",
      "weight": 5,
-     "occurred_at": "now",
+     "occurred_at": 0,
      "lead_id": null,
      "company": ""
     }
@@ -4156,7 +4156,7 @@
   },
   {
    "detector": "feed",
-   "name": "entry_published_zero_uses_now",
+   "name": "entry_published_zero_stays_undated",
    "watch": {
     "cursor": {
      "bootstrapped": true
@@ -4195,7 +4195,7 @@
      "source": "rss",
      "source_url": "l",
      "weight": 5,
-     "occurred_at": "now",
+     "occurred_at": 0,
      "lead_id": null,
      "company": ""
     }

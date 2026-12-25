@@ -30,14 +30,20 @@ func TestHykoAgentsPassesOnlyAllowlistedPaths(t *testing.T) {
 		upstream          string
 	}{
 		{"status", "", "", h.status, 202, "GET /api/agents/status"},
-		{"run msa", "msa", "", h.run, 202, "POST /api/agents/msa/run"},
+		{"run starter", "starter", "", h.run, 202, "POST /api/agents/starter/run"},
 		{"run unknown", "../admin", "", h.run, 404, ""},
-		{"orgs mosque", "", "mosque", h.orgs, 202, "GET /api/outreach/mosque/orgs"},
+		{"run dropped agent", "screen", "", h.run, 404, ""},
+		{"orgs starter", "", "starter", h.orgs, 202, "GET /api/outreach/starter/orgs"},
 		{"orgs unknown", "", "x?y=1", h.orgs, 404, ""},
+		{"orgs dropped kind", "", "network", h.orgs, 404, ""},
 		{"events", "", "", h.events, 202, "GET /api/conferences/board"},
 		{"runs radar", "radar", "", h.runs, 202, "GET /api/runs"},
-		{"runs mosque", "mosque", "", h.runs, 202, "GET /api/outreach/mosque/searches"},
+		{"runs linkedin", "linkedin", "", h.runs, 202, "GET /api/linkedin/searches"},
+		{"runs starter", "starter", "", h.runs, 202, "GET /api/outreach/starter/searches"},
+		{"runs content", "content", "", h.runs, 202, "GET /api/content/searches"},
+		{"runs conferences", "conferences", "", h.runs, 202, "GET /api/conferences/searches"},
 		{"runs unknown", "x", "", h.runs, 404, ""},
+		{"pause unknown", "x", "", h.pause, 404, ""},
 	}
 	for _, c := range cases {
 		hits = nil
@@ -81,4 +87,22 @@ func TestHykoAgentsUnsetURLRegistersNothing(t *testing.T) {
 func TestHykoAgentsRoutesRegister(t *testing.T) {
 	r := httpx.NewRouter()
 	RegisterHykoAgents(r, Deps{Config: config.APIConfig{HykoAgentsURL: "http://hyko-agents:8000"}})
+}
+
+func TestHykoAgentsPauseAndResume(t *testing.T) {
+	var hits []string
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits = append(hits, r.Method+" "+r.URL.RequestURI())
+		_, _ = w.Write([]byte(`["radar"]`))
+	}))
+	defer up.Close()
+	h := hykoAgents{base: up.URL, client: up.Client()}
+	for _, m := range []string{http.MethodPut, http.MethodDelete} {
+		req := httptest.NewRequest(m, "/api/hyko-agents/radar/pause", nil)
+		req.SetPathValue("agent", "radar")
+		h.pause(httptest.NewRecorder(), req)
+	}
+	if got := strings.Join(hits, ","); got != "PUT /api/agents/radar/hibernate,DELETE /api/agents/radar/hibernate" {
+		t.Fatalf("upstream %q", got)
+	}
 }

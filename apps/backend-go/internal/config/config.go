@@ -372,10 +372,10 @@ type APIConfig struct {
 	// EgressAllowHosts is EGRESS_ALLOW_HOSTS: exact host[:port] operator entries that skip the private-address
 	// block on API-side outbound clients (copilot LLM, person intel, scrape stats), as on the worker.
 	EgressAllowHosts []string
-	// HykoAgentsURL is HYKO_AGENTS_URL, the internal base URL of the hyko-agents (Issue Radar) service,
+	// HykoAgentsURL is HYKO_AGENTS_URL, the internal base URL of the hyko-agents service (the research agents engine),
 	// e.g. http://hyko-agents:8000. Empty disables the /api/hyko-agents routes.
 	HykoAgentsURL string
-	// HykoAgentsPublicURL is HYKO_AGENTS_PUBLIC_URL, where a browser opens Issue Radar's own screens.
+	// HykoAgentsPublicURL is HYKO_AGENTS_PUBLIC_URL, where a browser opens the agents engine's own screens.
 	HykoAgentsPublicURL string
 	// ClaudeRunnerURL is CLAUDE_RUNNER_URL, the internal claude-runner sidecar (e.g. http://claude-runner:8787).
 	// Empty turns Claude Code chat off. ClaudeRunnerToken is INTERNAL_SERVICE_TOKEN, sent as X-Runner-Token.

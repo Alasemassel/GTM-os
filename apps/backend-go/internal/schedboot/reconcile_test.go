@@ -71,7 +71,7 @@ func TestSubsystemsOrderMatchesPython(t *testing.T) {
 	for _, s := range (schedboot.Deps{}).Subsystems() {
 		names = append(names, s.Name)
 	}
-	want := "signal_scan,automations,outreach,outreach_inbound,intent_poller,source_health,audiences,retention,playbooks,discord_weekly_report"
+	want := "signal_scan,automations,outreach,outreach_inbound,intent_poller,source_health,audiences,retention,playbooks,discord_weekly_report,agents_schedule"
 	if strings.Join(names, ",") != want {
 		t.Fatalf("subsystems = %v", names)
 	}

@@ -215,25 +215,83 @@ destination-bound tokens that CRMs use to call back. CRM import and push are in
 
 ## Fork additions (this branch)
 
-### hyko-agents proxy (Issue Radar, from the earlier Hyko setup)
+### Research agents (hyko-agents)
 
-`api/hykoagents.go` passes a fixed allowlist of endpoints through to the
-hyko-agents service (Issue Radar), so the browser never talks to it directly
-and no request path or query reaches it:
+The research agents run in their own engine, `apps/agents/` (Python, FastAPI),
+Compose service `hyko-agents`, on the internal network only: no published port
+and no web app of its own. Five agents: `radar` (Issues Radar: complaints about
+competing agent builders and automation platforms, grouped into issues),
+`linkedin` (people posting about AI agents, and agencies and integrators,
+through Apify within a spending cap), `starter` (Starter Pack prospects:
+organisations that reach independent experts, by ISO country code, plus people
+found on LinkedIn), `content` (questions audiences ask, and the SEO hub) and
+`conferences` (AI, automation and no-code events).
+
+**Proxy.** `api/hykoagents.go` passes a fixed allowlist of the engine's
+endpoints through, so the browser never talks to it and no request path or
+query reaches it. Action bodies are rebuilt from checked fields
+(`api/agentsviews.go`).
 
 | Route | Role |
 |---|---|
 | `GET /api/hyko-agents/status` | member |
-| `POST /api/hyko-agents/{agent}/run` | editor or admin; agent in `radar`, `screen`, `conferences`, `content`, `msa`, `mosque` |
+| `POST /api/hyko-agents/{agent}/run` | editor or admin; agent in `radar`, `linkedin`, `starter`, `content`, `conferences` |
+| `PUT`/`DELETE /api/hyko-agents/{agent}/pause` | editor or admin; pause or resume the agent (engine hibernation) |
 | `GET /api/hyko-agents/runs/{agent}` | member |
-| `GET /api/hyko-agents/orgs/{kind}` | member; `msa` or `mosque` |
+| `GET /api/hyko-agents/orgs/{kind}` | member; `starter` |
 | `GET /api/hyko-agents/events` | member |
+| `GET /api/hyko-agents/views/{view}` | member; `week`, `decisions`, `seo-status`, `seo-dashboard`, `seo-priorities`, `seo-posts` |
+| `POST /api/hyko-agents/week/{agent}/{key}` | editor or admin; action `act`, `later` or `drop` |
+| `POST /api/hyko-agents/seo/pulls`, `POST /api/hyko-agents/seo/posts/{id}/write` | editor or admin |
+| `GET`/`POST /api/hyko-agents/competitors`, `POST /api/hyko-agents/competitors/{id}/delete` | member to read, editor or admin to change; kind `agent_builder` or `automation` |
+| `POST /api/hyko-agents/{agent}/chat` | editor or admin; needs a database and `INTERNAL_SERVICE_TOKEN` |
 
 `HYKO_AGENTS_URL` is the internal base URL; unset leaves the routes
 unregistered (404). Calls use `egress.NewOperatorClient` with that host added
-to the allowlist, a 30 s timeout and an 8 MiB body cap.
-`HYKO_AGENTS_PUBLIC_URL` is returned to the UI for links to Issue Radar's own
-screens.
+to the allowlist, a 30 s timeout, an 8 MiB body cap and `Host: localhost` (the
+engine refuses any other host).
+
+**Chat** (`api/agentschat.go`). Each message gives the model the agent's
+status, recent runs and best finds, and four actions as tools: run (with the
+agent's own checked options; a LinkedIn search needs the user's confirmation of
+its cost), stop, pause or resume, and write a draft from one find (brief for an
+issue; blog, video or LinkedIn post for a content question; plan for an event;
+email for a Starter Pack organisation). It runs on the workspace's AI mode, at
+most four model calls per message; the browser keeps the conversation.
+
+**Engine to GTM OS** (`api/agentsai.go`, bearer `INTERNAL_SERVICE_TOKEN`; nginx
+answers 404 for `/internal/`):
+
+- `POST /internal/agents/v1/chat/completions`: every model call of the engine,
+  OpenAI-shaped. AI mode `provider` forwards it to the workspace's
+  OpenAI-compatible providers in failover order; `claude_code` makes one call
+  on the runner's `POST /complete` and turns a `{"tool_call": ...}` reply back
+  into OpenAI `tool_calls`. Spend is recorded in the workspace's AI usage.
+- `GET /internal/agents/v1/settings`: the engine's keys and settings, from
+  Settings → Integrations → Research agents and Agents (workspace, global,
+  environment).
+- `POST /internal/agents/v1/finished`: a run ended; that agent's finds are
+  imported now.
+
+**Workbooks** (`api/hykoimport.go`). Every five minutes, and when a run ends,
+the API copies new finds into each workspace's workbooks, created when missing:
+Competitor issues (pruned to mirror the engine's issues), LinkedIn leads
+(leads and partners, with an Outside US marker: first messages go to US people
+only, `gtm/RULES.md`), Starter Pack prospects (organisations and people, one
+row each; a finished `linkedin` run refreshes it too), Content ideas and Events.
+A find already in its workbook, by its key, is skipped.
+
+**Schedule** (`internal/schedboot/agents.go`). The scheduler's
+`agents_schedule` subsystem posts `/api/agents/tick` every tick; when an agent
+is due stays the engine's rule.
+
+**Database.** The engine keeps its tables in the `agents` schema of GTM OS's
+Postgres, through its own login (`HYKO_AGENTS_DB_USER`, default `hyko_agents`,
+password `HYKO_AGENTS_DB_PASSWORD`). `cmd/migrate` creates or updates that login
+when the password is set: it owns the `agents` schema, has `NOBYPASSRLS` and no
+grant on GTM OS's tables. These tables have no `workspace_id` or RLS: the
+engine serves the install's one workspace, a documented exception to the
+tenancy rule (`AGENTS.md`).
 
 ### Discord signal alerts
 
@@ -259,8 +317,8 @@ that key blocks a second one, so a week is sent at most once. The worker
 `DISCORD_WEEKLY_REPORT` is `off` (blank = on), then `signalnotify.SendReport`
 reads the last seven days inside `tenancy.InWorkspace`
 (`internal/db/queries/weekly_report.sql`): signal count, top four topic labels,
-the three latest headlines, companies added, row counts of the MSAs, Mosques and
-Professional associations workbooks, audiences and the three largest, outreach
+the three latest headlines, companies added, row counts of the target
+workbooks (`signalnotify.ReportWorkbooks`), audiences and the three largest, outreach
 sequences in draft, and completed workbook runs. Empty sections are left out
 and long reports split into 1900-character messages. Failures are logged, not
 retried. `POST /api/integrations/discord/report` (`integrations.manage`) sends
@@ -269,16 +327,22 @@ it now from the Settings button "Send weekly report now".
 ### Signal filters
 
 Before a poll inserts signals, `poller.cleanEvents` (pure rules in
-`internal/signalfilter`) skips items whose headline is clearly not English
-(mostly non-Latin letters, or almost no English function words plus foreign
-function words or diacritics), items matching the workspace's
+`internal/signalfilter`) skips items matching the workspace's
 `SIGNAL_EXCLUDE_TERMS` (Settings → Integrations → Signal filters;
 comma-separated, case-insensitive whole words or phrases against headline and
-source), and near-duplicates: the same normalised headline (lowercase,
-" - Publisher" removed, punctuation collapsed) as a signal of the last 14 days or
-an earlier item of the same batch. A re-polled item with the same signal id is
-still counted as a dupe. Skipped items are never inserted or posted; the
-`watch_poll done` log line counts them as `skipped`.
+source) unless they name a competitor from `gtm/ICP.md`; items naming none of
+its `SIGNAL_INCLUDE_TERMS` (headline and description; blank keeps everything);
+and repeats of a signal of the last 14 days or an earlier item of the same
+batch: the same normalised headline (lowercase, " - Publisher" removed,
+punctuation collapsed), or the same story in other words
+(`signalfilter.SameStory`: at least four telling words in common, 60% of the
+shorter headline, common English and French words left out). Headlines in any
+language are kept. A re-polled item with the same signal id is still counted as
+a dupe. The check runs under a per-workspace transaction advisory lock, so two
+watches polled at once cannot both save one story. Skipped items are never
+inserted or posted; the `watch_poll done` log line counts them as `skipped`.
+Discord gets only signals dated by their source within the last 90 days
+(`signalnotify.Recent`); an RSS item with no date is saved but not posted.
 
 ### Integration sign-in (OAuth)
 

@@ -58,7 +58,9 @@ type Options struct {
 	// RuntimeLogin, when set, creates or updates that login role and makes it a
 	// member of AppRole (Python's YUPCHA_PROVISION_RUNTIME_ROLE).
 	RuntimeLogin *RuntimeLogin
-	Logger       *slog.Logger
+	// AgentsLogin, when set, creates or updates the agents engine's login and its schema (provisionAgentsLogin).
+	AgentsLogin *RuntimeLogin
+	Logger      *slog.Logger
 }
 
 // RuntimeLogin is the concrete least-privilege login the services connect as.
@@ -104,6 +106,11 @@ func Run(ctx context.Context, db *sql.DB, o Options) (Result, error) {
 		}
 		if rl.Password == "" {
 			return Result{}, errors.New("migrate: YUPCHA_RUNTIME_DB_PASSWORD must be set when provisioning the runtime login")
+		}
+	}
+	if al := o.AgentsLogin; al != nil {
+		if err := validRole(al.User); err != nil || al.Password == "" {
+			return Result{}, fmt.Errorf("migrate: HYKO_AGENTS_DB_USER and HYKO_AGENTS_DB_PASSWORD must name a role and its password: %v", err)
 		}
 	}
 
@@ -164,6 +171,12 @@ func Run(ctx context.Context, db *sql.DB, o Options) (Result, error) {
 			return res, err
 		}
 		log.Info("migrate: runtime login provisioned", "user", o.RuntimeLogin.User, "group", role)
+	}
+	if o.AgentsLogin != nil {
+		if err := provisionAgentsLogin(ctx, db, *o.AgentsLogin); err != nil {
+			return res, err
+		}
+		log.Info("migrate: agents login provisioned", "user", o.AgentsLogin.User, "schema", AgentsSchema)
 	}
 	return res, nil
 }

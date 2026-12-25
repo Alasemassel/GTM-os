@@ -44,8 +44,10 @@ type HandlerDeps struct {
 	Notify func(ctx context.Context, ws string, items []signalnotify.Item)
 	// ExcludeTerms returns the workspace's SIGNAL_EXCLUDE_TERMS (nil or "": none).
 	ExcludeTerms func(ctx context.Context, ws string) string
-	// terms is ExcludeTerms parsed once per poll.
-	terms []string
+	// IncludeTerms returns the workspace's SIGNAL_INCLUDE_TERMS ("" or nil: signalfilter.DefaultInclude).
+	IncludeTerms func(ctx context.Context, ws string) string
+	// terms and include are ExcludeTerms and IncludeTerms parsed once per poll.
+	terms, include []string
 	// Fetch is a test seam: when it reports handled the real source fetch is skipped.
 	Fetch func(ctx context.Context, src string, w PyWatch, lead int64, backfill bool) (evs []DetectedEvent, patch map[string]any, handled bool, err error)
 }
@@ -236,7 +238,8 @@ func EmitEvents(ctx context.Context, tx pgx.Tx, hook automationhook.Hook, w Watc
 			return out, fmt.Errorf("poller: insert signal: %w", err)
 		}
 		out.Inserted++
-		out.Items = append(out.Items, signalnotify.Item{Company: company, Type: ev.SignalType, Title: ev.Title, URL: ev.SourceURL, At: int64(created)})
+		// At is the source's own date (0 when it gave none): Discord posts only dated, recent signals (signalnotify.Recent).
+		out.Items = append(out.Items, signalnotify.Item{Company: company, Type: ev.SignalType, Title: ev.Title, URL: ev.SourceURL, At: int64(ev.OccurredAt)})
 		ref := automationhook.SignalRef{PK: id, Type: ev.SignalType, CompanyID: w.CompanyID, PersonID: w.PersonID}
 		if l != 0 {
 			ll := l
@@ -405,6 +408,13 @@ func Handle(ctx context.Context, d HandlerDeps, c *queue.Claim) error {
 
 	if d.ExcludeTerms != nil {
 		d.terms = signalfilter.Terms(d.ExcludeTerms(ctx, ws))
+	}
+	if d.IncludeTerms != nil {
+		raw := d.IncludeTerms(ctx, ws)
+		if raw == "" {
+			raw = signalfilter.DefaultInclude
+		}
+		d.include = signalfilter.Terms(raw)
 	}
 
 	// ── per source, ONE transaction each ──
@@ -662,7 +672,7 @@ func (d HandlerDeps) applySource(ctx context.Context, tx pgx.Tx, row WatchRow, s
 	if len(evs) > 0 && (lead != 0 || row.CompanyID != "" || row.PersonID != "" || routed) {
 		erow := row
 		erow.ResolvedCIK = resolved.String
-		if evs, skipped, err = cleanEvents(ctx, tx, erow, evs, d.terms, d.now()); err != nil {
+		if evs, skipped, err = cleanEvents(ctx, tx, erow, evs, d.terms, d.include, d.now()); err != nil {
 			return sourceOutcome{}, err
 		}
 		counts, err = EmitEvents(ctx, tx, d.Hook, erow, lead, evs, d.now())

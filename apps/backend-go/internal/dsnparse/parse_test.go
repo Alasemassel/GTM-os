@@ -215,7 +215,9 @@ func TestOversizedInputBounded(t *testing.T) {
 	} {
 		Parse(raw)
 	}
-	if d := time.Since(start); d > 20*time.Second {
+	// The bound catches runaway (quadratic) parsing, which takes minutes. CI runs this under -race on shared
+	// runners, where the same work has taken 20 s, so the limit leaves room for a slow machine.
+	if d := time.Since(start); d > 60*time.Second {
 		t.Fatalf("bounded parsing took %v", d)
 	}
 }

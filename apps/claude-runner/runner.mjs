@@ -39,6 +39,16 @@ export function parseTurn(body) {
   return [{ messages, model, effort: supportsEffort(model) ? effort ?? undefined : undefined, mcp, system: typeof system === "string" ? system : "" }, null]
 }
 
+/** Validates a /complete body (one model call for the agents engine, no tools); returns [value, error]. */
+export function parseComplete(body) {
+  if (!body || typeof body !== "object") return [null, "body must be a JSON object"]
+  const { prompt, system, model } = body
+  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 400000) return [null, "prompt must be a non-empty string under 400000 characters"]
+  if (system != null && typeof system !== "string") return [null, "system must be a string"]
+  if (!MODELS.includes(model)) return [null, `model must be one of ${MODELS.join(", ")}`]
+  return [{ prompt, system: system || "", model }, null]
+}
+
 /** The conversation so far as one prompt: the SDK gets the earlier turns as context, then the new question. */
 export function promptFrom(messages) {
   const earlier = messages.slice(0, -1).slice(-20)

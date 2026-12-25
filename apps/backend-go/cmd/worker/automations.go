@@ -79,13 +79,17 @@ func buildAutomations(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, w
 	if local != nil { // Discord alerts: on for a workspace once it saves DISCORD_WEBHOOK_URL
 		discord = &signalnotify.Notifier{Secrets: local, Client: wbDeps.Client, Log: log}
 		pollDeps.Notify = discord.Notify
-		pollDeps.ExcludeTerms = func(ctx context.Context, ws string) string {
-			v, src, err := local.Get(ctx, ws, signalfilter.TermsKey)
-			if err != nil || src != secrets.SourceWorkspace {
-				return ""
+		workspaceValue := func(key string) func(ctx context.Context, ws string) string {
+			return func(ctx context.Context, ws string) string {
+				v, src, err := local.Get(ctx, ws, key)
+				if err != nil || src != secrets.SourceWorkspace {
+					return ""
+				}
+				return v
 			}
-			return v
 		}
+		pollDeps.ExcludeTerms = workspaceValue(signalfilter.TermsKey)
+		pollDeps.IncludeTerms = workspaceValue(signalfilter.IncludeKey)
 	}
 	queue.RegisterFailureHook(jobWatchPoll, func(ctx context.Context, n queue.FailureNotice) error {
 		return poller.Reconcile(ctx, core, n)

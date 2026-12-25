@@ -48,7 +48,8 @@ func (d Deps) log() *slog.Logger {
 	return slog.Default()
 }
 
-// Subsystems lists the nine bootstraps in the order of apps/api/scheduler.py, then the Discord weekly report.
+// Subsystems lists the nine bootstraps in the order of apps/api/scheduler.py, then the Discord weekly report and
+// the agents' schedule.
 func (d Deps) Subsystems() []Subsystem {
 	wrap := func(name string, f func(context.Context) (any, error)) Subsystem {
 		return Subsystem{Name: name, Run: f}
@@ -64,6 +65,7 @@ func (d Deps) Subsystems() []Subsystem {
 		wrap("retention", func(ctx context.Context) (any, error) { return d.Retention(ctx) }),
 		wrap("playbooks", func(ctx context.Context) (any, error) { return d.Playbooks(ctx) }),
 		wrap("discord_weekly_report", func(ctx context.Context) (any, error) { return d.WeeklyReport(ctx) }),
+		wrap("agents_schedule", func(ctx context.Context) (any, error) { return d.AgentsTick(ctx) }),
 	}
 }
 

@@ -246,7 +246,7 @@
         },
         {
           "connected": false,
-          "description": "Words or places that mark a signal as off-topic. Matching news is skipped before it reaches Signals or Discord.",
+          "description": "Which news becomes a signal. Headlines with a skip word, or naming none of the keep topics, never reach Signals or Discord; the same story from several outlets is kept once.",
           "fields": [
             {
               "key": "SIGNAL_EXCLUDE_TERMS",
@@ -256,11 +256,200 @@
               "secret": false,
               "set": false,
               "value": ""
+            },
+            {
+              "key": "SIGNAL_INCLUDE_TERMS",
+              "label": "Keep only headlines mentioning (blank = keep all)",
+              "masked": "",
+              "placeholder": "e.g. AI agent, automation, no-code, agentic, self-hosted",
+              "secret": false,
+              "set": false,
+              "value": ""
             }
           ],
           "icon": "filter",
           "id": "signal_filters",
           "name": "Signal filters"
+        },
+        {
+          "connected": false,
+          "description": "Search services the research agents (Agents tab) use. All are optional: without a key an agent uses the free search that needs none, or skips that source.",
+          "fields": [
+            {
+              "key": "TAVILY_API_KEY",
+              "label": "Tavily API key (web search)",
+              "masked": "",
+              "placeholder": "tvly-...",
+              "secret": true,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "FIRECRAWL_API_KEY",
+              "label": "Firecrawl API key (web search and pages, keyword volumes)",
+              "masked": "",
+              "placeholder": "fc-...",
+              "secret": true,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "YOUTUBE_API_KEY",
+              "label": "YouTube Data API key (comments on videos)",
+              "masked": "",
+              "placeholder": "AIza...",
+              "secret": true,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "APIFY_API_TOKEN",
+              "label": "Apify API token (Reddit and the LinkedIn finder)",
+              "masked": "",
+              "placeholder": "apify_api_...",
+              "secret": true,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "REDDIT_CLIENT_ID",
+              "label": "Reddit client id",
+              "masked": "",
+              "placeholder": "script app id",
+              "secret": true,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "REDDIT_CLIENT_SECRET",
+              "label": "Reddit client secret",
+              "masked": "",
+              "placeholder": "script app secret",
+              "secret": true,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "SEARCH_CONSOLE_KEY",
+              "label": "Google Search Console service account (JSON)",
+              "masked": "",
+              "placeholder": "{\"type\": \"service_account\", ...}",
+              "secret": true,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "SEARCH_CONSOLE_SITE",
+              "label": "Search Console property",
+              "masked": "",
+              "placeholder": "sc-domain:hyko.ai",
+              "secret": false,
+              "set": false,
+              "value": ""
+            }
+          ],
+          "icon": "agents",
+          "id": "research_agents",
+          "name": "Research agents"
+        },
+        {
+          "connected": false,
+          "description": "How the research agents run and what every draft they write must stay true to. Blank keeps each one's default.",
+          "fields": [
+            {
+              "key": "AGENTS_SCHEDULE_ENABLED",
+              "label": "Run Issues Radar and the events finder by themselves (true/false)",
+              "masked": "",
+              "placeholder": "true",
+              "secret": false,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "AGENTS_SCHEDULE_TIME",
+              "label": "Time they run, on the team's clock (HH:MM)",
+              "masked": "",
+              "placeholder": "09:00",
+              "secret": false,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "AGENTS_LINKEDIN_BUDGET",
+              "label": "Most one LinkedIn search may cost on Apify, in dollars",
+              "masked": "",
+              "placeholder": "5",
+              "secret": false,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "AGENTS_FIRST_RUN_YEARS",
+              "label": "How far back Issues Radar's first read of a competitor goes, in years (0 = all time)",
+              "masked": "",
+              "placeholder": "1",
+              "secret": false,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "AGENTS_SEARCH_AUTOMATION",
+              "label": "Issues Radar also reads automation platforms like n8n, Zapier and Make, not only agent builders (true/false)",
+              "masked": "",
+              "placeholder": "true",
+              "secret": false,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "HYKO_STAGE",
+              "label": "Hyko's stage for every writer: pre_launch or launched",
+              "masked": "",
+              "placeholder": "launched",
+              "secret": false,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "HYKO_ABOUT",
+              "label": "About Hyko, in the team's words (drafts and posts follow it)",
+              "masked": "",
+              "placeholder": "Hyko.ai, the natural no-code AI agent builder by Bigmama: teach an agent a task in plain language in Learning mode...",
+              "secret": false,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "HYKO_DOES",
+              "label": "What Hyko does: the only features a writer may mention (separate with ;)",
+              "masked": "",
+              "placeholder": "Learning mode; Hyko Browser; integrations in a few clicks; human in the loop; self-hosting; ...",
+              "secret": false,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "HYKO_DOESNT",
+              "label": "What a writer must never say or suggest (separate with ;)",
+              "masked": "",
+              "placeholder": "claim certifications; attack competitors; promise results; ...",
+              "secret": false,
+              "set": false,
+              "value": ""
+            },
+            {
+              "key": "HYKO_LINK",
+              "label": "The link drafts point to",
+              "masked": "",
+              "placeholder": "https://hyko.ai",
+              "secret": false,
+              "set": false,
+              "value": ""
+            }
+          ],
+          "icon": "agents",
+          "id": "agents_settings",
+          "name": "Agents"
         }
       ]
     },

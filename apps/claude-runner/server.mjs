@@ -9,15 +9,17 @@ import http from "node:http"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { query } from "@anthropic-ai/claude-agent-sdk"
-import { accountFrom, authMethod, authorizeURL, checkCode, cliMessage, BUILTIN_TOOLS, decide, eventsFor, paragraphJoiner, parseTurn, promptFrom, supportsEffort, systemPrompt } from "./runner.mjs"
+import { accountFrom, authMethod, authorizeURL, checkCode, cliMessage, BUILTIN_TOOLS, decide, eventsFor, paragraphJoiner, parseComplete, parseTurn, promptFrom, supportsEffort, systemPrompt } from "./runner.mjs"
 
 const PORT = Number(process.env.PORT || 8080)
 const TOKEN = process.env.RUNNER_TOKEN || ""
 const MAX_CONCURRENT = Number(process.env.RUNNER_MAX_CONCURRENT || 2)
 const TURN_TIMEOUT_MS = Number(process.env.RUNNER_TURN_TIMEOUT_SECONDS || 180) * 1000
 const MAX_TURN_USD = Number(process.env.RUNNER_MAX_TURN_USD || 1)
+const MAX_COMPLETE = Number(process.env.RUNNER_MAX_COMPLETE || 3)
 const MAX_BODY = 2 << 20
 let running = 0
+let completing = 0
 
 /** A credential the bundled Claude Code CLI can use. The login file is re-checked: signing in needs no restart. */
 const configured = () => !!(process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_CODE_OAUTH_TOKEN ||
@@ -92,6 +94,45 @@ async function turn(req, res) {
     running--
     res.end()
   }
+}
+
+/** One model call for the agents engine: no tools, one turn, the caller's own system prompt. Its own slots, so
+ * agent runs never take the chat's. Answers JSON: {text, is_error, error, cost_usd, usage}. */
+async function complete(req, res) {
+  if (!TOKEN || req.headers["x-runner-token"] !== TOKEN) return send(res, 401, { error: "unauthorized" })
+  if (!configured()) return send(res, 503, { error: "Claude Code is not connected: an admin connects Claude in Settings → AI mode." })
+  if (completing >= MAX_COMPLETE) return send(res, 429, { error: "Claude Code is busy; try again in a moment." })
+  let body
+  try { body = await readJSON(req) } catch { return send(res, 400, { error: "invalid JSON" }) }
+  const [c, err] = parseComplete(body)
+  if (err) return send(res, 422, { error: err })
+  completing++
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), TURN_TIMEOUT_MS)
+  req.on("close", () => { if (!res.writableEnded) abort.abort() })
+  let text = ""
+  let result = { type: "result", is_error: true, error: "no result", cost_usd: 0, usage: {} }
+  try {
+    const q = query({
+      prompt: c.prompt,
+      options: {
+        model: c.model, systemPrompt: c.system, tools: [], canUseTool: async () => ({ behavior: "deny", message: "No tools here." }),
+        settingSources: [], persistSession: false, maxTurns: 1, maxBudgetUsd: MAX_TURN_USD, abortController: abort, cwd: "/tmp",
+      },
+    })
+    for await (const msg of q) {
+      for (const ev of eventsFor(msg)) {
+        if (ev.type === "text") text += ev.text
+        else if (ev.type === "result") result = ev
+      }
+    }
+  } catch (e) {
+    result = { ...result, error: abort.signal.aborted ? "call timed out or was cancelled" : String(e?.message || e).slice(0, 300) }
+  } finally {
+    clearTimeout(timer)
+    completing--
+  }
+  send(res, 200, { text, is_error: result.is_error && !text, error: result.error, cost_usd: result.cost_usd, usage: result.usage })
 }
 
 // ── Claude login from GTM OS: the admin opens the authorize URL, then pastes the code Claude shows. ──
@@ -189,5 +230,6 @@ http.createServer((req, res) => {
   if (req.url?.startsWith("/auth/")) return auth(req, res)
   if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true, configured: configured(), running })
   if (req.method === "POST" && req.url === "/turn") return void turn(req, res)
+  if (req.method === "POST" && req.url === "/complete") return void complete(req, res)
   send(res, 404, { error: "not found" })
 }).listen(PORT, () => console.log(`claude-runner listening on ${PORT}`))

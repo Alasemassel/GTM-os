@@ -16,7 +16,8 @@ actionable version.
 | `apps/web/` | The web UI (Vite, React, TypeScript, Bun). Embedded into the API binary for release builds. |
 | `apps/docs/` | Documentation site (Astro Starlight). `public/llms.txt` and the generated `public/llms-full.txt` are for LLM readers. |
 | `apps/native/` | Desktop and mobile shells. |
-| `apps/browser-service/` | The only Python: an internal browser automation service (Python 3.13, uv). |
+| `apps/browser-service/` | Internal browser automation service (Python 3.13, uv). |
+| `apps/agents/` | The research agents engine behind the Agents tab (Python, FastAPI): Issues Radar, the LinkedIn, Starter Pack and events finders, content ideas, SEO. Internal network only; the API's `internal/api/hykoagents.go` is its only client. |
 | `gtm/` | Our GTM rules (`RULES.md`) and optional targeting defaults (`ICP.md`) for agents doing GTM work. |
 | `.claude/skills/` | Claude Code GTM skills: list build, account brief, enrich, draft outreach, weekly report, fill a workbook column. |
 | `docs/` | Design docs, runbooks, ADRs, examples. |
@@ -59,6 +60,8 @@ Frontend, from `apps/web`: `bun install --frozen-lockfile`, `bun run lint`,
 `bun run build`. Docs, from `apps/docs`: `bun install`, `bun run build`
 (regenerates `public/llms-full.txt` first), `bun run llms` to regenerate only
 that file. Browser service: `cd apps/browser-service && uv sync && uv run pytest`.
+Agents engine: `cd apps/agents && python -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python -m pytest -q`
+(set `AGENTS_TEST_PG` to a Postgres URL to run its tests on Postgres too).
 
 ## Conventions
 
@@ -87,7 +90,10 @@ that file. Browser service: `cd apps/browser-service && uv sync && uv run pytest
   superuser, and never take the workspace from request arguments when a
   resolved identity has one. A new tenant table needs `workspace_id`, RLS enabled
   and forced, and a cross-tenant isolation test. Tables in the identity plane
-  (users, workspaces, members, app settings) are the documented exceptions.
+  (users, workspaces, members, app settings) are the documented exceptions, and
+  so is the `agents` schema: the agents engine's own tables (`apps/agents`),
+  single-workspace with no `workspace_id` or RLS, reached only by its own
+  `hyko_agents` login, which has no grant on GTM OS's tables.
 - **Security-sensitive areas** (auth, tenancy/RLS, SSRF URL guard, egress, secrets,
   outbound fetches, LLM prompt handling): say so in the PR description. Outbound
   HTTP uses the egress/URL-guard clients, not `http.DefaultClient`. Do not report

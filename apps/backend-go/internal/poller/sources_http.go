@@ -501,10 +501,9 @@ func FetchFeedSource(ctx context.Context, d SourceDeps, w WatchView, backfill bo
 		if link == "" {
 			link = w.Target
 		}
+		// The article's own date; 0 when the feed gives none: the signal is still saved (dated when found), but Discord
+		// posts only dated, recent news (signalnotify.Recent).
 		occurred := e.PublishedEpoch
-		if occurred == 0 {
-			occurred = d.epochNow()
-		}
 		events = append(events, DetectedEvent{
 			SignalType: "news", NaturalEventID: e.GUID, Title: title, Description: e.Summary,
 			Source: "rss", SourceURL: link, Weight: 5, OccurredAt: occurred,

@@ -68,6 +68,12 @@ func optionsFromEnv(getenv func(string) string) (migrate.Options, error) {
 		}
 		o.RuntimeLogin = rl
 	}
+	if pw := getenv("HYKO_AGENTS_DB_PASSWORD"); pw != "" { // the agents engine's own login and schema
+		o.AgentsLogin = &migrate.RuntimeLogin{User: getenv("HYKO_AGENTS_DB_USER"), Password: pw}
+		if o.AgentsLogin.User == "" {
+			o.AgentsLogin.User = "hyko_agents"
+		}
+	}
 	return o, nil
 }
 

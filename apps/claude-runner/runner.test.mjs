@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { decide, eventsFor, paragraphJoiner, parseTurn, promptFrom, supportsEffort } from "./runner.mjs"
+import { decide, eventsFor, paragraphJoiner, parseComplete, parseTurn, promptFrom, supportsEffort } from "./runner.mjs"
 
 const ok = { messages: [{ role: "user", content: "hi" }], model: "claude-sonnet-5-5", effort: "medium", mcp: { url: "http://mcp:3100/sse", token: "ycp_x" } }
 
@@ -70,4 +70,13 @@ test("login helpers", async () => {
   assert.equal(accountFrom('{"loggedIn":true,"email":"a@b.co"}'), "a@b.co")
   assert.equal(accountFrom('{"loggedIn":false}'), undefined)
   assert.equal(accountFrom("nope"), undefined)
+})
+
+test("complete validation", () => {
+  assert.deepEqual(parseComplete({ prompt: "Sort these", system: "You sort.", model: "claude-haiku-4-5" }),
+    [{ prompt: "Sort these", system: "You sort.", model: "claude-haiku-4-5" }, null])
+  assert.equal(parseComplete({ prompt: "Sort", model: "claude-haiku-4-5" })[0].system, "")
+  assert.match(parseComplete({ prompt: " ", model: "claude-haiku-4-5" })[1], /prompt/)
+  assert.match(parseComplete({ prompt: "x", model: "gpt-5" })[1], /model/)
+  assert.match(parseComplete({ prompt: "x", system: 3, model: "claude-haiku-4-5" })[1], /system/)
 })

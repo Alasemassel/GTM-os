@@ -550,13 +550,143 @@
       "id": "signal_filters",
       "name": "Signal filters",
       "icon": "filter",
-      "description": "Words or places that mark a signal as off-topic. Matching news is skipped before it reaches Signals or Discord.",
+      "description": "Which news becomes a signal. Headlines with a skip word, or naming none of the keep topics, never reach Signals or Discord; the same story from several outlets is kept once.",
       "fields": [
         {
           "key": "SIGNAL_EXCLUDE_TERMS",
           "label": "Skip headlines containing",
           "secret": false,
           "placeholder": "e.g. Nigeria, trailer, scholarship"
+        },
+        {
+          "key": "SIGNAL_INCLUDE_TERMS",
+          "label": "Keep only headlines mentioning (blank = keep all)",
+          "secret": false,
+          "placeholder": "e.g. AI agent, automation, no-code, agentic, self-hosted"
+        }
+      ]
+    },
+    {
+      "id": "research_agents",
+      "name": "Research agents",
+      "icon": "agents",
+      "description": "Search services the research agents (Agents tab) use. All are optional: without a key an agent uses the free search that needs none, or skips that source.",
+      "fields": [
+        {
+          "key": "TAVILY_API_KEY",
+          "label": "Tavily API key (web search)",
+          "secret": true,
+          "placeholder": "tvly-..."
+        },
+        {
+          "key": "FIRECRAWL_API_KEY",
+          "label": "Firecrawl API key (web search and pages, keyword volumes)",
+          "secret": true,
+          "placeholder": "fc-..."
+        },
+        {
+          "key": "YOUTUBE_API_KEY",
+          "label": "YouTube Data API key (comments on videos)",
+          "secret": true,
+          "placeholder": "AIza..."
+        },
+        {
+          "key": "APIFY_API_TOKEN",
+          "label": "Apify API token (Reddit and the LinkedIn finder)",
+          "secret": true,
+          "placeholder": "apify_api_..."
+        },
+        {
+          "key": "REDDIT_CLIENT_ID",
+          "label": "Reddit client id",
+          "secret": true,
+          "placeholder": "script app id"
+        },
+        {
+          "key": "REDDIT_CLIENT_SECRET",
+          "label": "Reddit client secret",
+          "secret": true,
+          "placeholder": "script app secret"
+        },
+        {
+          "key": "SEARCH_CONSOLE_KEY",
+          "label": "Google Search Console service account (JSON)",
+          "secret": true,
+          "placeholder": "{\"type\": \"service_account\", ...}"
+        },
+        {
+          "key": "SEARCH_CONSOLE_SITE",
+          "label": "Search Console property",
+          "secret": false,
+          "placeholder": "sc-domain:hyko.ai"
+        }
+      ]
+    },
+    {
+      "id": "agents_settings",
+      "name": "Agents",
+      "icon": "agents",
+      "description": "How the research agents run and what every draft they write must stay true to. Blank keeps each one's default.",
+      "fields": [
+        {
+          "key": "AGENTS_SCHEDULE_ENABLED",
+          "label": "Run Issues Radar and the events finder by themselves (true/false)",
+          "secret": false,
+          "placeholder": "true"
+        },
+        {
+          "key": "AGENTS_SCHEDULE_TIME",
+          "label": "Time they run, on the team's clock (HH:MM)",
+          "secret": false,
+          "placeholder": "09:00"
+        },
+        {
+          "key": "AGENTS_LINKEDIN_BUDGET",
+          "label": "Most one LinkedIn search may cost on Apify, in dollars",
+          "secret": false,
+          "placeholder": "5"
+        },
+        {
+          "key": "AGENTS_FIRST_RUN_YEARS",
+          "label": "How far back Issues Radar's first read of a competitor goes, in years (0 = all time)",
+          "secret": false,
+          "placeholder": "1"
+        },
+        {
+          "key": "AGENTS_SEARCH_AUTOMATION",
+          "label": "Issues Radar also reads automation platforms like n8n, Zapier and Make, not only agent builders (true/false)",
+          "secret": false,
+          "placeholder": "true"
+        },
+        {
+          "key": "HYKO_STAGE",
+          "label": "Hyko's stage for every writer: pre_launch or launched",
+          "secret": false,
+          "placeholder": "launched"
+        },
+        {
+          "key": "HYKO_ABOUT",
+          "label": "About Hyko, in the team's words (drafts and posts follow it)",
+          "secret": false,
+          "placeholder": "Hyko.ai, the natural no-code AI agent builder by Bigmama: teach an agent a task in plain language in Learning mode..."
+        },
+        {
+          "key": "HYKO_DOES",
+          "label": "What Hyko does: the only features a writer may mention (separate with ;)",
+          "secret": false,
+          "placeholder": "Learning mode; Hyko Browser; integrations in a few clicks; human in the loop; self-hosting; ..."
+        },
+        {
+          "key": "HYKO_DOESNT",
+          "label": "What a writer must never say or suggest (separate with ;)",
+          "secret": false,
+          "placeholder": "claim certifications; attack competitors; promise results; ..."
+        },
+        {
+          "key": "HYKO_LINK",
+          "label": "The link drafts point to",
+          "secret": false,
+          "placeholder": "https://hyko.ai"
         }
       ]
     }
@@ -912,6 +1042,7 @@
     "AIRTABLE_TOKEN",
     "ANTHROPIC_API_KEY",
     "ANYMAIL_FINDER_API_KEY",
+    "APIFY_API_TOKEN",
     "APOLLO_API_KEY",
     "ATTIO_ACCESS_TOKEN",
     "BETTERCONTACT_API_KEY",
@@ -926,6 +1057,7 @@
     "DROPCONTACT_API_KEY",
     "EMAILABLE_API_KEY",
     "FINDYMAIL_API_KEY",
+    "FIRECRAWL_API_KEY",
     "GITHUB_MODELS_API_KEY",
     "GOOGLE_ADS_ACCESS_TOKEN",
     "GOOGLE_ADS_DEVELOPER_TOKEN",
@@ -951,12 +1083,17 @@
     "OPENAI_API_KEY",
     "OPENROUTER_API_KEY",
     "PROSPEO_API_KEY",
+    "REDDIT_CLIENT_ID",
+    "REDDIT_CLIENT_SECRET",
     "SALESFORCE_ACCESS_TOKEN",
     "SAMBANOVA_API_KEY",
     "SCAVIO_API_KEY",
+    "SEARCH_CONSOLE_KEY",
     "SILICONFLOW_API_KEY",
+    "TAVILY_API_KEY",
     "THECOMPANIESAPI_API_KEY",
     "TOMBA_API_KEY",
-    "TOMBA_SECRET_KEY"
+    "TOMBA_SECRET_KEY",
+    "YOUTUBE_API_KEY"
   ]
 }
